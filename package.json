@@ -1,0 +1,17 @@
+{
+  "name": "fafu-campus-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node campus-map-src/bundle.mjs",
+    "build:offline": "node campus-map-src/bundle.mjs --offline"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

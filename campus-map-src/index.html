@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f0">
+  <title>福建农林大学 · 旗山校区实景地图</title>
+  <link rel="stylesheet" href="./assets/campus.css">
+  <script defer src="./assets/campus.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="identity">
+      <p>福建农林大学</p>
+      <h1>旗山校区实景地图</h1>
+    </div>
+    <nav class="views" aria-label="全校视图">
+      <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>键盘飞行</button>
+      <button id="overview" type="button">全校视角</button>
+      <button id="top" type="button">正北俯视</button>
+      <button id="buildings" type="button" aria-controls="directory" aria-expanded="true">建筑目录</button>
+    </nav>
+  </header>
+  <main>
+    <section id="map" aria-label="校园三维地图" aria-busy="true">
+      <img id="poster" src="./assets/campus-poster.jpg" alt="旗山校区三维总览">
+      <div id="viewport"></div>
+      <div class="compass" title="北向随视角旋转" aria-label="地图指北针">
+        <span id="needle">↑</span><b>北</b>
+      </div>
+      <div class="zoom-tools" aria-label="地图缩放">
+        <button id="zoom-in" type="button" aria-label="放大">+</button>
+        <button id="zoom-out" type="button" aria-label="缩小">−</button>
+      </div>
+      <div id="selected-label" class="selection" hidden></div>
+      <p id="status" class="status" role="status">正在加载全校三维模型…</p>
+      <div class="map-help">
+        <span class="orbit-help">
+          <span class="mouse-help">左键旋转 · 右键平移 · 滚轮缩放</span>
+          <span class="touch-help">单指旋转 · 双指平移或缩放</span>
+        </span>
+        <span class="flight-help">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> 升降</span>
+          <span><kbd>Shift</kbd> 加速</span>
+          <span id="flight-help">左键拖动转向</span>
+          <span><kbd>Esc</kbd> 退出</span>
+        </span>
+      </div>
+      <div class="flight-crosshair" aria-hidden="true"></div>
+    </section>
+    <aside id="directory" aria-label="建筑目录">
+      <div class="directory-head">
+        <h2>建筑目录</h2>
+        <input id="query" type="search" aria-label="按名称搜索建筑" placeholder="搜索建筑名称">
+        <select id="category" aria-label="建筑类别">
+          <option value="">全部类别</option>
+          <option value="teaching">教学楼</option>
+          <option value="residence">宿舍</option>
+          <option value="public">公共建筑</option>
+          <option value="sports">体育场馆</option>
+          <option value="landmark">校门与桥梁</option>
+        </select>
+      </div>
+      <div id="results" aria-label="建筑列表"></div>
+      <section id="details" class="details" aria-live="polite" hidden>
+        <div class="details-title"><h3 id="feature-name"></h3><button id="clear" aria-label="取消选中" type="button">×</button></div>
+        <p id="feature-description"></p>
+      </section>
+      <div class="directory-foot">
+        <label><input id="plan" type="checkbox"> 显示总图待核轮廓</label>
+        <p>依据校区总平面、高德卫星影像和实拍建模。建筑外观尺寸为估算。</p>
+      </div>
+    </aside>
+  </main>
+  <noscript>请启用 JavaScript 查看三维地图。</noscript>
+</body>
+</html>

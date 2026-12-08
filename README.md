@@ -1,0 +1,37 @@
+# 福建农林大学旗山校区三维沙盘
+
+旗山校区的独立 WebGL 沙盘。可以浏览全校建筑，也可以切换到键盘飞行模式观察立面和场地。
+
+[在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/)
+
+## 操作
+
+- 左键拖动旋转，右键拖动平移，滚轮缩放。
+- 建筑目录支持搜索和定位。「正北俯视」可用于核对平面布局。
+- 点「键盘飞行」后，W、A、S、D 控制平面移动，↑、↓ 控制升降，Shift 加速，Esc 退出。
+- 飞行时用鼠标转向。页面提示「左键拖动转向」时，按住左键拖动。
+
+## 本地构建
+
+需要 Node.js 22 或更新版本和支持 WebGL 2 的浏览器。
+
+```sh
+npm ci
+npm run build
+python -m http.server 8080 --directory dist
+```
+
+在浏览器打开 `http://127.0.0.1:8080/`。若需双击即可打开的单文件版，运行 `npm run build:offline`，成品在 `offline/旗山校区三维沙盘.html`。
+
+## 源码和资源
+
+- `campus-map-src/` 包含 Three.js 查看器、飞行控制、环境和人物表现、页面样式、构建脚本、总平面数据及 Blender 建模脚本。
+- `assets/` 包含压缩后的 GLB、建筑目录和首屏预览。网页构建直接使用现有模型。
+- `modeling/` 包含可编辑的 Blender 场景。场景对象和建筑目录用 `campusId` 对应。落在校区内的模型水平单位为米。部分立面、高度和地面细节为估算。
+- `tools/` 包含本地高德 MCP 和平面配准工具。地图网页无需高德 Key。本地 MCP 通过 `AMAP_KEY` 环境变量或本地 `amap.key` 文件读取 Key。
+
+## 部署
+
+GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模型资源，发布分支保存 `npm run build` 的 `dist/` 成品。它包含 `.nojekyll`，资源路径相对项目入口。修改源码后重新构建，再更新发布分支。
+
+校园外形参照校区总平面、[校方道路及建筑资料](https://www.fafu.edu.cn/qsxq/2025/1127/c555a92781/page.htm)、[高德南门点位](https://ditu.amap.com/place/B0FFH9BRU3)和现场照片。地形采用 Mapzen Terrarium 数据。部分通用材质来自 [Poly Haven](https://polyhaven.com/license)。

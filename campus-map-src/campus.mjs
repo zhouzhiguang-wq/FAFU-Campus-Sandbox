@@ -1,0 +1,565 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { addDaylight, addFieldActivity, textureFieldSurfaces } from './campus-environment.mjs';
+
+const byId = (id) => document.getElementById(id);
+const map = byId('map');
+const viewport = byId('viewport');
+const status = byId('status');
+const directory = byId('directory');
+const label = byId('selected-label');
+const results = byId('results');
+const planToggle = byId('plan');
+const flightToggle = byId('flight-toggle');
+const flightHelp = byId('flight-help');
+const groups = [
+  ['teaching', '教学楼'], ['residence', '宿舍'], ['public', '公共建筑'],
+  ['sports', '体育场馆'], ['landmark', '校门与桥梁'], ['planned', '总图待核轮廓'],
+];
+const featureIndex = new Map();
+const raycaster = new THREE.Raycaster();
+const selectedMeshes = [];
+const pointer = new THREE.Vector2();
+const home = new THREE.Vector3(-25, 3, 4);
+const viewDirection = new THREE.Vector3(.25, 1.17, 1).normalize();
+const boundsSize = new THREE.Vector3();
+const anchor = new THREE.Vector3();
+const needle = byId('needle');
+const compactScreen = window.matchMedia('(max-width: 700px)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight']);
+const movement = new THREE.Vector3();
+const forward = new THREE.Vector3();
+const right = new THREE.Vector3();
+const eyeHeight = 1.7;
+const maxPitch = Math.PI/2 - .015;
+let active = null;
+let transition = null;
+let flight = null;
+let topView = false;
+let pending = false;
+let activityTick = null;
+let renderer;
+let camera;
+let controls;
+let scene;
+let updateDaylight;
+let updateActivity;
+
+function setDirectory(open) {
+  directory.hidden = !open;
+  byId('buildings').setAttribute('aria-expanded', String(open));
+}
+
+function addFeatureEntry(feature, parent) {
+  const bounds = new THREE.Box3().setFromObject(parent);
+  if (bounds.isEmpty()) return;
+  const meshes = [];
+  parent.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    mesh.userData.campusFeature = feature.id;
+    mesh.receiveShadow = true;
+    mesh.castShadow = feature.kind !== 'planned' && feature.id !== 'S01'
+      && !mesh.material?.transparent;
+    meshes.push(mesh);
+  });
+  const entry = { ...feature, parent, bounds, meshes };
+  parent.visible = feature.kind !== 'planned';
+  featureIndex.set(feature.id, entry);
+}
+
+function listBuildings() {
+  const query = byId('query').value.trim().toLocaleLowerCase().replace(/\s+/g, '');
+  const category = byId('category').value;
+  const children = [];
+  for (const [kind, name] of groups) {
+    if (category && category !== kind) continue;
+    if (kind === 'planned' && !planToggle.checked) continue;
+    const entries = [...featureIndex.values()].filter((feature) => feature.kind === kind
+      && feature.name.toLocaleLowerCase().replace(/\s+/g, '').includes(query));
+    if (!entries.length) continue;
+    const heading = document.createElement('h3');
+    heading.className = 'group';
+    heading.textContent = name;
+    children.push(heading);
+    for (const feature of entries) {
+      const button = document.createElement('button');
+      button.className = 'feature';
+      button.type = 'button';
+      button.textContent = feature.name;
+      button.setAttribute('aria-current', String(feature.id === active?.id));
+      button.dataset.id = feature.id;
+      children.push(button);
+    }
+  }
+  if (!children.length) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = '没有符合条件的建筑';
+    children.push(empty);
+  }
+  results.replaceChildren(...children);
+}
+
+function scheduleFrame() {
+  if (activityTick !== null) {
+    clearTimeout(activityTick);
+    activityTick = null;
+  }
+  if (pending || !renderer) return;
+  pending = true;
+  requestAnimationFrame(frame);
+}
+
+function renderLabel() {
+  const heading = flight ? flight.look.y : controls.getAzimuthalAngle();
+  needle.style.transform = `rotate(${heading}rad)`;
+  if (!active) {
+    label.hidden = true;
+    return;
+  }
+  active.bounds.getCenter(anchor);
+  anchor.y = active.bounds.max.y + 1.8;
+  anchor.project(camera);
+  label.hidden = Math.abs(anchor.x) > .95 || Math.abs(anchor.y) > .93 || anchor.z > 1 || anchor.z < -1;
+  if (!label.hidden) {
+    label.style.left = `${(anchor.x+1)*50}%`;
+    label.style.top = `${(1-anchor.y)*50}%`;
+  }
+}
+
+function frame(time) {
+  pending = false;
+  if (transition) {
+    const fraction = Math.min(1, (time-transition.start)/transition.duration);
+    const mix = THREE.MathUtils.smootherstep(fraction,0,1);
+    camera.position.lerpVectors(transition.from, transition.to, mix);
+    camera.position.y += 4*mix*(1-mix)*transition.clearance;
+    controls.target.lerpVectors(transition.oldTarget, transition.newTarget, mix);
+    if (fraction === 1) transition = null;
+  }
+  const moving = flight && updateFlight(time);
+  if (!flight) controls.update();
+  updateDaylight(camera);
+  const activity = updateActivity?.(camera,time);
+  renderLabel();
+  renderer.render(scene, camera);
+  if (transition || moving) scheduleFrame();
+  else if (activity && !pending) activityTick = setTimeout(scheduleFrame,30);
+}
+
+function updateFlight(time) {
+  const keys = flight.keys;
+  const along = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+  const across = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+  const up = Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown'));
+  const hasInput = along || across || up;
+  const velocity = flight.velocity;
+  if (!hasInput && velocity.lengthSq() < .0225) {
+    flight.lastFrame = null;
+    velocity.set(0,0,0);
+    return false;
+  }
+  const dt = flight.lastFrame === null ? 0 : Math.min(.1,Math.max(0,(time - flight.lastFrame)/1000));
+  flight.lastFrame = time;
+  // Travel on the horizontal plane even when looking at a roof or down at the ground.
+  const yaw = flight.look.y;
+  forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+  movement.set(0, up, 0).addScaledVector(forward, along).addScaledVector(right, across).normalize();
+  const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const heightMix = THREE.MathUtils.smoothstep(camera.position.y, 4, 46);
+  const horizontal = boost ? 90 : THREE.MathUtils.lerp(6.2,22,heightMix);
+  const vertical = boost ? 42 : THREE.MathUtils.lerp(6.2,19,heightMix);
+  movement.multiplyScalar(horizontal);
+  movement.y *= vertical/horizontal;
+  const response = reducedMotion.matches ? 1 : 1-Math.exp(-(hasInput ? 11 : 25)*dt);
+  velocity.lerp(movement,response);
+  camera.position.addScaledVector(velocity,dt);
+  if (camera.position.y <= eyeHeight) {
+    camera.position.y = eyeHeight;
+    velocity.y = Math.max(0,velocity.y);
+  }
+  return true;
+}
+
+function turnFlight(dx, dy) {
+  const look = flight.look;
+  look.y -= dx * .0025;
+  look.x = THREE.MathUtils.clamp(look.x - dy * .0025, -maxPitch, maxPitch);
+  camera.quaternion.setFromEuler(look);
+  scheduleFrame();
+}
+
+function startFlight() {
+  transition = null;
+  const canvas = renderer.domElement;
+  const target = controls.target.clone();
+  const position = camera.position.clone();
+  // Clear orbit inertia before transferring control of the camera.
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = true;
+  controls.enabled = false;
+  camera.position.copy(position);
+  controls.target.copy(target);
+  const distance = position.distanceTo(target);
+  if (distance > 190) {
+    const approach = topView ? viewDirection : position.sub(target).normalize();
+    camera.position.copy(target).addScaledVector(approach, 115);
+  }
+  camera.position.y = Math.max(eyeHeight, camera.position.y);
+  camera.lookAt(target);
+  const look = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+  flight = { look, keys: new Set(), velocity: new THREE.Vector3(), lastFrame: null, drag: null, locked: false };
+  camera.near = .18;
+  camera.updateProjectionMatrix();
+  topView = false;
+  byId('top').setAttribute('aria-pressed', 'false');
+  byId('overview').setAttribute('aria-pressed', 'false');
+  flightToggle.setAttribute('aria-pressed', 'true');
+  flightToggle.textContent = '退出飞行';
+  map.classList.add('flying');
+  turnFlight(0, 0);
+  canvas.focus({ preventScroll: true });
+  try {
+    // Embedded viewers may deny capture. Drag-to-look also works without it.
+    canvas.requestPointerLock?.()?.catch(() => {});
+  } catch {}
+}
+
+function stopFlight(returnFocus = false) {
+  if (!flight) return;
+  const canvas = renderer.domElement;
+  const { look, drag } = flight;
+  flight = null;
+  if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  map.classList.remove('flying', 'mouse-locked');
+  flightToggle.setAttribute('aria-pressed', 'false');
+  flightToggle.textContent = '键盘飞行';
+  flightHelp.textContent = '左键拖动转向';
+  const pitch = Math.min(look.x, controls.maxPolarAngle - Math.PI/2);
+  camera.rotation.set(pitch, look.y, 0, 'YXZ');
+  camera.near = .7;
+  camera.updateProjectionMatrix();
+  controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(forward), 44);
+  controls.enabled = true;
+  controls.update();
+  if (returnFocus) flightToggle.focus({ preventScroll: true });
+  scheduleFrame();
+}
+
+function bindFlight(canvas) {
+  const clearMovement = () => {
+    if (!flight) return;
+    flight.keys.clear();
+    flight.velocity.set(0,0,0);
+    flight.lastFrame = null;
+  };
+  canvas.tabIndex = -1;
+  flightToggle.addEventListener('click', () => {
+    if (flight) stopFlight(true);
+    else startFlight();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!flight) return;
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      stopFlight(true);
+      return;
+    }
+    if (!movementKeys.has(event.code) || event.altKey || event.metaKey || event.ctrlKey
+      || event.target.closest?.('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return;
+    event.preventDefault();
+    flight.keys.add(event.code);
+    scheduleFrame();
+  });
+  document.addEventListener('keyup', (event) => {
+    if (flight?.keys.delete(event.code)) scheduleFrame();
+  });
+  window.addEventListener('blur', clearMovement);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearMovement();
+    else scheduleFrame();
+  });
+  document.addEventListener('focusin', (event) => {
+    if (event.target !== canvas) clearMovement();
+  });
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === canvas;
+    if (!flight) {
+      if (locked) document.exitPointerLock();
+      return;
+    }
+    if (!locked && flight.locked) {
+      stopFlight(true);
+      return;
+    }
+    flight.locked = locked;
+    map.classList.toggle('mouse-locked', locked);
+    flightHelp.textContent = locked ? '移动鼠标转向' : '左键拖动转向';
+  });
+  document.addEventListener('mousemove', (event) => {
+    if (flight?.locked) turnFlight(event.movementX, event.movementY);
+  });
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!flight || flight.locked || event.button !== 0) return;
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture(event.pointerId);
+    flight.drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    const drag = flight?.drag;
+    if (!drag || event.pointerId !== drag.id) return;
+    turnFlight(event.clientX - drag.x, event.clientY - drag.y);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+  });
+  canvas.addEventListener('lostpointercapture', (event) => {
+    if (flight?.drag?.id === event.pointerId) flight.drag = null;
+  });
+}
+
+function flyTo(fromDirection, target, distance, instant = false) {
+  const to = target.clone().addScaledVector(fromDirection, distance);
+  if (instant || reducedMotion.matches) {
+    transition = null;
+    camera.position.copy(to);
+    controls.target.copy(target);
+    controls.update();
+  } else {
+    const distanceAcross = Math.hypot(to.x-camera.position.x,to.z-camera.position.z);
+    const clearance = THREE.MathUtils.clamp((distanceAcross-120)*.10 - Math.min(to.y,camera.position.y)*.3,0,62);
+    transition = {
+      from: camera.position.clone(), to, oldTarget: controls.target.clone(), newTarget: target.clone(),
+      clearance, start: performance.now(),
+      duration: THREE.MathUtils.clamp(430+camera.position.distanceTo(to)*1.05,460,1160),
+    };
+  }
+  scheduleFrame();
+}
+
+function showCampus(vertical, instant = false) {
+  stopFlight();
+  topView = vertical;
+  byId('top').setAttribute('aria-pressed', String(vertical));
+  byId('overview').setAttribute('aria-pressed', String(!vertical));
+  const direction = vertical ? new THREE.Vector3(0,1,.0015).normalize() : viewDirection;
+  const right = new THREE.Vector3(0,1,0).cross(direction).normalize();
+  const up = new THREE.Vector3().crossVectors(direction,right);
+  const verticalSlope = .88*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const horizontalSlope = .88*camera.aspect*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  let dist = 0;
+  for (const x of [-401,362]) {
+    for (const z of [-380,373]) {
+      const point = new THREE.Vector3(x,8,z).sub(home);
+      dist = Math.max(dist,point.dot(direction)+Math.max(
+        Math.abs(point.dot(up))/verticalSlope, Math.abs(point.dot(right))/horizontalSlope));
+    }
+  }
+  flyTo(direction,home,Math.min(dist, 2960),instant);
+}
+
+function selectFeature(feature, focus) {
+  for (const state of selectedMeshes) {
+    state.mesh.material = state.original;
+    state.tinted.dispose();
+  }
+  selectedMeshes.length = 0;
+  active = feature;
+  byId('details').hidden = !feature;
+  for (const button of results.querySelectorAll('.feature')) {
+    button.setAttribute('aria-current', String(button.dataset.id === active?.id));
+  }
+  if (active) {
+    byId('feature-name').textContent = active.name;
+    byId('feature-description').textContent = `${active.evidence} · ${active.description}`;
+    label.textContent = active.name;
+    for (const mesh of active.meshes) {
+      if (!mesh.material?.emissive) continue;
+      const original = mesh.material;
+      const tinted = original.clone();
+      tinted.emissive.set(0x385a47);
+      tinted.emissiveIntensity = .44;
+      mesh.material = tinted;
+      selectedMeshes.push({mesh, original, tinted});
+    }
+    if (focus) {
+      stopFlight();
+      if (compactScreen.matches) setDirectory(false);
+      const target = active.bounds.getCenter(new THREE.Vector3());
+      const size = active.bounds.getSize(boundsSize);
+      const width = Math.max(size.x, size.z, size.y * 1.5);
+      const distance = Math.max(31, width*(camera.aspect < 1 ? 1.7 : 1.26));
+      const current = camera.position.clone().sub(controls.target).normalize();
+      if (current.y > .92) current.copy(viewDirection);
+      flyTo(current, target, distance);
+    }
+  }
+  scheduleFrame();
+}
+
+function fitSize() {
+  if (!renderer) return;
+  const width = Math.max(1, viewport.clientWidth);
+  const height = Math.max(1, viewport.clientHeight);
+  renderer.setSize(width,height,false);
+  camera.aspect = width/height;
+  camera.updateProjectionMatrix();
+  scheduleFrame();
+}
+
+async function fetchChecked(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  return response;
+}
+
+async function loadModel(local) {
+  const bytes = local ? Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(local.asset)
+    : Uint8Array.from(atob(local.asset), (character) => character.charCodeAt(0))
+    : await (await fetchChecked('./assets/campus-model.glb.gz')).arrayBuffer();
+  const header = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  // A host can deliver the gzip file as-is or decode it via Content-Encoding.
+  const data = header[0] === 0x1f && header[1] === 0x8b
+    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    : header.buffer;
+  // Embedded textures are resolved by GLTFLoader from the model file itself.
+  return new GLTFLoader().parseAsync(data, '');
+}
+
+function zoom(scale) {
+  transition = null;
+  const delta = camera.position.clone().sub(controls.target);
+  const distance = THREE.MathUtils.clamp(delta.length()*scale, controls.minDistance, controls.maxDistance);
+  camera.position.copy(controls.target).addScaledVector(delta.normalize(),distance);
+  scheduleFrame();
+}
+
+async function init() {
+  if (compactScreen.matches) setDirectory(false);
+  byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));
+  renderer = new THREE.WebGLRenderer({
+    antialias:true, powerPreference:'high-performance', logarithmicDepthBuffer:true,
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.19;
+  renderer.domElement.setAttribute('aria-label', '完整的旗山校区三维地图');
+  viewport.append(renderer.domElement);
+  scene = new THREE.Scene();
+  const hemi = new THREE.HemisphereLight(0xe5f1ff,0x8d9381,1.38);
+  const sun = new THREE.DirectionalLight(0xfff4dc,2.22);
+  sun.position.set(-300,550,490);
+  scene.add(hemi,sun);
+  updateDaylight = addDaylight(scene,sun,renderer);
+  camera = new THREE.PerspectiveCamera(49,1,.7,9800);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.minDistance = 4.8;
+  controls.maxDistance = 3000;
+  controls.maxPolarAngle = Math.PI/2 - .027;
+  controls.enableDamping = true;
+  controls.dampingFactor = .13;
+  controls.zoomToCursor = true;
+  controls.addEventListener('change', () => {
+    if (!transition) {
+      byId('top').setAttribute('aria-pressed', String(topView && controls.getPolarAngle() < .01));
+    }
+    scheduleFrame();
+  });
+  controls.addEventListener('start', () => { transition = null; });
+  new ResizeObserver(fitSize).observe(viewport);
+  fitSize();
+  showCampus(false,true);
+
+  const local = globalThis.qishanCampus;
+  const [catalog, model] = await Promise.all([
+    local?.catalog ?? fetchChecked('./assets/catalog.json').then((response) => response.json()),
+    loadModel(local),
+  ]);
+  scene.add(model.scene);
+  scene.updateMatrixWorld(true);
+  const records = new Map(catalog.features.map((item) => [item.id,item]));
+  const groundColors = {grass:0x6c8056, grass_bank:0x78895e, asphalt:0x454951};
+  const materials = new Set();
+  model.scene.traverse((element) => {
+    const record = records.get(element.userData.campusId);
+    if (record) addFeatureEntry(record,element);
+    if (!element.isMesh || !element.material) return;
+    materials.add(element.material);
+    if (groundColors[element.material.name] !== undefined || element.material.name === 'sidewalk') {
+      element.receiveShadow = true;
+    }
+    if (element.material.name.startsWith('leaf')) {
+      element.castShadow = true;
+      element.receiveShadow = true;
+    }
+  });
+  for (const material of materials) {
+    const color = groundColors[material.name];
+    if (color === undefined) continue;
+    material.map = null;
+    material.color.set(color);
+    material.needsUpdate = true;
+  }
+  textureFieldSurfaces(materials,renderer);
+  renderer.shadowMap.needsUpdate = true;
+  updateActivity = addFieldActivity(scene,reducedMotion);
+  reducedMotion.addEventListener('change',scheduleFrame);
+
+  byId('overview').addEventListener('click',() => { selectFeature(null,false); showCampus(false); });
+  byId('top').addEventListener('click',() => { selectFeature(null,false); showCampus(true); });
+  byId('zoom-in').addEventListener('click',() => zoom(.77));
+  byId('zoom-out').addEventListener('click',() => zoom(1.3));
+  byId('clear').addEventListener('click',() => selectFeature(null,false));
+  byId('query').addEventListener('input',listBuildings);
+  byId('category').addEventListener('change',listBuildings);
+  results.addEventListener('click',(event) => {
+    const id = event.target.closest('button')?.dataset.id;
+    if (id) selectFeature(featureIndex.get(id),true);
+  });
+  planToggle.addEventListener('change',() => {
+    for (const entry of featureIndex.values()) {
+      if (entry.kind === 'planned') entry.parent.visible = planToggle.checked;
+    }
+    if (!planToggle.checked && active?.kind === 'planned') selectFeature(null,false);
+    listBuildings();
+    scheduleFrame();
+  });
+  let down = null;
+  const canvas = renderer.domElement;
+  bindFlight(canvas);
+  canvas.addEventListener('pointerdown',(event) => {
+    if (!flight && event.button === 0) down = [event.clientX,event.clientY,event.pointerId];
+  });
+  canvas.addEventListener('pointercancel',() => { down = null; });
+  canvas.addEventListener('pointerup',(event) => {
+    const press = down;
+    down = null;
+    if (flight || !press || press[2] !== event.pointerId || Math.hypot(press[0]-event.clientX,press[1]-event.clientY)>6) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set((event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2);
+    raycaster.setFromCamera(pointer,camera);
+    const candidates = [...featureIndex.values()].filter((entry) => entry.parent.visible)
+      .flatMap((entry) => entry.meshes);
+    const hit = raycaster.intersectObjects(candidates,false)[0];
+    selectFeature(hit ? featureIndex.get(hit.object.userData.campusFeature) : null,false);
+  });
+
+  listBuildings();
+  flightToggle.disabled = false;
+  status.hidden = true;
+  map.classList.add('ready');
+  map.setAttribute('aria-busy','false');
+  scheduleFrame();
+}
+
+init().catch((error) => {
+  console.error(error);
+  status.textContent = '三维地图加载失败，当前显示总览图。请用支持 WebGL 2 的浏览器重新打开。';
+  map.setAttribute('aria-busy', 'false');
+});

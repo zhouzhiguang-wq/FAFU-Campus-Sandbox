@@ -1,0 +1,14 @@
+node_modules/
+dist/
+offline/
+campus-map-src/out/
+__pycache__/
+*.py[cod]
+*.blend[0-9]
+*.log
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.pat
