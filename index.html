@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 旗山校区实景地图</title>
-  <link rel="stylesheet" href="./assets/campus.css">
-  <script defer src="./assets/campus.js"></script>
+  <link rel="stylesheet" href="./assets/campus.css?v=ae85b44a7eda">
+  <script defer src="./assets/campus.js?v=ae85b44a7eda"></script>
 </head>
 <body>
   <header class="topbar">
@@ -15,15 +15,18 @@
       <h1>旗山校区实景地图</h1>
     </div>
     <nav class="views" aria-label="全校视图">
+      <a href="./plan.html?v=ae85b44a7eda">校园平面</a>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>键盘飞行</button>
       <button id="overview" type="button">全校视角</button>
       <button id="top" type="button">正北俯视</button>
+      <button id="aerial" type="button">航拍对照</button>
+      <button id="night-toggle" type="button" aria-pressed="false" disabled>夜景</button>
       <button id="buildings" type="button" aria-controls="directory" aria-expanded="true">建筑目录</button>
     </nav>
   </header>
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
-      <img id="poster" src="./assets/campus-poster.jpg" alt="旗山校区三维总览">
+      <img id="poster" src="./assets/campus-poster.jpg?v=ae85b44a7eda" alt="旗山校区三维总览">
       <div id="viewport"></div>
       <div class="compass" title="北向随视角旋转" aria-label="地图指北针">
         <span id="needle">↑</span><b>北</b>
@@ -66,6 +69,12 @@
       <section id="details" class="details" aria-live="polite" hidden>
         <div class="details-title"><h3 id="feature-name"></h3><button id="clear" aria-label="取消选中" type="button">×</button></div>
         <p id="feature-description"></p>
+        <button id="courtyard-view" class="viewpoint" type="button" hidden>进入内院视角</button>
+        <button id="reverse-view" class="viewpoint" type="button" hidden></button>
+        <button id="street-view" class="viewpoint" type="button" hidden>查看天演路外景</button>
+        <button id="approach-view" class="viewpoint" type="button" hidden></button>
+        <button id="panorama-view" class="viewpoint" type="button" hidden></button>
+        <button id="night-view" class="viewpoint" type="button" hidden></button>
       </section>
       <div class="directory-foot">
         <label><input id="plan" type="checkbox"> 显示总图待核轮廓</label>
