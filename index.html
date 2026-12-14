@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 旗山校区实景地图</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=ae85b44a7eda">
-  <script defer src="./assets/campus.js?v=ae85b44a7eda"></script>
+  <link rel="stylesheet" href="./assets/campus.css?v=24410974cfd8">
+  <script defer src="./assets/campus.js?v=24410974cfd8"></script>
 </head>
 <body>
   <header class="topbar">
@@ -15,7 +15,7 @@
       <h1>旗山校区实景地图</h1>
     </div>
     <nav class="views" aria-label="全校视图">
-      <a href="./plan.html?v=ae85b44a7eda">校园平面</a>
+      <a href="./plan.html?v=24410974cfd8">校园平面</a>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>键盘飞行</button>
       <button id="overview" type="button">全校视角</button>
       <button id="top" type="button">正北俯视</button>
@@ -26,8 +26,15 @@
   </header>
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
-      <img id="poster" src="./assets/campus-poster.jpg?v=ae85b44a7eda" alt="旗山校区三维总览">
+      <img id="poster" src="./assets/campus-poster.jpg?v=24410974cfd8" alt="旗山校区三维总览">
       <div id="viewport"></div>
+      <button id="moon-view" type="button" aria-pressed="false" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.6 14.1a9 9 0 1 1-10.7-10.7A8 8 0 0 0 20.6 14.1Z"/>
+          <path fill="currentColor" stroke="none" d="m17 1 1.3 4.1L22 6.5l-3.7 1.3L17 12l-1.3-4.2L12 6.5l3.7-1.4Z"/>
+        </svg>
+        赏月视角
+      </button>
       <div class="compass" title="北向随视角旋转" aria-label="地图指北针">
         <span id="needle">↑</span><b>北</b>
       </div>
