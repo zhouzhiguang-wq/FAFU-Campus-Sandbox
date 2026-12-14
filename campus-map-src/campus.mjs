@@ -203,7 +203,15 @@ function turnFlight(dx, dy) {
   scheduleFrame();
 }
 
-function startFlight(viewpoint) {
+function flightFov(viewpoint) {
+  const fov = viewpoint?.verticalFov ?? 49;
+  // Keep the full width of a reference photograph on narrow screens.
+  if (!viewpoint?.frameAspect || camera.aspect >= viewpoint.frameAspect) return fov;
+  const slope = Math.tan(THREE.MathUtils.degToRad(fov/2)) * viewpoint.frameAspect / camera.aspect;
+  return Math.min(103, THREE.MathUtils.radToDeg(2*Math.atan(slope)));
+}
+
+function startFlight(viewpoint, capture = true) {
   transition = null;
   const canvas = renderer.domElement;
   const target = viewpoint ? new THREE.Vector3().fromArray(viewpoint.target) : controls.target.clone();
@@ -223,9 +231,9 @@ function startFlight(viewpoint) {
   camera.position.y = Math.max(eyeHeight, camera.position.y);
   camera.lookAt(target);
   const look = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-  flight = { look, keys: new Set(), velocity: new THREE.Vector3(), lastFrame: null, drag: null, locked: false };
+  flight = { look, viewpoint, keys: new Set(), velocity: new THREE.Vector3(), lastFrame: null, drag: null, locked: false };
   camera.near = .18;
-  camera.fov = viewpoint?.verticalFov ?? 49;
+  camera.fov = flightFov(viewpoint);
   camera.updateProjectionMatrix();
   topView = null;
   updateViewButtons();
@@ -235,6 +243,7 @@ function startFlight(viewpoint) {
   map.classList.add('flying');
   turnFlight(0, 0);
   canvas.focus({ preventScroll: true });
+  if (!capture) return;
   try {
     // Embedded viewers may deny capture. Drag-to-look also works without it.
     canvas.requestPointerLock?.()?.catch(() => {});
@@ -467,6 +476,7 @@ function fitSize() {
   const height = Math.max(1, viewport.clientHeight);
   renderer.setSize(width,height,false);
   camera.aspect = width/height;
+  if (flight) camera.fov = flightFov(flight.viewpoint);
   camera.updateProjectionMatrix();
   if (topView === 'moon') frameMoon(true);
   scheduleFrame();
@@ -515,6 +525,9 @@ function setNight(enabled) {
 
 async function init() {
   if (compactScreen.matches) setDirectory(false);
+  compactScreen.addEventListener('change', event => {
+    if (event.matches && flight?.viewpoint?.frameAspect) setDirectory(false);
+  });
   byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));
   renderer = new THREE.WebGLRenderer({
     antialias:true, powerPreference:'high-performance', logarithmicDepthBuffer:true,
@@ -681,9 +694,17 @@ async function init() {
   });
 
   listBuildings();
-  if (new URLSearchParams(location.search).get('view') === 'moon') {
+  const initialView = new URLSearchParams(location.search).get('view');
+  if (initialView === 'moon') {
     setNight(true);
     showMoon(true);
+  } else if (initialView === 'luming-south') {
+    const hall = featureIndex.get('R11');
+    if (hall?.approachView) {
+      selectFeature(hall, false);
+      clearFeatureHighlight();
+      startFlight(hall.approachView, false);
+    }
   }
   flightToggle.disabled = false;
   status.hidden = true;

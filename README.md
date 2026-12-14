@@ -2,7 +2,7 @@
 
 旗山校区的独立 WebGL 沙盘。可以浏览全校建筑，也可以切换到键盘飞行模式观察立面和场地。
 
-[在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/) · [双桥赏月](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=moon)
+[在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/) · [双桥赏月](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=moon) · [从鹿鸣苑 2 号楼九楼看南侧长楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=luming-south)
 
 ## 操作
 
@@ -10,6 +10,7 @@
 - 在初始全校视角点击「夜景」可从双桥看月亮和星空。其他位置切换昼夜会保留镜头，点击右上角「赏月视角」可回到双桥。月亮和星空为艺术模拟。系统开启减少动态效果时，星光保持静止。
 - 建筑目录支持搜索和定位。「正北俯视」可用于核对平面布局。
 - 搜索「敏学园5号楼」可从三楼或路面查看海国环路。搜索「孔子像」可从草坪看向青云桥，或转向敏学园。
+- 搜索「鹿鸣苑 2 号楼」或「南侧长楼」可在九楼视角切换长楼正面和西侧路口。选中长楼还可以走到楼前步道。机位和尺寸按两张实拍的透视关系估算，背面及支路末端未获实拍确认。
 - 点「键盘飞行」后，W、A、S、D 控制平面移动，↑、↓ 控制升降，Shift 加速，Esc 退出。
 - 飞行时用鼠标转向。页面提示「左键拖动转向」时，按住左键拖动。
 
@@ -39,6 +40,15 @@ python -m http.server 8080 --directory dist
 修改路网后，在装有 Shapely 2.1 或更高版本的 Python 环境中运行 `python campus-map-src/compile-roads.py 输出目录`。该脚本检查交点、楼体轮廓、球场和跨水路段，生成 `network.json` 和 `road-audit.json`。审查结果只反映模型内部的几何关系。
 
 从已有的精修前场景和配套目录运行 Blender 脚本 `refine-library-dorms.py` 时，传入同一输出目录。`campus-roads.py` 会校验路网版本，合并路口、铺设路缘和标线，并给道路与已有桥面应用沥青材质。重新导出的模型和目录放入 `assets/` 后，再运行网页构建。只改平面数据并运行 npm 不会重建三维模型。
+
+## 单独更新鹿鸣苑南侧长楼
+
+在 Windows 下使用 Blender 4.5、黑体字体和上文的 Python 环境。以下命令从已发布的工程重新生成长楼和配套视角，成品写入另一个目录。
+
+```sh
+python campus-map-src/compile-roads.py build-luming
+blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/luming-south.py -- assets/catalog.json build-luming
+```
 
 ## 部署
 

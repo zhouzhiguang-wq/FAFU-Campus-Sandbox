@@ -90,7 +90,7 @@ paths=join(walks|arches)
 exempt=join({36,86,87,84,89,58,55,51,52,54,49,121,163}).buffer(1.0)
 clear=paths.buffer(.24).union(exempt)
 rim=asphalt.buffer(.26,quad_segs=4).difference(asphalt).difference(clear)
-pavement=join({7,8,9,10,11,12,18,19,20,21,22,23,24,25,115,26,116,27,28,32,33,35,37,38,39,40,64,65,66,69,70,73,74,75,76,77,78,79,80,101,106,107,108,111,123,160,161})
+pavement=join({7,8,9,10,11,12,18,19,20,21,22,23,24,25,115,26,116,27,28,32,33,35,37,38,39,164,40,64,65,66,69,70,73,74,75,76,77,78,79,80,101,106,107,108,111,123,160,161})
 side=rounded(pavement.buffer(1.72,quad_segs=5),1.3).difference(asphalt).difference(clear).difference(rim)
 side=side.difference(sh.union_all(list(footprints.values())))
 medians=[]
@@ -119,6 +119,9 @@ for i in sorted(motor):
         for k in range(count):
             d=seg.length*(k+.5)/count
             if i==25 and abs(d+start-24)<5:continue
+            # Keep the two fire lane stencils clear of the centre dashes.
+            if i in (39,164) and abs((d+start)*data['metresPerPixel']-(15 if i==39 else 34.6))<3.8:
+                continue
             dash=substring(seg,max(.01,d-1.67),min(d+1.67,seg.length))
             if outer:
                 for s in (-1,1):
@@ -167,6 +170,9 @@ for geom,mat,dz,base in [(asphalt,'qs_asphalt',0,-.02),(rim,'qs_curb',.103,-.015
     emit(mat,geom.intersection(approach.difference(high)),.116+dz,base)
     if len(parts)>count:
         parts[-1]['ramp']=[list(g.bounds) for g in sh.get_parts(high)]
+# Yellow kerb follows the rounded T junction by the south hall.
+south = sh.union_all([lines[i] for i in (39,164,165)]).buffer(5.5)
+emit('qs_gold',rim.intersection(south).intersection(asphalt.buffer(.14)),.226)
 emit('qs_slab',paved.difference(dark),.274,-.02)
 emit('qs_band',dark,.274)
 emit('qs_curb',plaza.boundary.buffer(.19),.375,-.02)
