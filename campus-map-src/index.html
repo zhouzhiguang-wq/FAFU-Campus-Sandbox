@@ -28,6 +28,13 @@
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <img id="poster" src="./assets/campus-poster.jpg" alt="旗山校区三维总览">
       <div id="viewport"></div>
+      <button id="moon-view" type="button" aria-pressed="false" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.6 14.1a9 9 0 1 1-10.7-10.7A8 8 0 0 0 20.6 14.1Z"/>
+          <path fill="currentColor" stroke="none" d="m17 1 1.3 4.1L22 6.5l-3.7 1.3L17 12l-1.3-4.2L12 6.5l3.7-1.4Z"/>
+        </svg>
+        赏月视角
+      </button>
       <div class="compass" title="北向随视角旋转" aria-label="地图指北针">
         <span id="needle">↑</span><b>北</b>
       </div>

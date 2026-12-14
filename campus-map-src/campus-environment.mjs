@@ -1,12 +1,15 @@
 import * as THREE from 'three';
+import { createNightSky, moonDirection, nightShader } from './campus-sky.mjs';
 
 export function addDaylight(scene, sun, renderer) {
+  const { uniforms, stars } = createNightSky(renderer);
   const skyMaterial = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
     uniforms: {
+      ...uniforms,
       horizon: { value: new THREE.Color(0xd6e9f4) },
       zenith: { value: new THREE.Color(0x4f99d4) },
       sunDirection: { value: sun.position.clone().normalize() },
@@ -16,7 +19,7 @@ export function addDaylight(scene, sun, renderer) {
       varying vec3 skyDirection;
       void main() {
         skyDirection = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
         gl_Position.z = gl_Position.w;
       }`,
     fragmentShader: `
@@ -25,6 +28,7 @@ export function addDaylight(scene, sun, renderer) {
       uniform vec3 sunDirection;
       uniform bool nightSky;
       varying vec3 skyDirection;
+      ${nightShader}
       void main() {
         vec3 direction = normalize(skyDirection);
         float altitude = pow(clamp(direction.y, 0.0, 1.0), 0.63);
@@ -33,22 +37,17 @@ export function addDaylight(scene, sun, renderer) {
         color = mix(color, vec3(1.0, 0.91, 0.77), 0.33 * pow(sunAngle, 34.0));
         color += vec3(1.0, 0.94, 0.79) * smoothstep(0.99991, 0.99996, sunAngle);
         if (nightSky) {
-          float city = smoothstep(-0.45, 0.95, dot(direction,normalize(vec3(.89,.0,.46))));
-          float lowCloud = sin(5.7*direction.x+13.0*direction.y+3.1*direction.z)
-                         + .38*sin(12.3*direction.z-16.0*direction.y);
-          float haze = exp(-5.0*max(direction.y,0.0))*(.79+.12*lowCloud);
-          vec3 roseGrey = mix(vec3(.042,.046,.059),vec3(.125,.083,.064),city);
-          color = mix(vec3(.016,.020,.034),roseGrey,haze);
+          color = moonlitSky(direction);
         }
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), skyMaterial);
-  sky.name = '旗山晴空';
+  sky.name = '旗山天幕';
   sky.frustumCulled = false;
   sky.renderOrder = -100;
-  scene.add(sky);
+  scene.add(sky, stars);
   scene.fog = new THREE.FogExp2(0xbdd6e9, .00030);
 
   renderer.shadowMap.enabled = true;
@@ -60,12 +59,16 @@ export function addDaylight(scene, sun, renderer) {
   sun.shadow.bias = -.00015;
   Object.assign(sun.shadow.camera,{ left:-440, right:440, top:435, bottom:-435, near:2, far:1560 });
   sun.shadow.camera.updateProjectionMatrix();
-  const update = camera => {
-    sky.position.copy(camera.position);
+  const update = (camera, seconds) => {
+    stars.material.uniforms.seconds.value = seconds;
     const overhead = THREE.MathUtils.smoothstep(camera.position.y, 12, 245);
     scene.fog.density = THREE.MathUtils.lerp(.00038, .00017, overhead);
   };
-  return { sky, update };
+  function setNight(enabled) {
+    stars.visible = enabled;
+    skyMaterial.uniforms.nightSky.value = enabled;
+  }
+  return { setNight, update };
 }
 
 export function textureFieldSurfaces(materials, renderer) {
@@ -253,7 +256,71 @@ export function addFieldActivity(scene, reducedMotion) {
   return update;
 }
 
-export function addNightLighting(scene, model, materials, { sun, hemi, sky, renderer }) {
+// A single exported mesh can hold several lamps. Use the centres of the
+// luminous panels so that light follows the final positions of the poles.
+function lampCentres(model) {
+  const heads = [];
+  const vertex = new THREE.Vector3();
+  model.traverse(mesh => {
+    if (mesh.material?.name !== 'night_lamp') return;
+    const points = mesh.geometry.attributes.position;
+    const groups = [];
+    for (let i=0; i<points.count; ++i) {
+      vertex.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
+      let group = groups.find(g => g.first.distanceToSquared(vertex)<4);
+      if (!group) {
+        group = {first:vertex.clone(), bounds:new THREE.Box3()};
+        groups.push(group);
+      }
+      group.bounds.expandByPoint(vertex);
+    }
+    for (const group of groups) heads.push(group.bounds.getCenter(new THREE.Vector3()));
+  });
+  return heads;
+}
+
+// Bake pools of light once, in campus coordinates, instead of evaluating a
+// point light per pole on every fragment of the entire campus.
+function streetLightMap(heads, materials) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(512,512);
+  ctx.scale(1,-1);
+  for (const {x,y,z} of heads) {
+    if (y < 1 || y > 10) continue;
+    const radius = Math.max(3,y*1.85);
+    const falloff = ctx.createRadialGradient(x,z,0,x,z,radius);
+    falloff.addColorStop(0,'rgba(255,255,255,.94)');
+    falloff.addColorStop(.44,'rgba(255,255,255,.48)');
+    falloff.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle = falloff;
+    ctx.fillRect(x-radius,z-radius,radius*2,radius*2);
+  }
+  const pools = new THREE.CanvasTexture(canvas);
+  const power = {value:0};
+  for (const material of materials) {
+    if (!['qs_asphalt','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk'].includes(material.name)) continue;
+    material.onBeforeCompile = shader => {
+      shader.uniforms.lampPools = {value:pools};
+      shader.uniforms.lampPower = power;
+      shader.vertexShader = 'varying vec2 lampUV;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nlampUV = (modelMatrix * vec4(transformed,1.)).xz/1024. + .5;');
+      shader.fragmentShader = `
+        varying vec2 lampUV;
+        uniform sampler2D lampPools;
+        uniform float lampPower;
+      ` + shader.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight += diffuseColor.rgb * vec3(.92,.95,1.) * lampPower * texture2D(lampPools,lampUV).a;
+        #include <opaque_fragment>
+      `);
+    };
+  }
+  return enabled => { power.value = enabled ? .62 : 0; };
+}
+
+export function addNightLighting(scene, model, materials, { sun, hemi, daylight, renderer }) {
   const fixtures = new THREE.Group();
   fixtures.visible = false;
   scene.add(fixtures);
@@ -269,11 +336,19 @@ export function addNightLighting(scene, model, materials, { sun, hemi, sky, rend
   canvas.fillRect(0, 0, 128, 128);
   const glowMap = new THREE.CanvasTexture(glow);
   glowMap.colorSpace = THREE.SRGBColorSpace;
+  const heads = lampCentres(model);
+  const setStreetLights = streetLightMap(heads,materials);
+  const floodlights = heads.filter(p => p.y > 16);
   const location = new THREE.Vector3();
   model.traverse(object => {
     const { nightColor, nightPower = 0, nightRange = 0, nightGlow = 0 } = object.userData;
     if (nightColor === undefined) return;
     object.getWorldPosition(location);
+    if (object.name.startsWith('田径场灯光') && floodlights.length) {
+      const nearest = floodlights.reduce((a,b) =>
+        location.distanceToSquared(a) < location.distanceToSquared(b) ? a : b);
+      location.copy(nearest);
+    }
     if (nightPower > 0) {
       const light = new THREE.PointLight(nightColor, nightPower, nightRange);
       light.position.copy(location);
@@ -344,6 +419,9 @@ export function addNightLighting(scene, model, materials, { sun, hemi, sky, rend
   });
   const day = {
     sun: sun.intensity,
+    sunPosition: sun.position.clone(),
+    sunColor: sun.color.clone(),
+    shadow: sun.shadow.intensity,
     hemi: hemi.intensity,
     color: hemi.color.clone(),
     ground: hemi.groundColor.clone(),
@@ -351,21 +429,27 @@ export function addNightLighting(scene, model, materials, { sun, hemi, sky, rend
     fog: scene.fog.color.clone(),
     background: scene.background,
   };
-  const darkSky = new THREE.Color(0x121628);
+  const darkSky = new THREE.Color(0x243657);
+  const moonPosition = moonDirection.clone().multiplyScalar(day.sunPosition.length());
   return enabled => {
     fixtures.visible = enabled;
-    sky.material.uniforms.nightSky.value = enabled;
-    sun.intensity = enabled ? 0 : day.sun;
-    hemi.intensity = enabled ? .59 : day.hemi;
-    hemi.color.set(enabled ? 0x91a9da : day.color);
-    hemi.groundColor.set(enabled ? 0x544f67 : day.ground);
+    setStreetLights(enabled);
+    daylight.setNight(enabled);
+    sun.position.copy(enabled ? moonPosition : day.sunPosition);
+    sun.color.set(enabled ? 0xadcaff : day.sunColor);
+    sun.intensity = enabled ? .30 : day.sun;
+    sun.shadow.intensity = enabled ? .54 : day.shadow;
+    renderer.shadowMap.needsUpdate = true;
+    hemi.intensity = enabled ? .56 : day.hemi;
+    hemi.color.set(enabled ? 0x859fdb : day.color);
+    hemi.groundColor.set(enabled ? 0x595369 : day.ground);
     renderer.toneMappingExposure = enabled ? 1.22 : day.exposure;
     scene.background = enabled ? darkSky : day.background;
     scene.fog.color.set(enabled ? darkSky : day.fog);
     for (const item of paving) {
-      item.material.roughness = enabled ? .19 : item.roughness;
-      item.material.metalness = enabled ? .14 : item.metalness;
-      item.material.color.copy(item.color).multiplyScalar(enabled ? .63 : 1);
+      item.material.roughness = enabled ? .395 : item.roughness;
+      item.material.metalness = enabled ? .025 : item.metalness;
+      item.material.color.copy(item.color).multiplyScalar(enabled ? .85 : 1);
     }
     for (const item of luminous) {
       item.material.emissive.set(enabled ? item.nightColor : item.color);

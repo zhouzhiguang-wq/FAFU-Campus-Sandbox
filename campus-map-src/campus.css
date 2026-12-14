@@ -112,3 +112,52 @@ h2 { font-size: 15px; margin: 0 0 3px; }
 }
 
 .views a { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+
+/* Keep the controls readable without a bright surround while looking at the sky. */
+body.night {
+  color-scheme: dark;
+  --line: #354560;
+  --accent: #a3dcd6;
+  --panel: #121e32;
+  --control: #1a2a42;
+  --hover: #253d59;
+  background: var(--panel);
+  color: #e0e9f8;
+}
+.night .topbar, .night #directory { background: var(--panel); }
+.night .views :is(a,button), .night #query, .night #category,
+.night .details .viewpoint, .night .flight-help kbd {
+  background: var(--control); border-color: var(--line);
+}
+.night .views :is(a,button):hover, .night .views button[aria-pressed="true"],
+.night .feature:is(:hover,[aria-current="true"]), .night .zoom-tools button:hover,
+.night #moon-view:hover { background: var(--hover); color: white; }
+.night #flight-toggle { background: #21505a; border-color: #35707b; }
+.night #night-toggle { background: #344463; color: #ffebb9; border-color: #7485a2; }
+.night :is(.group,.empty,.directory-foot p) { color: #a4b7d2; }
+.night .feature[aria-current="true"] { box-shadow: inset 3px 0 var(--accent); }
+.night .details { background: #1b2c43; }
+.night .details .viewpoint:hover { border-color: var(--accent); }
+.night :is(.compass,.zoom-tools,.map-help,.selection), #moon-view {
+  color: #dbe9ff; background: rgba(15,28,49,.84); border: 1px solid #ffffff38;
+}
+#moon-view {
+  display: flex; align-items: center; gap: 6px; position: absolute;
+  top: 16px; right: 16px; min-height: 35px; padding: 0 11px; border-radius: 7px;
+  font-size: 13px;
+}
+#moon-view[hidden] { display: none; }
+#moon-view svg { color: #ffe4a6; }
+#moon-view[aria-pressed="true"] { border-color: #a4c6ef85; }
+@media (max-width: 700px) {
+  #moon-view { right: 8px; top: 9px; font-size: 12px; }
+}
+@media (max-width: 920px) {
+  .topbar { flex-wrap: wrap; gap: 7px; }
+  .views { flex-wrap: wrap; }
+}
+@media (max-width: 415px) {
+  .views { display: grid; grid-template-columns: repeat(4,1fr); width: 100%; }
+  .views a { justify-content: center; }
+  #buildings { grid-column: span 2; }
+}

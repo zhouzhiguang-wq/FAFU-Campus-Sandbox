@@ -15,6 +15,7 @@ const planToggle = byId('plan');
 const flightToggle = byId('flight-toggle');
 const flightHelp = byId('flight-help');
 const nightToggle = byId('night-toggle');
+const moonView = byId('moon-view');
 const groups = [
   ['teaching', '教学楼'], ['residence', '宿舍'], ['public', '公共建筑'],
   ['sports', '体育场馆'], ['landmark', '校门与桥梁'], ['planned', '总图待核轮廓'],
@@ -147,13 +148,16 @@ function frame(time) {
   }
   const moving = flight && updateFlight(time);
   if (!flight) controls.update();
-  updateDaylight(camera);
+  const animateSky = night && !document.hidden && !reducedMotion.matches &&
+    camera.getWorldDirection(forward).y > -Math.sin(camera.fov*Math.PI/360);
+  updateDaylight(camera, animateSky ? time/1000 : 0);
   const activity = updateActivity?.(camera,time);
   const water = updateWater?.(camera,time,night);
   renderLabel();
   renderer.render(scene, camera);
   if (transition || moving) scheduleFrame();
   else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
+  else if (animateSky && !pending) sceneTick = setTimeout(scheduleFrame,120);
 }
 
 function updateFlight(time) {
@@ -353,6 +357,32 @@ function flyTo(fromDirection, target, distance, instant = false) {
 function updateViewButtons() {
   byId('top').setAttribute('aria-pressed', String(topView === 'north'));
   byId('aerial').setAttribute('aria-pressed', String(topView === 'south'));
+  moonView.setAttribute('aria-pressed', String(topView === 'moon'));
+}
+
+function leaveMoonView() {
+  if (topView !== 'moon') return;
+  topView = null;
+  updateViewButtons();
+}
+
+function showMoon(instant = false) {
+  stopFlight();
+  selectFeature(null,false);
+  if (compactScreen.matches) setDirectory(false);
+  topView = 'moon';
+  updateViewButtons();
+  byId('overview').setAttribute('aria-pressed','false');
+  frameMoon(instant);
+}
+
+function frameMoon(instant) {
+  // Look across the twin bridges. Keep the moon inside a narrow phone viewport.
+  const position = new THREE.Vector3(20, 13, -194);
+  const angle = THREE.MathUtils.degToRad(22 + Math.min(17, 16*camera.aspect));
+  const back = new THREE.Vector3(Math.cos(angle), .029, -Math.sin(angle)).normalize();
+  const target = position.clone().addScaledVector(back,-105);
+  flyTo(back,target,105,instant);
 }
 
 function showCampus(view = null, instant = false) {
@@ -391,6 +421,7 @@ const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panoram
   .map(key => [byId(key + '-view'), key + 'View']);
 
 function selectFeature(feature, focus) {
+  if (focus) leaveMoonView();
   clearFeatureHighlight();
   active = feature;
   byId('details').hidden = !feature;
@@ -437,6 +468,7 @@ function fitSize() {
   renderer.setSize(width,height,false);
   camera.aspect = width/height;
   camera.updateProjectionMatrix();
+  if (topView === 'moon') frameMoon(true);
   scheduleFrame();
 }
 
@@ -462,6 +494,7 @@ async function loadModel(local) {
 
 function zoom(scale) {
   transition = null;
+  leaveMoonView();
   const delta = camera.position.clone().sub(controls.target);
   const distance = THREE.MathUtils.clamp(delta.length()*scale, controls.minDistance, controls.maxDistance);
   camera.position.copy(controls.target).addScaledVector(delta.normalize(),distance);
@@ -474,6 +507,8 @@ function setNight(enabled) {
   clearFeatureHighlight();
   applyNight(enabled);
   map.classList.toggle('night', enabled);
+  document.body.classList.toggle('night', enabled);
+  moonView.hidden = !enabled;
   nightToggle.setAttribute('aria-pressed', String(enabled));
   scheduleFrame();
 }
@@ -507,14 +542,17 @@ async function init() {
   controls.zoomToCursor = true;
   controls.addEventListener('change', () => {
     if (!transition) {
-      if (topView && controls.getPolarAngle() >= .01) {
+      if (topView && topView !== 'moon' && controls.getPolarAngle() >= .01) {
         topView = null;
         updateViewButtons();
       }
     }
     scheduleFrame();
   });
-  controls.addEventListener('start', () => { transition = null; });
+  controls.addEventListener('start', () => {
+    transition = null;
+    leaveMoonView();
+  });
   new ResizeObserver(fitSize).observe(viewport);
   fitSize();
   showCampus(null,true);
@@ -575,8 +613,16 @@ async function init() {
   }
   textureFieldSurfaces(materials,renderer);
   updateWater = addWaterSurfaces(waterSurfaces,reducedMotion);
-  applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, sky: daylight.sky, renderer });
-  nightToggle.addEventListener('click', () => setNight(!night));
+  applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, daylight, renderer });
+  nightToggle.addEventListener('click', () => {
+    const atHome = !active && !flight && !topView && !transition &&
+      controls.target.distanceToSquared(home) < .01 && controls.getDistance() > 500 &&
+      camera.position.clone().sub(home).normalize().dot(viewDirection) > .99999;
+    setNight(!night);
+    if (night && atHome) showMoon();
+    else if (!night && topView === 'moon') showCampus();
+  });
+  moonView.addEventListener('click', () => showMoon());
   nightToggle.disabled = false;
   renderer.shadowMap.needsUpdate = true;
   updateActivity = addFieldActivity(scene,reducedMotion);
@@ -635,6 +681,10 @@ async function init() {
   });
 
   listBuildings();
+  if (new URLSearchParams(location.search).get('view') === 'moon') {
+    setNight(true);
+    showMoon(true);
+  }
   flightToggle.disabled = false;
   status.hidden = true;
   map.classList.add('ready');

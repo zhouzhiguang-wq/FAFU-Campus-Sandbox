@@ -2,11 +2,12 @@
 
 旗山校区的独立 WebGL 沙盘。可以浏览全校建筑，也可以切换到键盘飞行模式观察立面和场地。
 
-[在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/)
+[在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/) · [双桥赏月](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=moon)
 
 ## 操作
 
 - 左键拖动旋转，右键拖动平移，滚轮缩放。
+- 在初始全校视角点击「夜景」可从双桥看月亮和星空。其他位置切换昼夜会保留镜头，点击右上角「赏月视角」可回到双桥。月亮和星空为艺术模拟。系统开启减少动态效果时，星光保持静止。
 - 建筑目录支持搜索和定位。「正北俯视」可用于核对平面布局。
 - 搜索「敏学园5号楼」可从三楼或路面查看海国环路。搜索「孔子像」可从草坪看向青云桥，或转向敏学园。
 - 点「键盘飞行」后，W、A、S、D 控制平面移动，↑、↓ 控制升降，Shift 加速，Esc 退出。

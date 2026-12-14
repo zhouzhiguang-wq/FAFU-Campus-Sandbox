@@ -132,6 +132,8 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
             + fineWave * cos(finePhase) * .009 * fineDetail;
           vec3 waveNormal = normalize(vec3(-slope.x, 1.0, -slope.y));
           normal = normalize(mat3(viewMatrix) * waveNormal) * faceDirection;
+          roughnessFactor = mix(roughnessFactor, .31, waterNight);
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.78, .54, .70), waterNight);
           diffuseColor.rgb *= .99 + .18 * eddies.x + .047 * sin(crossPhase) * crossDetail;
         `)
         .replace('#include <opaque_fragment>', `
