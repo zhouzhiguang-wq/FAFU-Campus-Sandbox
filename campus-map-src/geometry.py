@@ -46,6 +46,31 @@ def material(name, color, rough=.75, metal=0, uv_size=2, image=None):
     materials[name] = (m,uv_size)
     return m
 
+def configure_water(water):
+    water.diffuse_color = (*rgb("389C7A"), 1)
+    nodes = water.node_tree.nodes
+    shader = nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = water.diffuse_color
+    shader.inputs["Roughness"].default_value = .22
+    shader.inputs["Metallic"].default_value = 0
+    shader.inputs["Coat Weight"].default_value = .25
+    shader.inputs["Coat Roughness"].default_value = .18
+
+    noise = next((node for node in nodes if node.type == "TEX_NOISE"), None)
+    if noise is None:
+        noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 160
+    noise.inputs["Detail"].default_value = 2
+    bump = next((node for node in nodes if node.type == "BUMP"), None)
+    if bump is None:
+        bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = .25
+    bump.inputs["Distance"].default_value = .14
+    links = water.node_tree.links
+    links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+
 def file_image(name):
     file = args.assets / "materials" / name
     if file.is_file() and file.stat().st_size > 2048:
@@ -103,18 +128,7 @@ def setup_materials():
     material("trunk", "624f39", .95)
     for i, col in enumerate(("344f2e","526734","597641","315840","7c8847","527858","203e2c")):
         material(f"leaf_{i}", col, .93)
-    water = material("water", "2b423b", .18, .30)
-    w = water.node_tree.nodes.get("Principled BSDF")
-    w.inputs["Coat Weight"].default_value = .42
-    w.inputs["Coat Roughness"].default_value = .16
-    noise = water.node_tree.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 140
-    noise.inputs["Detail"].default_value = 3
-    bump = water.node_tree.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = .23
-    bump.inputs["Distance"].default_value = .24
-    water.node_tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    water.node_tree.links.new(bump.outputs["Normal"], w.inputs["Normal"])
+    configure_water(material("water", "389C7A"))
 
 # Geometry is grouped by feature and material to keep browser draw calls low.
 class Geometry:
@@ -355,7 +369,9 @@ def text_mesh(name, inscription, pos, size, mat, angle, font):
     bpy.context.view_layer.objects.active=obj
     obj.select_set(True)
     bpy.ops.object.convert(target='MESH')
+    obj=bpy.context.view_layer.objects.active
     obj.select_set(False)
+    return obj
 
 
 def bridge_height(s, length):

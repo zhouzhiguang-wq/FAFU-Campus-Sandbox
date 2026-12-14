@@ -1,24 +1,55 @@
 import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
 
 export function addDaylight(scene, sun, renderer) {
-  const sky = new Sky();
-  sky.name = '旗山晴间多云';
-  sky.scale.setScalar(20000);
+  const skyMaterial = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: {
+      horizon: { value: new THREE.Color(0xd6e9f4) },
+      zenith: { value: new THREE.Color(0x4f99d4) },
+      sunDirection: { value: sun.position.clone().normalize() },
+      nightSky: { value: false },
+    },
+    vertexShader: `
+      varying vec3 skyDirection;
+      void main() {
+        skyDirection = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position.z = gl_Position.w;
+      }`,
+    fragmentShader: `
+      uniform vec3 horizon;
+      uniform vec3 zenith;
+      uniform vec3 sunDirection;
+      uniform bool nightSky;
+      varying vec3 skyDirection;
+      void main() {
+        vec3 direction = normalize(skyDirection);
+        float altitude = pow(clamp(direction.y, 0.0, 1.0), 0.63);
+        float sunAngle = max(dot(direction, sunDirection), 0.0);
+        vec3 color = mix(horizon, zenith, altitude);
+        color = mix(color, vec3(1.0, 0.91, 0.77), 0.33 * pow(sunAngle, 34.0));
+        color += vec3(1.0, 0.94, 0.79) * smoothstep(0.99991, 0.99996, sunAngle);
+        if (nightSky) {
+          float city = smoothstep(-0.45, 0.95, dot(direction,normalize(vec3(.89,.0,.46))));
+          float lowCloud = sin(5.7*direction.x+13.0*direction.y+3.1*direction.z)
+                         + .38*sin(12.3*direction.z-16.0*direction.y);
+          float haze = exp(-5.0*max(direction.y,0.0))*(.79+.12*lowCloud);
+          vec3 roseGrey = mix(vec3(.042,.046,.059),vec3(.125,.083,.064),city);
+          color = mix(vec3(.016,.020,.034),roseGrey,haze);
+        }
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 16), skyMaterial);
+  sky.name = '旗山晴空';
   sky.frustumCulled = false;
   sky.renderOrder = -100;
-  const uniforms = sky.material.uniforms;
-  uniforms.sunPosition.value.copy(sun.position);
-  uniforms.turbidity.value = 2.7;
-  uniforms.rayleigh.value = 1.75;
-  uniforms.mieCoefficient.value = .005;
-  uniforms.cloudCoverage.value = .49;
-  uniforms.cloudDensity.value = .54;
-  uniforms.cloudScale.value = .00048;
-  uniforms.cloudElevation.value = .68;
-  uniforms.time.value = 73;
   scene.add(sky);
-  scene.fog = new THREE.FogExp2(0xb2c8d5, .0004);
+  scene.fog = new THREE.FogExp2(0xbdd6e9, .00030);
 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
@@ -29,11 +60,12 @@ export function addDaylight(scene, sun, renderer) {
   sun.shadow.bias = -.00015;
   Object.assign(sun.shadow.camera,{ left:-440, right:440, top:435, bottom:-435, near:2, far:1560 });
   sun.shadow.camera.updateProjectionMatrix();
-  return camera => {
+  const update = camera => {
     sky.position.copy(camera.position);
     const overhead = THREE.MathUtils.smoothstep(camera.position.y, 12, 245);
-    scene.fog.density = THREE.MathUtils.lerp(.00055, .00023, overhead);
+    scene.fog.density = THREE.MathUtils.lerp(.00038, .00017, overhead);
   };
+  return { sky, update };
 }
 
 export function textureFieldSurfaces(materials, renderer) {
@@ -69,9 +101,9 @@ const fieldTurn = 13*Math.PI/180;
 const fieldCos = Math.cos(fieldTurn);
 const fieldSin = Math.sin(fieldTurn);
 const fieldPoint = (across, north) => new THREE.Vector3(
-  fieldCentre.x + across*fieldCos + north*fieldSin,
+  fieldCentre.x + across*.795*fieldCos + north*fieldSin,
   fieldCentre.y,
-  fieldCentre.z + across*fieldSin - north*fieldCos,
+  fieldCentre.z + across*.795*fieldSin - north*fieldCos,
 );
 const up = new THREE.Vector3(0,1,0);
 const tau = Math.PI*2;
@@ -219,4 +251,125 @@ export function addFieldActivity(scene, reducedMotion) {
     return !reducedMotion.matches && !document.hidden;
   }
   return update;
+}
+
+export function addNightLighting(scene, model, materials, { sun, hemi, sky, renderer }) {
+  const fixtures = new THREE.Group();
+  fixtures.visible = false;
+  scene.add(fixtures);
+  const glow = document.createElement('canvas');
+  glow.width = glow.height = 128;
+  const canvas = glow.getContext('2d');
+  const radial = canvas.createRadialGradient(64, 64, 1, 64, 64, 63);
+  radial.addColorStop(0, '#ffffffd9');
+  radial.addColorStop(.17, '#ffffff83');
+  radial.addColorStop(.49, '#ffffff1e');
+  radial.addColorStop(1, '#ffffff00');
+  canvas.fillStyle = radial;
+  canvas.fillRect(0, 0, 128, 128);
+  const glowMap = new THREE.CanvasTexture(glow);
+  glowMap.colorSpace = THREE.SRGBColorSpace;
+  const location = new THREE.Vector3();
+  model.traverse(object => {
+    const { nightColor, nightPower = 0, nightRange = 0, nightGlow = 0 } = object.userData;
+    if (nightColor === undefined) return;
+    object.getWorldPosition(location);
+    if (nightPower > 0) {
+      const light = new THREE.PointLight(nightColor, nightPower, nightRange);
+      light.position.copy(location);
+      fixtures.add(light);
+    }
+    if (nightGlow > 0) {
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        color: nightColor,
+        map: glowMap,
+        opacity: nightGlow > 8 ? .46 : .85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      }));
+      halo.position.copy(location);
+      halo.scale.set(nightGlow, nightGlow, 1);
+      fixtures.add(halo);
+    }
+  });
+  const palette = new Map([
+    ['night_red_sign', [0xff2212, 3.5]],
+    ['night_red_panel', [0xb31214, 1.65]],
+    ['night_glass_warm', [0xffdaa1, 1.12]],
+    ['night_glass_cool', [0xc5f2ff, 1.43]],
+    ['night_lamp', [0xe2f4ff, 3.8]],
+    ['dorm_green_glass', [0x48da76, 1.4]],
+    ['window_lit', [0xffe6b1, 1.02]],
+    ['zijin_night_cool', [0xdcf8ff, 1.9]],
+    ['zijin_night_ivory', [0xfff1ce, 1.55]],
+    ['zijin_night_warm', [0xffd59a, 1.45]],
+  ]);
+  // The emission mask follows the photographed panes and their dark mullions.
+  const glazing = [...materials].filter(m => m.name.startsWith('zijin_night_') && m.map);
+  if (glazing.length) {
+    const source = glazing[0].map;
+    const mask = document.createElement('canvas');
+    mask.width = source.image.width;
+    mask.height = source.image.height;
+    const ctx = mask.getContext('2d');
+    ctx.drawImage(source.image,0,0);
+    const pixels = ctx.getImageData(0,0,mask.width,mask.height);
+    const data = pixels.data;
+    for (let i=0; i<data.length; i+=4) {
+      const luminance = .213*data[i]+.715*data[i+1]+.072*data[i+2];
+      data[i]=data[i+1]=data[i+2]=Math.round(250*THREE.MathUtils.smoothstep(luminance,23,78));
+    }
+    ctx.putImageData(pixels,0,0);
+    const texture = new THREE.CanvasTexture(mask);
+    texture.flipY = source.flipY;
+    for (const pane of glazing) {
+      pane.emissiveMap = texture;
+      pane.needsUpdate = true;
+    }
+  }
+  const paving = [...materials].filter(m=>['bowen_road','bowen_pavers','qs_asphalt','qs_slab','qs_curb'].includes(m.name))
+    .map(material=>({material,roughness:material.roughness,metalness:material.metalness,color:material.color.clone()}));
+  const luminous = [...materials].flatMap(material => {
+    const values = palette.get(material.name);
+    if (!values || !material.emissive) return [];
+    return [{
+      material,
+      color: material.emissive.clone(),
+      intensity: material.emissiveIntensity,
+      nightColor: values[0],
+      nightIntensity: values[1],
+    }];
+  });
+  const day = {
+    sun: sun.intensity,
+    hemi: hemi.intensity,
+    color: hemi.color.clone(),
+    ground: hemi.groundColor.clone(),
+    exposure: renderer.toneMappingExposure,
+    fog: scene.fog.color.clone(),
+    background: scene.background,
+  };
+  const darkSky = new THREE.Color(0x121628);
+  return enabled => {
+    fixtures.visible = enabled;
+    sky.material.uniforms.nightSky.value = enabled;
+    sun.intensity = enabled ? 0 : day.sun;
+    hemi.intensity = enabled ? .59 : day.hemi;
+    hemi.color.set(enabled ? 0x91a9da : day.color);
+    hemi.groundColor.set(enabled ? 0x544f67 : day.ground);
+    renderer.toneMappingExposure = enabled ? 1.22 : day.exposure;
+    scene.background = enabled ? darkSky : day.background;
+    scene.fog.color.set(enabled ? darkSky : day.fog);
+    for (const item of paving) {
+      item.material.roughness = enabled ? .19 : item.roughness;
+      item.material.metalness = enabled ? .14 : item.metalness;
+      item.material.color.copy(item.color).multiplyScalar(enabled ? .63 : 1);
+    }
+    for (const item of luminous) {
+      item.material.emissive.set(enabled ? item.nightColor : item.color);
+      item.material.emissiveIntensity = enabled ? item.nightIntensity : item.intensity;
+    }
+  };
 }

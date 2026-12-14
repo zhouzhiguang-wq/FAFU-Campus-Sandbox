@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -28,14 +29,39 @@ const [page, css, catalogFile, model, poster, bundle] = await Promise.all([
 if (model[0] !== 0x1f || model[1] !== 0x8b) {
   throw new Error('assets/campus-model.glb.gz must contain a gzip-compressed glTF model');
 }
+const [layoutPage, layoutStyle, layoutData, layoutScript] = await Promise.all(
+  ['layout.html', 'layout.css', 'campus-layout.json', 'layout.mjs']
+    .map(file => fs.readFile(path.join(source, file), 'utf8')),
+);
+function campusPlan(modelLink) {
+  return layoutPage
+    .replace('./index.html', () => modelLink)
+    .replace('<!-- layout-style -->', () => '<style>' + layoutStyle + '</style>')
+    .replace('<!-- layout-data -->', () => '<script type="application/json" id="layout-data">' +
+      JSON.stringify(JSON.parse(layoutData)).replaceAll('<', '\\u003c') + '</script>')
+    .replace('<!-- layout-script -->', () => '<script type="module">' +
+      layoutScript.replaceAll(/<\/script/gi, '<\\/script') + '</script>');
+}
+
 const catalog = JSON.stringify(JSON.parse(catalogFile));
 const js = bundle.outputFiles[0].text;
+// Use the same asset revision throughout the online build, keeping offline URLs intact.
+const hash = createHash('sha256');
+for (const data of [page, css, catalog, model, poster, js, layoutPage, layoutStyle, layoutData, layoutScript]) {
+  hash.update(data);
+}
+const revision = hash.digest('hex').slice(0, 12);
+const versioned = text => text.replace(
+  /\.\/(?:assets\/(?:campus\.css|campus\.js|campus-poster\.jpg|catalog\.json|campus-model\.glb\.gz)|plan\.html)/g,
+  url => url + '?v=' + revision,
+);
 await fs.mkdir(outputAssets, { recursive: true });
 await Promise.all([
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
-  fs.writeFile(path.join(dist, 'index.html'), page),
+  fs.writeFile(path.join(dist, 'index.html'), versioned(page)),
+  fs.writeFile(path.join(dist, 'plan.html'), campusPlan('./index.html')),
   fs.writeFile(path.join(outputAssets, 'campus.css'), css),
-  fs.writeFile(path.join(outputAssets, 'campus.js'), js),
+  fs.writeFile(path.join(outputAssets, 'campus.js'), versioned(js)),
   fs.writeFile(path.join(outputAssets, 'catalog.json'), catalog),
   fs.writeFile(path.join(outputAssets, 'campus-model.glb.gz'), model),
   fs.writeFile(path.join(outputAssets, 'campus-poster.jpg'), poster),
@@ -52,6 +78,9 @@ if (process.argv.includes('--offline')) {
       js.replaceAll(/<\/script/gi,'<\\/script')+'</script>\n</body>');
   const offline = path.join(root, 'offline');
   await fs.mkdir(offline, { recursive: true });
-  await fs.writeFile(path.join(offline, '旗山校区三维沙盘.html'), html);
+  await Promise.all([
+    fs.writeFile(path.join(offline, '旗山校区三维沙盘.html'), html),
+    fs.writeFile(path.join(offline, 'plan.html'), campusPlan('./旗山校区三维沙盘.html')),
+  ]);
   console.log('Offline build:', offline);
 }

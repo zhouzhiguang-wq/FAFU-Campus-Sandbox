@@ -1,0 +1,91 @@
+:root {
+  color-scheme: light;
+  font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  color: #1d3029;
+  background: #f5f6ee;
+  font-size: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #a75e26; outline-offset: 2px; }
+header { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px clamp(14px, 3.1vw, 42px); background: #fbfcf7; border-bottom: 1px solid #d8dfcd; }
+header p { margin: 0 0 3px; color: #536d5b; font-size: 12px; }
+h1 { font-size: clamp(20px, 2.4vw, 29px); margin: 0; font-weight: 680; }
+header a { white-space: nowrap; text-decoration: none; color: #234c3b; background: #e5eee1; border-radius: 7px; padding: 10px 13px; font-weight: 650; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 310px); min-height: 520px; height: calc(100dvh - 76px); }
+.map { position: relative; overflow: hidden; min-width: 0; background: #f3f1df; }
+svg { display: block; width: 100%; height: 100%; overflow: hidden; cursor: grab; touch-action: none; }
+svg.dragging { cursor: grabbing; }
+.ground { fill: #e7eddc; stroke: #c8d3bd; stroke-width: 1; }
+.water { fill: #add4da; stroke: #82b9c1; stroke-width: 1.1; }
+.green { fill: #d3dfbe; stroke: #b8cba7; stroke-width: 0.8; }
+.sports { fill: #d1a895; stroke: #a17f74; stroke-width: 1.3; }
+.field { fill: #abc59a; stroke: #91af82; stroke-width: 1.4; }
+.court { fill: #dfe8cb; stroke: #537266; stroke-width: 0.9; pointer-events: none; }
+.plot { fill: #9fbaad; stroke: #557969; stroke-width: 1.2; }
+.plot[data-zone="鹿鸣苑"], .plot[data-zone="鹤鸣苑"] { fill: #b8bdcf; stroke: #687491; }
+.plot[data-zone="公共服务"] { fill: #e2c59d; stroke: #9a7042; }
+.plot[data-id="P10"], .plot[data-id="P11"] { fill: #ebbd80; stroke: #8c4d24; stroke-width: 1.35; }
+.plot[data-zone="体育区"] { fill: #c69e90; stroke: #915f52; }
+.plot[data-id="S01"] { fill: #c99b88; }
+.plot:hover, .plot.selected, .site.selected { stroke: #782e14; stroke-width: 2.4; filter: brightness(1.07); }
+.plot, .road, .site, .name { cursor: pointer; }
+.plan-shape { fill: #e7e2e8; fill-opacity: 0.7; stroke: #84738c; stroke-width: 1.6; stroke-dasharray: 4 3; }
+.road { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.road-outline { stroke: #c0c9b9; pointer-events: none; }
+.road-external { stroke: #faf8ec; }
+.road-main, .road-local { stroke: #fffef6; }
+.road-walk { stroke: #f9f4e3; }
+.road-bridge { stroke: #d3b095; }
+.road.approx { stroke: #8c8065; stroke-dasharray: 3 4; }
+.road:hover, .road.selected { stroke: #d3a66a; }
+.site { fill: #39715a; stroke: #fffdf4; stroke-width: 1.25; }
+.site.gate { fill: #903d28; }
+.site.approx { fill: #f9f4e3; stroke: #8c8065; stroke-dasharray: 2 1; }
+.name, .road-name { text-anchor: middle; font-weight: 700; fill: #223c31; paint-order: stroke fill; stroke: #f8faed; stroke-width: 2.4; stroke-linejoin: round; }
+.road-name { fill: #53665b; font-weight: 600; pointer-events: none; }
+.service-name { fill: #7d381a; }
+.regions { position: absolute; top: 13px; left: 13px; display: flex; gap: 3px; flex-wrap: wrap; padding: 4px; background: #fbfcf5; border: 1px solid #cfd9c6; border-radius: 8px; }
+.regions button, .zoom button { border: 0; border-radius: 5px; color: #2a4539; background: transparent; padding: 7px 9px; }
+.regions button[aria-pressed="true"] { background: #285644; color: #fff; }
+.compass { position: absolute; top: 13px; right: 15px; width: 38px; display: grid; justify-items: center; color: #254b3c; background: #fbfcf5; padding: 4px 0; border-radius: 7px; pointer-events: none; }
+.compass span { font-size: 18px; line-height: 20px; }
+.zoom { position: absolute; right: 15px; bottom: 59px; display: grid; border: 1px solid #cfd9c6; border-radius: 7px; background: #fbfcf5; }
+.zoom button { width: 38px; height: 38px; font-size: 22px; }
+.zoom button:first-child { border-bottom: 1px solid #dce3d4; }
+.legend { position: absolute; left: 13px; bottom: 13px; display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 8px 10px; font-size: 11px; color: #354e42; background: #fbfcf5; border: 1px solid #cfd9c6; border-radius: 6px; }
+.legend span { white-space: nowrap; }
+.legend i { display: inline-block; width: 17px; margin-right: 5px; vertical-align: middle; }
+.legend-main { border-top: 4px solid #d0d8c8; }
+.legend-walk { border-top: 2px solid #c9ae83; }
+.legend-bridge { border-top: 4px solid #cca486; }
+.legend-approx { border-top: 2px dashed #8c8065; }
+#scale { position: absolute; right: 15px; bottom: 15px; min-width: 34px; text-align: center; color: #223c31; font-size: 11px; text-shadow: 0 0 4px #fff, 0 0 2px #fff; }
+#scale span { display: block; height: 5px; border: 1px solid #3d584a; border-top: none; }
+aside { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid #d8dfcd; background: #fbfcf7; }
+h2 { margin: 17px 17px 10px; font-size: 17px; }
+#search { margin: 0 16px 11px; width: calc(100% - 32px); min-height: 40px; padding: 8px; border: 1px solid #c9d6c5; border-radius: 6px; background: #fff; color: #1d3029; }
+.selection { margin: 0 16px 8px; border-left: 3px solid #c78549; background: #f4efe0; border-radius: 2px; padding: 10px; }
+.selection span { color: #78532c; font-size: 11px; }
+.selection h3 { margin: 3px 0 0; font-size: 16px; }
+.selection p { margin: 5px 0 0; line-height: 1.5; font-size: 12px; }
+#results { flex: 1; overflow-y: auto; padding: 0 10px; }
+#results h3 { font-size: 11px; margin: 11px 6px 4px; color: #536d5b; font-weight: 650; }
+#results p { padding: 0 6px; color: #536d5b; }
+.entry { width: 100%; text-align: left; min-height: 35px; padding: 5px 9px; background: transparent; border: 0; border-radius: 5px; color: #263e33; }
+.entry:hover, .entry[aria-current="true"] { background: #e5eee1; }
+footer { border-top: 1px solid #d8dfcd; padding: 11px 15px; color: #425a4d; font-size: 12px; line-height: 1.55; }
+footer p { margin: 6px 0 0; }
+footer a { color: #285644; white-space: nowrap; }
+@media (max-width: 730px) {
+  main { height: auto; grid-template-columns: 1fr; }
+  .map { height: 62vh; min-height: 395px; }
+  aside { border-left: 0; border-top: 1px solid #d8dfcd; }
+  #results { max-height: 250px; }
+}
+@media (max-width: 420px) {
+  .legend { max-width: 255px; column-gap: 6px; }
+  .regions button { padding: 7px; }
+}

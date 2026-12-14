@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { addDaylight, addFieldActivity, textureFieldSurfaces } from './campus-environment.mjs';
+import { addDaylight, addFieldActivity, addNightLighting, textureFieldSurfaces } from './campus-environment.mjs';
+import { addWaterSurfaces } from './campus-water.mjs';
 
 const byId = (id) => document.getElementById(id);
 const map = byId('map');
@@ -13,6 +14,7 @@ const results = byId('results');
 const planToggle = byId('plan');
 const flightToggle = byId('flight-toggle');
 const flightHelp = byId('flight-help');
+const nightToggle = byId('night-toggle');
 const groups = [
   ['teaching', '教学楼'], ['residence', '宿舍'], ['public', '公共建筑'],
   ['sports', '体育场馆'], ['landmark', '校门与桥梁'], ['planned', '总图待核轮廓'],
@@ -37,15 +39,18 @@ const maxPitch = Math.PI/2 - .015;
 let active = null;
 let transition = null;
 let flight = null;
-let topView = false;
+let topView = null;
 let pending = false;
-let activityTick = null;
+let sceneTick = null;
 let renderer;
 let camera;
 let controls;
 let scene;
 let updateDaylight;
 let updateActivity;
+let updateWater;
+let applyNight;
+let night = false;
 
 function setDirectory(open) {
   directory.hidden = !open;
@@ -77,7 +82,8 @@ function listBuildings() {
     if (category && category !== kind) continue;
     if (kind === 'planned' && !planToggle.checked) continue;
     const entries = [...featureIndex.values()].filter((feature) => feature.kind === kind
-      && feature.name.toLocaleLowerCase().replace(/\s+/g, '').includes(query));
+      && [feature.name, ...(feature.aliases ?? [])].some(name =>
+        name.toLocaleLowerCase().replace(/\s+/g, '').includes(query)));
     if (!entries.length) continue;
     const heading = document.createElement('h3');
     heading.className = 'group';
@@ -103,9 +109,9 @@ function listBuildings() {
 }
 
 function scheduleFrame() {
-  if (activityTick !== null) {
-    clearTimeout(activityTick);
-    activityTick = null;
+  if (sceneTick !== null) {
+    clearTimeout(sceneTick);
+    sceneTick = null;
   }
   if (pending || !renderer) return;
   pending = true;
@@ -115,7 +121,7 @@ function scheduleFrame() {
 function renderLabel() {
   const heading = flight ? flight.look.y : controls.getAzimuthalAngle();
   needle.style.transform = `rotate(${heading}rad)`;
-  if (!active) {
+  if (!active || flight) {
     label.hidden = true;
     return;
   }
@@ -143,10 +149,11 @@ function frame(time) {
   if (!flight) controls.update();
   updateDaylight(camera);
   const activity = updateActivity?.(camera,time);
+  const water = updateWater?.(camera,time,night);
   renderLabel();
   renderer.render(scene, camera);
   if (transition || moving) scheduleFrame();
-  else if (activity && !pending) activityTick = setTimeout(scheduleFrame,30);
+  else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
 }
 
 function updateFlight(time) {
@@ -192,11 +199,11 @@ function turnFlight(dx, dy) {
   scheduleFrame();
 }
 
-function startFlight() {
+function startFlight(viewpoint) {
   transition = null;
   const canvas = renderer.domElement;
-  const target = controls.target.clone();
-  const position = camera.position.clone();
+  const target = viewpoint ? new THREE.Vector3().fromArray(viewpoint.target) : controls.target.clone();
+  const position = viewpoint ? new THREE.Vector3().fromArray(viewpoint.position) : camera.position.clone();
   // Clear orbit inertia before transferring control of the camera.
   controls.enableDamping = false;
   controls.update();
@@ -214,9 +221,10 @@ function startFlight() {
   const look = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
   flight = { look, keys: new Set(), velocity: new THREE.Vector3(), lastFrame: null, drag: null, locked: false };
   camera.near = .18;
+  camera.fov = viewpoint?.verticalFov ?? 49;
   camera.updateProjectionMatrix();
-  topView = false;
-  byId('top').setAttribute('aria-pressed', 'false');
+  topView = null;
+  updateViewButtons();
   byId('overview').setAttribute('aria-pressed', 'false');
   flightToggle.setAttribute('aria-pressed', 'true');
   flightToggle.textContent = '退出飞行';
@@ -243,6 +251,7 @@ function stopFlight(returnFocus = false) {
   const pitch = Math.min(look.x, controls.maxPolarAngle - Math.PI/2);
   camera.rotation.set(pitch, look.y, 0, 'YXZ');
   camera.near = .7;
+  camera.fov = 49;
   camera.updateProjectionMatrix();
   controls.target.copy(camera.position).addScaledVector(camera.getWorldDirection(forward), 44);
   controls.enabled = true;
@@ -341,35 +350,55 @@ function flyTo(fromDirection, target, distance, instant = false) {
   scheduleFrame();
 }
 
-function showCampus(vertical, instant = false) {
+function updateViewButtons() {
+  byId('top').setAttribute('aria-pressed', String(topView === 'north'));
+  byId('aerial').setAttribute('aria-pressed', String(topView === 'south'));
+}
+
+function showCampus(view = null, instant = false) {
   stopFlight();
-  topView = vertical;
-  byId('top').setAttribute('aria-pressed', String(vertical));
-  byId('overview').setAttribute('aria-pressed', String(!vertical));
-  const direction = vertical ? new THREE.Vector3(0,1,.0015).normalize() : viewDirection;
+  topView = view;
+  updateViewButtons();
+  byId('overview').setAttribute('aria-pressed', String(!view));
+  const direction = view ? new THREE.Vector3(0, 1, .0015).normalize() : viewDirection;
+  if (view === 'south') direction.set(.000312, 1, -.001467).normalize();
+  const target = view === 'south' ? new THREE.Vector3(150, 2, -12) : home;
   const right = new THREE.Vector3(0,1,0).cross(direction).normalize();
   const up = new THREE.Vector3().crossVectors(direction,right);
   const verticalSlope = .88*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   const horizontalSlope = .88*camera.aspect*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   let dist = 0;
-  for (const x of [-401,362]) {
+  const eastCampus = view === 'south' ? [-124, 384] : [-401, 362];
+  for (const x of eastCampus) {
     for (const z of [-380,373]) {
-      const point = new THREE.Vector3(x,8,z).sub(home);
+      const point = new THREE.Vector3(x,8,z).sub(target);
       dist = Math.max(dist,point.dot(direction)+Math.max(
         Math.abs(point.dot(up))/verticalSlope, Math.abs(point.dot(right))/horizontalSlope));
     }
   }
-  flyTo(direction,home,Math.min(dist, 2960),instant);
+  flyTo(direction,target,Math.min(dist, 2960),instant);
 }
 
-function selectFeature(feature, focus) {
+function clearFeatureHighlight() {
   for (const state of selectedMeshes) {
     state.mesh.material = state.original;
     state.tinted.dispose();
   }
   selectedMeshes.length = 0;
+}
+
+const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panorama', 'night']
+  .map(key => [byId(key + '-view'), key + 'View']);
+
+function selectFeature(feature, focus) {
+  clearFeatureHighlight();
   active = feature;
   byId('details').hidden = !feature;
+  for (const [button, key] of viewpointButtons) {
+    const viewpoint = feature?.[key];
+    button.hidden = !viewpoint;
+    button.textContent = viewpoint?.label ?? (key === 'courtyardView' ? '进入内院视角' : '查看天演路外景');
+  }
   for (const button of results.querySelectorAll('.feature')) {
     button.setAttribute('aria-current', String(button.dataset.id === active?.id));
   }
@@ -388,7 +417,7 @@ function selectFeature(feature, focus) {
     }
     if (focus) {
       stopFlight();
-      if (compactScreen.matches) setDirectory(false);
+      if (compactScreen.matches && !viewpointButtons.some(([, key]) => active[key])) setDirectory(false);
       const target = active.bounds.getCenter(new THREE.Vector3());
       const size = active.bounds.getSize(boundsSize);
       const width = Math.max(size.x, size.z, size.y * 1.5);
@@ -439,6 +468,16 @@ function zoom(scale) {
   scheduleFrame();
 }
 
+function setNight(enabled) {
+  if (night === enabled) return;
+  night = enabled;
+  clearFeatureHighlight();
+  applyNight(enabled);
+  map.classList.toggle('night', enabled);
+  nightToggle.setAttribute('aria-pressed', String(enabled));
+  scheduleFrame();
+}
+
 async function init() {
   if (compactScreen.matches) setDirectory(false);
   byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));
@@ -452,11 +491,12 @@ async function init() {
   renderer.domElement.setAttribute('aria-label', '完整的旗山校区三维地图');
   viewport.append(renderer.domElement);
   scene = new THREE.Scene();
-  const hemi = new THREE.HemisphereLight(0xe5f1ff,0x8d9381,1.38);
-  const sun = new THREE.DirectionalLight(0xfff4dc,2.22);
-  sun.position.set(-300,550,490);
+  const hemi = new THREE.HemisphereLight(0xe5f1ff,0x8d9381,1.30);
+  const sun = new THREE.DirectionalLight(0xfff3df,2.43);
+  sun.position.set(455,620,360);
   scene.add(hemi,sun);
-  updateDaylight = addDaylight(scene,sun,renderer);
+  const daylight = addDaylight(scene,sun,renderer);
+  updateDaylight = daylight.update;
   camera = new THREE.PerspectiveCamera(49,1,.7,9800);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.minDistance = 4.8;
@@ -467,14 +507,17 @@ async function init() {
   controls.zoomToCursor = true;
   controls.addEventListener('change', () => {
     if (!transition) {
-      byId('top').setAttribute('aria-pressed', String(topView && controls.getPolarAngle() < .01));
+      if (topView && controls.getPolarAngle() >= .01) {
+        topView = null;
+        updateViewButtons();
+      }
     }
     scheduleFrame();
   });
   controls.addEventListener('start', () => { transition = null; });
   new ResizeObserver(fitSize).observe(viewport);
   fitSize();
-  showCampus(false,true);
+  showCampus(null,true);
 
   const local = globalThis.qishanCampus;
   const [catalog, model] = await Promise.all([
@@ -484,13 +527,37 @@ async function init() {
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
-  const groundColors = {grass:0x6c8056, grass_bank:0x78895e, asphalt:0x454951};
+  const groundColors = {grass:0x6c8056, grass_bank:0x78895e};
   const materials = new Set();
+  const waterSurfaces = [];
   model.scene.traverse((element) => {
     const record = records.get(element.userData.campusId);
     if (record) addFeatureEntry(record,element);
+    if (record?.id === 'P04') {
+      element.traverse(part => {
+        if (!part.isMesh) return;
+        part.castShadow = true;
+        part.receiveShadow = true;
+        if (part.material?.name === 'zijin_photo_details' && part.material.map) {
+          part.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        }
+      });
+    }
     if (!element.isMesh || !element.material) return;
+    if (['mx1_ceramic', 'mx1_porcelain', 'mx1_inset_recess'].includes(element.material.name)) {
+      // Keep tile joints readable along the length of the teaching gallery.
+      for (const map of [element.material.map, element.material.emissiveMap]) {
+        if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      }
+    }
+    if (element.material.name.startsWith('qs_')) {
+      element.receiveShadow = true;
+      for (const map of [element.material.map, element.material.normalMap]) {
+        if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      }
+    }
     materials.add(element.material);
+    if (element.material.name === 'water') waterSurfaces.push(element);
     if (groundColors[element.material.name] !== undefined || element.material.name === 'sidewalk') {
       element.receiveShadow = true;
     }
@@ -507,15 +574,32 @@ async function init() {
     material.needsUpdate = true;
   }
   textureFieldSurfaces(materials,renderer);
+  updateWater = addWaterSurfaces(waterSurfaces,reducedMotion);
+  applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, sky: daylight.sky, renderer });
+  nightToggle.addEventListener('click', () => setNight(!night));
+  nightToggle.disabled = false;
   renderer.shadowMap.needsUpdate = true;
   updateActivity = addFieldActivity(scene,reducedMotion);
   reducedMotion.addEventListener('change',scheduleFrame);
 
-  byId('overview').addEventListener('click',() => { selectFeature(null,false); showCampus(false); });
-  byId('top').addEventListener('click',() => { selectFeature(null,false); showCampus(true); });
+  byId('overview').addEventListener('click',() => { selectFeature(null,false); showCampus(); });
+  byId('top').addEventListener('click',() => { selectFeature(null,false); showCampus('north'); });
+  byId('aerial').addEventListener('click',() => { selectFeature(null,false); showCampus('south'); });
   byId('zoom-in').addEventListener('click',() => zoom(.77));
   byId('zoom-out').addEventListener('click',() => zoom(1.3));
   byId('clear').addEventListener('click',() => selectFeature(null,false));
+  for (const [button, view] of viewpointButtons) {
+    button.addEventListener('click', () => {
+      const viewpoint = active?.[view];
+      if (!viewpoint) return;
+      stopFlight();
+      clearFeatureHighlight();
+      if (view === 'nightView') setNight(true);
+      else if (viewpoint.daylight) setNight(false);
+      if (compactScreen.matches) setDirectory(false);
+      startFlight(viewpoint);
+    });
+  }
   byId('query').addEventListener('input',listBuildings);
   byId('category').addEventListener('change',listBuildings);
   results.addEventListener('click',(event) => {

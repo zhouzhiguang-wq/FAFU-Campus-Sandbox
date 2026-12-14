@@ -77,8 +77,8 @@ class Local:
 
     def label(self, parent, text, x, y, z, size, angle=0, mat="gold"):
         name = parent.name + " · " + text.replace("\n", "")
-        g.text_mesh(name,text,self.pos(x,y,z),size,mat,self.angle+angle,FONT)
-        bpy.data.objects[name].parent = parent
+        label = g.text_mesh(name,text,self.pos(x,y,z),size,mat,self.angle+angle,FONT)
+        label.parent = parent
 
 
 def delete_tree(obj):
@@ -229,7 +229,8 @@ def dormitory(key, number, stories, open_crown, evidence, refs):
         d.label(parent,"鹿\n鸣\n苑",east+.245,sl,eave*.63,1.37,math.pi/2)
         d.label(parent,{1:"①",2:"②",3:"③"}[number],
                 east+.245,sl,eave*.63-3.14,1.25,math.pi/2)
-    d.label(parent,{1:"①",2:"②",3:"③",4:"④"}[number], east+.65,entry_y+entry_w*.38,3.65,.52,math.pi/2)
+    if number != 2:
+        d.label(parent,{1:"①",2:"②",3:"③",4:"④"}[number], east+.65,entry_y+entry_w*.38,3.65,.52,math.pi/2)
     replace(key,parent,
             "两翼围绕草坪中庭，东侧为低层入口。重建门厅台阶、内廊柱梁与栏板、外侧百叶和楼端通高玻璃。"
             if number != 4 else "参照宿舍组相邻楼栋和高德轮廓，重建朝东院落、连廊、端部楼梯塔及低层入口。",

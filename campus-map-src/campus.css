@@ -19,11 +19,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .identity p { color: var(--accent); font-size: 12px; letter-spacing: .1em; margin: 0 0 3px; }
 .identity h1 { font-size: clamp(17px, 2.4vw, 24px); font-weight: 720; margin: 0; line-height: 1.15; }
 .views { display: flex; align-items: center; gap: 6px; }
-.views button {
+.views button, .views a {
   min-height: 35px; border: 1px solid #d5ddd3; background: #fff; border-radius: 6px;
   padding: 0 12px; white-space: nowrap;
 }
-.views button:hover, .views button[aria-pressed="true"] { background: #e7eee6; }
+.views a:hover, .views button:hover, .views button[aria-pressed="true"] { background: #e7eee6; }
 #flight-toggle { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
 #flight-toggle:hover, #flight-toggle[aria-pressed="true"] { background: #193d32; }
 #flight-toggle:disabled { opacity: .55; cursor: default; }
@@ -86,6 +86,7 @@ h2 { font-size: 15px; margin: 0 0 3px; }
 .details h3 { margin: 0; font-size: 14px; }
 .details button { border: none; background: none; font-size: 19px; padding: 0 3px; line-height: 1; }
 .details p { margin: 5px 0 0; font-size: 12px; }
+.details .viewpoint { border: 1px solid var(--line); background: #f6f8f3; border-radius: 4px; font-size: 12px; padding: 7px 9px; margin-top: 9px; }
 .directory-foot { padding: 11px 15px 12px; border-top: 1px solid var(--line); }
 .directory-foot label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .directory-foot label input { accent-color: var(--accent); margin: 0; }
@@ -99,7 +100,7 @@ h2 { font-size: 15px; margin: 0 0 3px; }
   .topbar { padding: 10px; min-height: 62px; gap: 5px; }
   .identity p { font-size: 10px; }
   .views { gap: 3px; }
-  .views button { padding: 0 5px; font-size: 11px; }
+  .views button, .views a { padding: 0 5px; font-size: 11px; }
   #directory { position: absolute; z-index: 2; inset: 0 0 0 auto; width: min(270px, 72vw); box-shadow: 0 0 23px #18362928; }
   .map-help { font-size: 11px; left: 8px; bottom: 9px; }
   .flying .map-help { max-width: calc(100% - 16px); }
@@ -109,3 +110,5 @@ h2 { font-size: 15px; margin: 0 0 3px; }
 @media (max-width: 440px) {
   .topbar { flex-wrap: wrap; }
 }
+
+.views a { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }

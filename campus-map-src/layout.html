@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5e9">
+  <title>福建农林大学 · 旗山校区平面图</title>
+  <!-- layout-style -->
+</head>
+<body>
+  <header>
+    <div><p>福建农林大学</p><h1>旗山校区平面图</h1></div>
+    <a href="./index.html" id="model-link">打开三维沙盘 ↗</a>
+  </header>
+  <main>
+    <section class="map" aria-label="校园道路与楼栋">
+      <svg id="campus" aria-label="正北朝上的旗山校区平面图"></svg>
+      <nav class="regions" aria-label="区域视图">
+        <button type="button" data-area="all" aria-pressed="true">全校</button>
+        <button type="button" data-area="teaching" aria-pressed="false">教学区</button>
+        <button type="button" data-area="island" aria-pressed="false">图书馆</button>
+        <button type="button" data-area="residence" aria-pressed="false">鹿鸣苑</button>
+      </nav>
+      <div class="compass" aria-label="正北朝上"><b>北</b><span>▲</span></div>
+      <div class="zoom" aria-label="地图缩放">
+        <button type="button" id="larger" aria-label="放大">+</button>
+        <button type="button" id="smaller" aria-label="缩小">−</button>
+      </div>
+      <div class="legend" aria-label="图例">
+        <span><i class="legend-main"></i>车道 / 支路</span>
+        <span><i class="legend-walk"></i>步道</span>
+        <span><i class="legend-bridge"></i>跨水通道</span>
+        <span><i class="legend-approx"></i>待核路段</span>
+      </div>
+      <div id="scale" aria-hidden="true"><span></span></div>
+    </section>
+    <aside>
+      <h2>查找位置</h2>
+      <input type="search" id="search" aria-label="搜索楼栋、校门、道路" placeholder="搜索楼栋、校门、道路">
+      <section class="selection" aria-live="polite" hidden>
+        <span id="selection-tag"></span>
+        <h3 id="selection-name"></h3>
+        <p id="selection-info"></p>
+      </section>
+      <div id="results" aria-label="位置列表"></div>
+      <footer>
+        <label><input type="checkbox" id="show-planned"> 显示待核建筑轮廓</label>
+        <p>按高德道路与卫星图、历史航拍和现场照片绘制。虚线为待核路段。<a href="https://www.fafu.edu.cn/qsxq/2025/1127/c555a92781/page.htm">校方交通通告 ↗</a></p>
+      </footer>
+    </aside>
+  </main>
+  <!-- layout-data -->
+  <!-- layout-script -->
+</body>
+</html>
