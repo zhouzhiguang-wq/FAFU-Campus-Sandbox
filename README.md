@@ -4,6 +4,8 @@
 
 [在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/) · [双桥赏月](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=moon) · [从鹿鸣苑 2 号楼九楼看南侧长楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=luming-south)
 
+[微信分享图文 · 今晚，飞去双桥看月亮](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/) 可直接进入沙盘、双桥夜景或鹿鸣苑九楼视角。分享页使用沙盘截图，打开图文时无需下载三维模型。页面与配图在 `share/`，二维码直达沙盘首页。
+
 ## 画质和加载
 
 电脑打开沙盘时，默认一次加载[全校高清模型](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=full)（下载约 84 MiB，解压约 237 MiB）。加载完成后，切换地点、缩放和飞行都无需再下载场景分块。离线单文件版也始终使用完整模型。

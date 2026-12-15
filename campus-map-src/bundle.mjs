@@ -90,6 +90,7 @@ await fs.mkdir(detailDirectory, { recursive: true });
 for (const [name,bytes] of tiles) await fs.writeFile(path.join(detailDirectory,name),bytes);
 await Promise.all([
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
+  fs.cp(path.join(root,'share'),path.join(dist,'share'),{recursive:true}),
   fs.writeFile(path.join(dist, 'index.html'), versioned(onlinePage)),
   fs.writeFile(path.join(dist, 'plan.html'), campusPlan('./index.html')),
   fs.writeFile(path.join(outputAssets, 'campus.css'), css),
