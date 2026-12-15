@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我把农大做成了 3D 沙盘，今晚一起飞去双桥看月亮？</title>
+<meta name="description" content="从鹿鸣苑九楼望出去，蓝瓦、阳台，还有楼下那个弯。关掉地名，你能一眼找到自己的宿舍吗？">
+<meta name="theme-color" content="#101f35">
+<link rel="canonical" href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="我把农大做成了 3D 沙盘，今晚一起飞去双桥看月亮？">
+<meta property="og:description" content="从鹿鸣苑九楼望出去，蓝瓦、阳台，还有楼下那个弯。关掉地名，你能一眼找到自己的宿舍吗？">
+<meta property="og:url" content="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/">
+<meta property="og:image" content="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/cover.jpg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e1a2b;color:#152a3a;font:16px/1.86 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a,button{color:inherit;text-decoration:none;touch-action:manipulation}
+a:focus-visible,button:focus-visible{outline:3px solid #d29442;outline-offset:4px}
+img{display:block;width:100%;height:auto}
+main{max-width:660px;margin:auto;background:#fcfaf4;box-shadow:0 0 54px #060f1e55}
+header{position:relative;isolation:isolate;background:#0f2137;color:#fffdf4;overflow:hidden;padding:5.4% 6.3% 6.6%}
+.hero{position:absolute;z-index:-2;top:0;left:0;width:100%;object-fit:cover;object-position:53% 0;height:83%}
+header:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#07162c1f 0%,transparent 36%,#09182c6b 50%,#0f2137 77%)}
+.brand{display:flex;align-items:center;gap:9px;font-size:clamp(11px,2.9vw,14px);letter-spacing:.08em;text-shadow:0 1px 4px #0008}
+.brand svg{width:25px;height:25px;color:#f7d89b}
+h1,h2{font-family:"Songti SC","STSong","SimSun",serif;font-weight:bold;margin:0}
+h1{margin:53% 0 0;letter-spacing:.02em;font-size:clamp(23px,8.05vw,52px);line-height:1.32;text-shadow:0 2px 6px #0c1c30a6;white-space:nowrap}
+h1 em{font-style:normal;color:#ffdda0}
+header p{font-size:clamp(14px,3.7vw,18px);line-height:1.8;color:#e1e6eb;letter-spacing:.035em;margin:12px 0 20px}
+nav{display:flex;align-items:center;gap:8%;font-weight:600;font-size:clamp(14px,3.8vw,17px)}
+nav a{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:47px}
+nav a:first-child{padding:0 1.5em;background:#ffdda0;color:#14283a;border-radius:99px}
+nav a:hover{opacity:.88}
+nav svg{height:1.1em;width:1.1em}
+section{padding:8% 6.5% 7%}
+section p{margin:0 0 1.15em;letter-spacing:.045em}
+h2{font-size:clamp(21px,5.6vw,30px);line-height:1.5;margin-bottom:.5em;letter-spacing:.025em}
+figure{margin:0 0 1.7em}
+figure img{border-radius:3px;background:#b7cfdb;aspect-ratio:1440/930}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding-top:8px;line-height:1.6;font-size:13px;color:#5f6d72}
+figcaption b{color:#176059}
+hr{margin:1.9em 0;border:none;height:1px;background:#e2dccc}
+strong{color:#16635d;font-weight:600;white-space:nowrap}
+.check{display:flex;align-items:center;gap:9px;color:#9a6023;font:600 13px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:.15em;margin-bottom:10px}
+.check svg{width:21px;height:21px}
+footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:1em}
+footer img{width:clamp(110px,30vw,146px);box-shadow:0 0 0 1px #e2dccc}
+footer a{display:block;font-weight:700;letter-spacing:.02em}
+footer p{font-size:13px;color:#506670;margin:0}
+button{border:none;background:none;padding:10px 0 2px;border-bottom:1px solid #77a19a;font:600 14px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#176059;cursor:pointer}
+.credit{font-size:12px;color:#697278;margin:2em 0 0;letter-spacing:.025em}
+@media(min-width:540px){section{font-size:18px}.hero{height:84%}header p{margin:16px 0 23px}nav a{min-height:52px}footer a{font-size:20px}footer p,button{font-size:15px}}
+@media(max-width:353px){nav{gap:6%}nav a:first-child{padding:0 1em}section{font-size:15px}figcaption{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<img class="hero" src="moon.jpg" width="1875" height="1200" alt="沙盘里的双桥月夜，桥灯和月光倒映在水面上">
+<div class="brand"><svg width="36" height="36" fill="none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16.7" stroke="currentColor" stroke-width="1"/><path d="M24 0L26.5 20.8L41 24L26.5 27L24 48L21.5 27L7 24L21.5 20.8Z" fill="currentColor"/><path d="M7 37Q26 36 44 11" stroke="currentColor" stroke-width="1"/><circle cx="43" cy="11" r="2.1" fill="currentColor"/></svg>福建农林大学 · 福州大学城校区</div>
+<h1>今晚，飞去双桥看<em>月亮</em></h1>
+<p>我把福建农林大学福州大学城校区<br>做成了一个可以飞进去的 3D 沙盘。</p>
+<nav aria-label="进入沙盘">
+<a href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/">进入沙盘 <svg viewBox="0 0 96 82" fill="none" aria-hidden="true"><path d="M2 32L93 3L60 78L41 48L2 32Z" fill="currentColor"/><path d="M41 48L93 3L34 42L41 48Z" fill="#17354d"/><path d="M41 48L41 68L51 63Z" fill="currentColor"/></svg></a>
+<a href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=moon">直达赏月视角 ↗</a>
+</nav>
+</header>
+<section>
+<h2>从鹿鸣苑的九楼望出去</h2>
+<p>我在鹿鸣苑 2 号楼九楼拍了两张照片。对着照片，我把南侧长楼的蓝瓦、一排排阳台，还有楼下拐弯的那条路，一点点搭进了沙盘。</p>
+<a href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=luming-south"><figure>
+<img src="luming.jpg" width="1440" height="930" alt="从鹿鸣苑 2 号楼九楼俯瞰南侧长楼的模型">
+<figcaption><span>鹿鸣苑 2 号楼 · 九楼视角</span><b>从这里出发 ↗</b></figcaption>
+</figure></a>
+<div class="check"><svg width="36" height="36" fill="none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16.7" stroke="currentColor" stroke-width="1"/><path d="M24 0L26.5 20.8L41 24L26.5 27L24 48L21.5 27L7 24L21.5 20.8Z" fill="currentColor"/><path d="M7 37Q26 36 44 11" stroke="currentColor" stroke-width="1"/><circle cx="43" cy="11" r="2.1" fill="currentColor"/></svg>给你一个小挑战</div>
+<h2>关掉地名，你能找到宿舍吗？</h2>
+<p>点一下右下角的<strong>「地名」</strong>，把提示藏起来。先找自己的宿舍，再沿着平时上课的路，飞到教室门口。</p>
+<p>想看星空，点<strong>「夜景」</strong>再选<strong>「赏月视角」</strong>，就能在双桥边看月光落在水面上。</p>
+<p>你第一眼认出了哪里？截张图，发给那个常陪你走这条路的人吧。</p>
+<hr>
+<footer>
+<div><a href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/">打开农大 3D 沙盘 ↗</a>
+<p>长按识别或扫码进入</p>
+<button type="button" id="copy" aria-live="polite">复制沙盘链接</button></div>
+<a href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/"><img src="qr.png" width="630" height="630" alt="扫码进入校园沙盘"></a>
+</footer>
+<p class="credit">个人建模作品，部分建筑与夜景为模拟呈现。</p>
+</section>
+</main>
+<script>
+document.getElementById('copy').addEventListener('click',async function(){
+  const link=document.querySelector('nav a').href;
+  try{
+    await navigator.clipboard.writeText(link);
+    this.textContent='链接已复制';
+    setTimeout(()=>{this.textContent='复制沙盘链接'},2400);
+  }catch{window.prompt('长按或选中复制沙盘链接',link)}
+});
+</script>
+</body>
+</html>
