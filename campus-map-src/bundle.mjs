@@ -66,11 +66,21 @@ const versioned = text => text.replace(
 // high-latency connection. The single-file build never touches the network.
 const onlinePage=page.replace('  <script defer',`  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json">
   <script>
+    // Decide once, before starting the download. A narrow desktop window
+    // still gets the whole campus, and rotating a phone never changes mode.
+    const quality = new URLSearchParams(location.search).get('quality');
+    const mobile = navigator.userAgentData?.mobile ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+      (matchMedia('(pointer: coarse) and (hover: none)').matches && !matchMedia('(any-pointer: fine)').matches);
+    const full = quality === 'full' || (quality !== 'auto' && !mobile);
     const preload = document.createElement('link');
+    preload.id = 'model-preload';
+    preload.dataset.quality = full ? 'full' : 'auto';
     preload.rel = 'preload';
     preload.as = 'fetch';
     preload.crossOrigin = 'anonymous';
-    preload.href = new URLSearchParams(location.search).get('quality') === 'full'
+    preload.href = full
       ? './assets/campus-model.glb.gz' : './assets/campus-overview.glb.gz';
     document.head.append(preload);
   </script>

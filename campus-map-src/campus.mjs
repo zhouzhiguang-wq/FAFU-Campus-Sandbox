@@ -591,14 +591,16 @@ async function fetchChecked(url) {
   return response;
 }
 
-const full = Boolean(globalThis.qishanCampus) || new URLSearchParams(location.search).get('quality')==='full';
+// Use the exact URL selected in the page head so no second model is fetched.
+const modelPreload = byId('model-preload');
+const full = Boolean(globalThis.qishanCampus) || modelPreload?.dataset.quality==='full';
 const quality = byId('quality');
 const detailState = byId('detail-state');
 let updateDetails;
 function progress(fraction) {
   byId('progress').value=fraction;
   byId('loading-state').textContent=fraction>=1 ? '正在绘制校园…' :
-    (full ? '正在下载完整模型 ' : '正在加载校园总览 ')+Math.floor(fraction*100)+'%';
+    (full ? '正在加载全校高清模型 ' : '正在加载校园总览 ')+Math.floor(fraction*100)+'%';
 }
 
 function exchange(root,detail) {
@@ -631,12 +633,11 @@ function qualityControls() {
   quality.hidden=false;
   if (full) detailState.textContent='全校高清';
   const link = byId('quality-switch');
-  link.textContent = full ? '切回自动高清' : '加载全校高清 · 84 MB';
+  link.textContent = full ? '切换到自动高清' : '加载全校高清 · 84 MB';
   byId('quality-info').textContent=full ? '所有区域均使用原模型。' : '拉近或选中地点，自动加载原始模型与贴图。';
   function destination() {
     const url=new URL(location.href);
-    if (full) url.searchParams.delete('quality');
-    else url.searchParams.set('quality','full');
+    url.searchParams.set('quality',full ? 'auto' : 'full');
     url.searchParams.delete('place');
     url.searchParams.delete('view');
     if (topView==='moon') url.searchParams.set('view','moon');
@@ -731,9 +732,10 @@ async function init() {
   showCampus(null,true);
 
   const local = globalThis.qishanCampus;
+  if (!local) progress(0);
   const [catalog, model] = await Promise.all([
     local?.catalog ?? fetchChecked('./assets/catalog.json').then((response) => response.json()),
-    loadGLB(full ? './assets/campus-model.glb.gz' : './assets/campus-overview.glb.gz',progress,null,local?.asset),
+    loadGLB(modelPreload?.href,progress,null,local?.asset),
   ]);
   const overview = full ? null : model.scene.children[0];
   for (const root of overview?.children ?? []) {
@@ -900,6 +902,12 @@ init().catch((error) => {
   byId('loading-state').textContent = '三维地图暂时无法加载。';
   byId('progress').hidden=true;
   byId('retry').hidden=false;
-  byId('retry').href=full && !globalThis.qishanCampus ? './index.html' : location.href;
+  byId('retry').href=location.href;
+  if (full && !globalThis.qishanCampus) {
+    const fallback = new URL(location.href);
+    fallback.searchParams.set('quality','auto');
+    byId('retry').textContent='改用自动高清';
+    byId('retry').href=fallback.href;
+  }
   map.setAttribute('aria-busy', 'false');
 });
