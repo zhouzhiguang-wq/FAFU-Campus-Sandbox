@@ -161,3 +161,27 @@ body.night {
   .views a { justify-content: center; }
   #buildings { grid-column: span 2; }
 }
+#place-labels { position:absolute; inset:0; pointer-events:none; }
+.place-name {
+  pointer-events:auto; position:absolute; transform:translate(-50%, -135%);
+  padding:4px 8px; border:1px solid #ffffffba; background:#143b32e6; color:white;
+  white-space:nowrap; font-family:inherit; font-size:12px;
+  font-weight:600; line-height:1.25; border-radius:5px; box-shadow:0 2px 6px #0e2e2729;
+}
+.place-name::after {
+  position:absolute; content:""; left:calc(50% - 3px); bottom:-11px; width:6px; height:6px;
+  background:#fff; border-radius:50%; box-shadow:0 0 0 2px #124832aa;
+}
+.place-name:hover, .place-name:focus-visible { background:#097456; }
+.night .place-name { background:#112538ed; border-color:#91b7c3aa; color:#fff5cf; }
+#labels-toggle { font-size:12px; font-weight:650; }
+#labels-toggle[aria-pressed="true"] { background:var(--accent); color:var(--panel,#fff); }
+#map > .details {
+  position:absolute; bottom:9px; left:9px; right:56px; margin:0;
+  max-height:36%; overflow:auto; box-shadow:0 3px 18px #193b3326;
+}
+#map.flying > .details, #map:has(> .details:not([hidden])) .orbit-help { display:none; }
+@media (max-width:700px) {
+  .place-name { font-size:11px; padding:3px 6px; }
+  .details .viewpoint { margin-top:5px; padding:6px; }
+}

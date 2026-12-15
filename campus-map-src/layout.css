@@ -22,6 +22,7 @@ svg.dragging { cursor: grabbing; }
 .water { fill: #add4da; stroke: #82b9c1; stroke-width: 1.1; }
 .green { fill: #d3dfbe; stroke: #b8cba7; stroke-width: 0.8; }
 .sports { fill: #d1a895; stroke: #a17f74; stroke-width: 1.3; }
+.shelter { fill:#9fafb6; stroke:#536b73; stroke-dasharray:2 2; }
 .field { fill: #abc59a; stroke: #91af82; stroke-width: 1.4; }
 .court { fill: #dfe8cb; stroke: #537266; stroke-width: 0.9; pointer-events: none; }
 .plot { fill: #9fbaad; stroke: #557969; stroke-width: 1.2; }
@@ -47,7 +48,7 @@ svg.dragging { cursor: grabbing; }
 .name, .road-name { text-anchor: middle; font-weight: 700; fill: #223c31; paint-order: stroke fill; stroke: #f8faed; stroke-width: 2.4; stroke-linejoin: round; }
 .road-name { fill: #53665b; font-weight: 600; pointer-events: none; }
 .service-name { fill: #7d381a; }
-.regions { position: absolute; top: 13px; left: 13px; display: flex; gap: 3px; flex-wrap: wrap; padding: 4px; background: #fbfcf5; border: 1px solid #cfd9c6; border-radius: 8px; }
+.regions { max-width:calc(100% - 84px); position: absolute; top: 13px; left: 13px; display: flex; gap: 3px; flex-wrap: wrap; padding: 4px; background: #fbfcf5; border: 1px solid #cfd9c6; border-radius: 8px; }
 .regions button, .zoom button { border: 0; border-radius: 5px; color: #2a4539; background: transparent; padding: 7px 9px; }
 .regions button[aria-pressed="true"] { background: #285644; color: #fff; }
 .compass { position: absolute; top: 13px; right: 15px; width: 38px; display: grid; justify-items: center; color: #254b3c; background: #fbfcf5; padding: 4px 0; border-radius: 7px; pointer-events: none; }
@@ -87,5 +88,5 @@ footer a { color: #285644; white-space: nowrap; }
 }
 @media (max-width: 420px) {
   .legend { max-width: 255px; column-gap: 6px; }
-  .regions button { padding: 7px; }
+  .regions button { padding: 7px 5px; font-size:12px; }
 }

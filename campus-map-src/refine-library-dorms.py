@@ -398,6 +398,7 @@ def main():
     import_module("refine-anbang").apply(current,records,attach)
     import_module("campus-roads").apply(current,records,output,attach,font,calligraphy)
     import_module("luming-south").apply(records)
+    import_module("university-town").apply(records)
     catalog["features"] = sorted(records.values(),key=lambda record:record["id"])
     photo.layout.save_scene(catalog,output)
 

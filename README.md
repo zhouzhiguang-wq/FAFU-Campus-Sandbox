@@ -1,6 +1,6 @@
-# 福建农林大学旗山校区三维沙盘
+# 福建农林大学福州大学城校区三维沙盘
 
-旗山校区的独立 WebGL 沙盘。可以浏览全校建筑，也可以切换到键盘飞行模式观察立面和场地。
+福州大学城校区的独立 WebGL 沙盘。可以浏览全校建筑，也可以切换到键盘飞行模式观察立面和场地。
 
 [在线沙盘](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/) · [双桥赏月](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=moon) · [从鹿鸣苑 2 号楼九楼看南侧长楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=luming-south)
 
@@ -8,7 +8,7 @@
 
 - 左键拖动旋转，右键拖动平移，滚轮缩放。
 - 在初始全校视角点击「夜景」可从双桥看月亮和星空。其他位置切换昼夜会保留镜头，点击右上角「赏月视角」可回到双桥。月亮和星空为艺术模拟。系统开启减少动态效果时，星光保持静止。
-- 建筑目录支持搜索和定位。「正北俯视」可用于核对平面布局。
+- 校园目录支持搜索和定位。点击地名可聚焦建筑，右下角可开关地名。切换校园平面与三维沙盘会保留两边共有的地点。「正北俯视」可用于核对平面布局。
 - 搜索「敏学园5号楼」可从三楼或路面查看海国环路。搜索「孔子像」可从草坪看向青云桥，或转向敏学园。
 - 搜索「鹿鸣苑 2 号楼」或「南侧长楼」可在九楼视角切换长楼正面和西侧路口。选中长楼还可以走到楼前步道。机位和尺寸按两张实拍的透视关系估算，背面及支路末端未获实拍确认。
 - 点「键盘飞行」后，W、A、S、D 控制平面移动，↑、↓ 控制升降，Shift 加速，Esc 退出。
@@ -48,6 +48,19 @@ python -m http.server 8080 --directory dist
 ```sh
 python campus-map-src/compile-roads.py build-luming
 blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/luming-south.py -- assets/catalog.json build-luming
+```
+
+## 大学城校区西侧
+
+[鹤鸣苑俯瞰](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?view=heming) · [梧桐餐厅](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P05) · [篮排球场](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L09) · [孔子像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L10)
+
+两栋宿舍和餐厅的轮廓参考[承建方竣工航拍](https://4cd.cscec.com/xwzx/yxdt/202512/3923581.html)。梧桐餐厅与第四食堂的对应关系依据[学校走访报道](https://www.fafu.edu.cn/2026/0410/c128a95518/pagem.htm)。东广场、孔子像及体育区地名参考[校区迎新通告](https://www.fafu.edu.cn/qsxq/2026/0904/c555a98495/page.htm)。楼高、窗格、棚架、器材、树木和局部步道按影像估建。网页中的行道树由 `campus-landscape.mjs` 在加载模型时生成。
+
+用已发布的场景更新该区域时，可在上面的 Blender 环境中执行以下命令。将新场景、模型和目录分别放回对应目录后重新构建网页。
+
+```sh
+python campus-map-src/compile-roads.py build-west
+blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/university-town.py -- assets/catalog.json build-west
 ```
 
 ## 部署

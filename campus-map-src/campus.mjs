@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addLandscape } from './campus-landscape.mjs';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { addDaylight, addFieldActivity, addNightLighting, textureFieldSurfaces } from './campus-environment.mjs';
@@ -18,7 +19,7 @@ const nightToggle = byId('night-toggle');
 const moonView = byId('moon-view');
 const groups = [
   ['teaching', '教学楼'], ['residence', '宿舍'], ['public', '公共建筑'],
-  ['sports', '体育场馆'], ['landmark', '校门与桥梁'], ['planned', '总图待核轮廓'],
+  ['sports', '体育场馆'], ['landmark', '校门、桥梁与地标'], ['planned', '总图待核轮廓'],
 ];
 const featureIndex = new Map();
 const raycaster = new THREE.Raycaster();
@@ -55,6 +56,9 @@ let night = false;
 
 function setDirectory(open) {
   directory.hidden = !open;
+  const details = byId('details');
+  if (!open && compactScreen.matches) map.append(details);
+  else directory.insertBefore(details,directory.querySelector('.directory-foot'));
   byId('buildings').setAttribute('aria-expanded', String(open));
 }
 
@@ -75,8 +79,14 @@ function addFeatureEntry(feature, parent) {
   featureIndex.set(feature.id, entry);
 }
 
+function normalizeName(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+    .replace(/[一二三四五六七八九]/g, n => '零一二三四五六七八九'.indexOf(n))
+    .replace(/(\d)号?楼/g, '$1');
+}
+
 function listBuildings() {
-  const query = byId('query').value.trim().toLocaleLowerCase().replace(/\s+/g, '');
+  const query = normalizeName(byId('query').value);
   const category = byId('category').value;
   const children = [];
   for (const [kind, name] of groups) {
@@ -84,7 +94,7 @@ function listBuildings() {
     if (kind === 'planned' && !planToggle.checked) continue;
     const entries = [...featureIndex.values()].filter((feature) => feature.kind === kind
       && [feature.name, ...(feature.aliases ?? [])].some(name =>
-        name.toLocaleLowerCase().replace(/\s+/g, '').includes(query)));
+        normalizeName(name).includes(query)));
     if (!entries.length) continue;
     const heading = document.createElement('h3');
     heading.className = 'group';
@@ -117,6 +127,70 @@ function scheduleFrame() {
   if (pending || !renderer) return;
   pending = true;
   requestAnimationFrame(frame);
+}
+
+const placeLabels = byId('place-labels');
+const labelToggle = byId('labels-toggle');
+const planLink = byId('plan-link');
+const planUrl = planLink.href;
+const markers = [];
+const overviewNames = new Map([
+  ['P01','博文图书馆'],['R01','鹤鸣苑'],['T04','敏学园'],['R04','鹿鸣苑'],
+  ['S01','弘毅田径场'],['G01','北门'],['L10','孔子像'],['G02','南门'],
+  ['P03','仁德楼'],['P04','子衿餐厅'],['P05','梧桐餐厅'],['P06','弘毅文体馆'],['T05','庄启程楼'],
+]);
+
+function addLabels() {
+  const order = new Set([...overviewNames.keys(),...featureIndex.keys()]);
+  for (const id of order) {
+    const feature = featureIndex.get(id);
+    if (!feature || feature.kind === 'planned') continue;
+    const point = feature.bounds.getCenter(new THREE.Vector3());
+    point.y = feature.bounds.max.y + 1;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.hidden = true;
+    button.className = 'place-name';
+    button.addEventListener('click', () => {
+      if (compactScreen.matches) setDirectory(false);
+      selectFeature(feature,true);
+    });
+    placeLabels.append(button);
+    markers.push({id,point,button,name:feature.name.split('（')[0].replaceAll(' ','')});
+  }
+  labelToggle.addEventListener('click', () => {
+    labelToggle.setAttribute('aria-pressed',String(labelToggle.getAttribute('aria-pressed')!=='true'));
+    scheduleFrame();
+  });
+}
+
+// Project from the same bounds as picking. Prioritise district names at campus scale.
+function positionLabels() {
+  const distance = controls.getDistance();
+  placeLabels.hidden = !!flight || topView==='moon' || distance<110 ||
+    labelToggle.getAttribute('aria-pressed')!=='true' || controls.getPolarAngle()>1.26;
+  if (placeLabels.hidden) return;
+  const width=viewport.clientWidth, height=viewport.clientHeight;
+  const boxes = [];
+  const far = distance>440;
+  if (active && !label.hidden) boxes.push([parseFloat(label.style.left)*width/100,
+    parseFloat(label.style.top)*height/100,active.name.length*8+26]);
+  for (const {id,point,button,name} of markers) {
+    const title = far ? overviewNames.get(id) : name;
+    anchor.copy(point).project(camera);
+    const x = Math.round((anchor.x+1)*width/2), y = Math.round((1-anchor.y)*height/2);
+    const half = (title?.length ?? 0)*6.2+16;
+    const hidden = !title || id===active?.id || Math.abs(anchor.z)>1 ||
+      x<half || x>width-half || y<40 || y>height-40 || (x<88 && y<101) ||
+      (x>width-86 && y>height-164) ||
+      boxes.some(([cx,cy,r])=>Math.abs(y-cy)<37 && Math.abs(x-cx)<half+r);
+    button.hidden = hidden;
+    if (hidden) continue;
+    boxes.push([x,y,half]);
+    if (button.textContent!==title) button.textContent=title;
+    button.style.left=x+'px';
+    button.style.top=y+'px';
+  }
 }
 
 function renderLabel() {
@@ -153,7 +227,9 @@ function frame(time) {
   updateDaylight(camera, animateSky ? time/1000 : 0);
   const activity = updateActivity?.(camera,time);
   const water = updateWater?.(camera,time,night);
+  camera.updateMatrixWorld();
   renderLabel();
+  positionLabels();
   renderer.render(scene, camera);
   if (transition || moving) scheduleFrame();
   else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
@@ -404,12 +480,12 @@ function showCampus(view = null, instant = false) {
   const target = view === 'south' ? new THREE.Vector3(150, 2, -12) : home;
   const right = new THREE.Vector3(0,1,0).cross(direction).normalize();
   const up = new THREE.Vector3().crossVectors(direction,right);
-  const verticalSlope = .88*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const horizontalSlope = .88*camera.aspect*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const verticalSlope = .93*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const horizontalSlope = .94*camera.aspect*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   let dist = 0;
-  const eastCampus = view === 'south' ? [-124, 384] : [-401, 362];
+  const eastCampus = view === 'south' ? [-124, 384] : [-396, 370];
   for (const x of eastCampus) {
-    for (const z of [-380,373]) {
+    for (const z of [-364,359]) {
       const point = new THREE.Vector3(x,8,z).sub(target);
       dist = Math.max(dist,point.dot(direction)+Math.max(
         Math.abs(point.dot(up))/verticalSlope, Math.abs(point.dot(right))/horizontalSlope));
@@ -433,6 +509,9 @@ function selectFeature(feature, focus) {
   if (focus) leaveMoonView();
   clearFeatureHighlight();
   active = feature;
+  const destination = new URL(planUrl);
+  if (feature) destination.searchParams.set('place',feature.id);
+  planLink.href = destination.href;
   byId('details').hidden = !feature;
   for (const [button, key] of viewpointButtons) {
     const viewpoint = feature?.[key];
@@ -457,11 +536,11 @@ function selectFeature(feature, focus) {
     }
     if (focus) {
       stopFlight();
-      if (compactScreen.matches && !viewpointButtons.some(([, key]) => active[key])) setDirectory(false);
+      if (compactScreen.matches) setDirectory(false);
       const target = active.bounds.getCenter(new THREE.Vector3());
       const size = active.bounds.getSize(boundsSize);
       const width = Math.max(size.x, size.z, size.y * 1.5);
-      const distance = Math.max(31, width*(camera.aspect < 1 ? 1.7 : 1.26));
+      const distance = Math.max(31, width*Math.max(1.26,1.15/camera.aspect));
       const current = camera.position.clone().sub(controls.target).normalize();
       if (current.y > .92) current.copy(viewDirection);
       flyTo(current, target, distance);
@@ -479,6 +558,9 @@ function fitSize() {
   if (flight) camera.fov = flightFov(flight.viewpoint);
   camera.updateProjectionMatrix();
   if (topView === 'moon') frameMoon(true);
+  else if (!active && !flight && controls.getDistance()>500 &&
+      controls.target.distanceToSquared(home)<.01 &&
+      camera.position.clone().sub(home).normalize().dot(viewDirection)>.99999) showCampus(null,true);
   scheduleFrame();
 }
 
@@ -526,7 +608,7 @@ function setNight(enabled) {
 async function init() {
   if (compactScreen.matches) setDirectory(false);
   compactScreen.addEventListener('change', event => {
-    if (event.matches && flight?.viewpoint?.frameAspect) setDirectory(false);
+    setDirectory(!event.matches);
   });
   byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));
   renderer = new THREE.WebGLRenderer({
@@ -536,7 +618,7 @@ async function init() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.19;
-  renderer.domElement.setAttribute('aria-label', '完整的旗山校区三维地图');
+  renderer.domElement.setAttribute('aria-label', '福建农林大学福州大学城校区三维沙盘');
   viewport.append(renderer.domElement);
   scene = new THREE.Scene();
   const hemi = new THREE.HemisphereLight(0xe5f1ff,0x8d9381,1.30);
@@ -578,7 +660,7 @@ async function init() {
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
-  const groundColors = {grass:0x6c8056, grass_bank:0x78895e};
+  const lawns = new Set(['grass','grass_bank']);
   const materials = new Set();
   const waterSurfaces = [];
   model.scene.traverse((element) => {
@@ -609,7 +691,7 @@ async function init() {
     }
     materials.add(element.material);
     if (element.material.name === 'water') waterSurfaces.push(element);
-    if (groundColors[element.material.name] !== undefined || element.material.name === 'sidewalk') {
+    if (lawns.has(element.material.name) || element.material.name === 'sidewalk') {
       element.receiveShadow = true;
     }
     if (element.material.name.startsWith('leaf')) {
@@ -617,13 +699,8 @@ async function init() {
       element.receiveShadow = true;
     }
   });
-  for (const material of materials) {
-    const color = groundColors[material.name];
-    if (color === undefined) continue;
-    material.map = null;
-    material.color.set(color);
-    material.needsUpdate = true;
-  }
+  addLandscape(model.scene);
+  addLabels();
   textureFieldSurfaces(materials,renderer);
   updateWater = addWaterSurfaces(waterSurfaces,reducedMotion);
   applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, daylight, renderer });
@@ -698,13 +775,22 @@ async function init() {
   if (initialView === 'moon') {
     setNight(true);
     showMoon(true);
-  } else if (initialView === 'luming-south') {
-    const hall = featureIndex.get('R11');
-    if (hall?.approachView) {
+  } else if (initialView === 'heming' || initialView === 'luming-south') {
+    const hall = featureIndex.get(initialView === 'heming' ? 'R02' : 'R11');
+    const viewpoint = initialView === 'heming' ? hall?.panoramaView : hall?.approachView;
+    if (viewpoint) {
       selectFeature(hall, false);
       clearFeatureHighlight();
-      startFlight(hall.approachView, false);
+      startFlight(viewpoint, false);
     }
+  }
+  if (!initialView) {
+    const place = featureIndex.get(new URLSearchParams(location.search).get('place'));
+    if (place?.kind === 'planned') {
+      planToggle.checked = true;
+      planToggle.dispatchEvent(new Event('change'));
+    }
+    if (place) selectFeature(place,true);
   }
   flightToggle.disabled = false;
   status.hidden = true;

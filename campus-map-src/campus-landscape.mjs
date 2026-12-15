@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import plan from './campus-layout.json';
+
+const { origin, matrix:[a,b,c,d], metresPerUnit:s, worldOrigin:[ox,oz] } = plan.transform;
+const det = a*d-b*c;
+
+export function groundPoint([px,py], height=0) {
+  const x = px-origin[0], y = py-origin[1];
+  return new THREE.Vector3(((d*x-b*y)/det-ox)*s, height, ((a*y-c*x)/det-oz)*s);
+}
+
+function canvas(width,height=width) {
+  const element = document.createElement('canvas');
+  element.width = width;
+  element.height = height;
+  return element.getContext('2d');
+}
+
+// Work in the plan's own grid, so changes to a road or footprint clear trees automatically.
+function plantingMask(model) {
+  const ctx = canvas(1360,1000);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  function shape(loop, buffer, closed=true) {
+    ctx.beginPath();
+    for (const [x,y] of loop) ctx.lineTo(x,y);
+    if (closed) {
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.lineWidth = buffer*2;
+    ctx.stroke();
+  }
+  ctx.fillStyle = ctx.strokeStyle = '#fff';
+  for (const outline of plan.ground) shape(outline,1);
+  ctx.fillStyle = ctx.strokeStyle = '#000';
+  for (const outline of plan.waters) shape(outline,3);
+  // Some channels are wider in the original terrain mesh than on the road plan.
+  const p = new THREE.Vector3();
+  model.traverse(mesh => {
+    if (!mesh.isMesh || mesh.material.name!=='water') return;
+    const {index,attributes:{position}} = mesh.geometry;
+    const pixels = Array.from({length:position.count},(_,i)=>{
+      p.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      const x = p.x/s+ox, z = p.z/s+oz;
+      return [origin[0]+a*x+b*z,origin[1]+c*x+d*z];
+    });
+    const at = i => pixels[index ? index.getX(i) : i];
+    for (let i=0;i<(index?.count ?? pixels.length);i+=3) shape([at(i),at(i+1),at(i+2)],3);
+  });
+  for (const item of [...plan.buildings,...plan.sports,...plan.planned,...plan.nurseries]) shape(item.outline,4);
+  for (const {from,to,via,width} of plan.roads) {
+    shape([plan.nodes[from],...via,plan.nodes[to]],width/(2*plan.metresPerPixel)+3,false);
+  }
+  // Retain the lawns, bridge sightlines, dedicated photo plantings and courtyards.
+  for (const {name,outline} of plan.greens) {
+    if (name.includes('草坪') || name==='鹤鸣苑环岛') shape(outline,2);
+  }
+  for (const [x,y,w,h] of [[881,380,73,81],[839,474,192,100],[969,563,257,78],
+    [1060,806,133,102],[1080,359,158,202],[590,569,164,62],[681,654,46,38]]) ctx.fillRect(x,y,w,h);
+  const data = ctx.getImageData(0,0,1360,1000).data;
+  return (x,y) => data[4*(Math.floor(y)*1360+Math.floor(x))]===255;
+}
+
+function grassMap(random) {
+  const ctx = canvas(512);
+  ctx.fillStyle = '#d2d2c9';
+  ctx.fillRect(0,0,512,512);
+  // Wrapped, multi-scale value noise. Each repeat covers 37 metres, across tile seams.
+  for (const [size,opacity] of [[5,.22],[19,.17],[92,.18],[512,.25]]) {
+    const layer = canvas(size+2);
+    const pixels = layer.createImageData(size+2,size+2);
+    const values = Array.from({length:size*size},()=>random()*113+139);
+    for(let y=0;y<size+2;y++) for(let x=0;x<size+2;x++) {
+      const val = values[(y%size)*size+(x%size)];
+      pixels.data.set([val,val,Math.min(255,val*1.06),255],4*(y*(size+2)+x));
+    }
+    layer.putImageData(pixels,0,0);
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(layer.canvas,1,1,size,size,0,0,512,512);
+  }
+  const map = new THREE.CanvasTexture(ctx.canvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
+
+export function addLandscape(model) {
+  let state = 71851;
+  const random = () => (state = Math.imul(state,1664525)+1013904223 >>> 0)/4294967296;
+  const turf = grassMap(random);
+  const vertex = new THREE.Vector3();
+  model.traverse(mesh => {
+    if (!mesh.isMesh || !['grass','grass_bank'].includes(mesh.material.name)) return;
+    const pos = mesh.geometry.attributes.position;
+    const uv = new THREE.BufferAttribute(new Float32Array(pos.count*2),2);
+    for (let i=0;i<pos.count;i++) {
+      vertex.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+      uv.setXY(i,vertex.x/37,vertex.z/37);
+    }
+    mesh.geometry.setAttribute('uv',uv);
+    mesh.material.map = turf;
+    mesh.material.color.set(mesh.material.name==='grass' ? 0x91ac68 : 0x9eb374);
+    mesh.material.needsUpdate = true;
+  });
+  const valid = plantingMask(model);
+  const trees = [], occupied = new Set();
+  function plant(x,y,scale) {
+    const i = Math.round(x/4), j = Math.round(y/4);
+    if (!valid(x,y) || occupied.has(i+400*j)) return;
+    for (let r=-1;r<=1;r++) for(let t=-1;t<=1;t++) occupied.add(i+r+400*(j+t));
+    trees.push({base:groundPoint([x,y]),h:(5.3+random()*4.6)*scale});
+  }
+  for (const road of plan.roads) {
+    if (road.kind==='walk'||road.width<4) continue;
+    const line = [plan.nodes[road.from],...road.via,plan.nodes[road.to]];
+    for (let i=1;i<line.length;i++) {
+      const [x,y] = line[i-1], dx=line[i][0]-x, dy=line[i][1]-y;
+      const length=Math.hypot(dx,dy);
+      for (const side of [-1,1]) for(let t=7;t<length-5;t+=11.8) {
+        const n = side*(road.width/(2*plan.metresPerPixel)+5.6);
+        plant(x+(dx*t-dy*n)/length,y+(dy*t+dx*n)/length,.79);
+      }
+    }
+  }
+  // Dense eastern screen seen from Minxue 5, looser groups on the west and by water.
+  for (const [x,y,w,h,count,height] of [
+    [1238,327,56,490,520,1.62],[1213,489,28,258,96,.62],
+    [492,249,292,460,340,1],[508,670,165,80,106,.9],
+    [710,275,286,297,145,.91],[758,560,330,261,114,.78],
+    [994,309,220,280,90,.72],[900,615,321,253,112,.67]
+  ]) {
+    for(let i=0;i<count;i++) plant(x+random()*w,y+random()*h,height);
+  }
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.68,1,1,6),
+    new THREE.MeshStandardMaterial({color:0x615140,roughness:1}),trees.length);
+  const crown = new THREE.IcosahedronGeometry(1,1);
+  const pos = crown.attributes.position;
+  for(let i=0;i<pos.count;i++) {
+    vertex.fromBufferAttribute(pos,i);
+    vertex.multiplyScalar(1+.13*Math.sin(14*vertex.x+7*vertex.y-12*vertex.z));
+    pos.setXYZ(i,vertex.x,vertex.y,vertex.z);
+  }
+  crown.computeVertexNormals();
+  const leaves = new THREE.InstancedMesh(crown,new THREE.MeshStandardMaterial({roughness:1}),trees.length*4);
+  const ctx = canvas(64), gradient=ctx.createRadialGradient(32,32,0,32,32,32);
+  gradient.addColorStop(0,'rgba(18,33,13,.68)');
+  gradient.addColorStop(.65,'rgba(18,33,13,.2)');
+  gradient.addColorStop(1,'rgba(18,33,13,0)');
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,64,64);
+  const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ctx.canvas),transparent:true,depthWrite:false}),trees.length);
+  const proxy = new THREE.Object3D(), tint = new THREE.Color();
+  const shades = [0x416331,0x658742,0x375a39,0x6e893d,0x456736,0x596e32,0x304f30];
+  trees.forEach(({base,h},i)=>{
+    const r = h*(h>10 ? .21 : .32);
+    proxy.position.copy(base).y = h*.31;
+    proxy.scale.set(h*.025,h*.62,h*.025);
+    proxy.updateMatrix();
+    trunk.setMatrixAt(i,proxy.matrix);
+    proxy.position.y=.055;
+    proxy.scale.set(r*3.1,1,r*3.1);
+    proxy.updateMatrix();
+    shadows.setMatrixAt(i,proxy.matrix);
+    const color = shades[Math.floor(random()*shades.length)];
+    for(let k=0;k<4;k++) {
+      const angle=k*2.094+random()*.55;
+      const width = k===3 ? .85 : .64+random()*.25;
+      proxy.position.copy(base);
+      proxy.position.y=h*(k===3 ? .82 : .55+random()*.16);
+      if(k!==3) {
+        proxy.position.x+=r*.57*Math.sin(angle);
+        proxy.position.z+=r*.57*Math.cos(angle);
+      }
+      proxy.rotation.y=angle;
+      proxy.scale.set(width*r,h*(h>10 ? .285 : .222),width*r);
+      proxy.updateMatrix();
+      leaves.setMatrixAt(i*4+k,proxy.matrix);
+      leaves.setColorAt(i*4+k,tint.set(color).multiplyScalar(k===3 ? 1.17 : .78+.25*random()));
+    }
+  });
+  leaves.castShadow = leaves.receiveShadow = true;
+  model.add(trunk,leaves,shadows);
+}

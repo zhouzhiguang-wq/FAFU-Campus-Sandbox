@@ -1,4 +1,4 @@
-const { nodes, roads, buildings, planned, sites, waters, ground, greens, sports, metresPerPixel, viewBox } =
+const { nodes, roads, buildings, planned, sites, waters, ground, greens, nurseries, sports, metresPerPixel, viewBox } =
   JSON.parse(document.getElementById('layout-data').textContent);
 const map = document.getElementById('campus');
 const search = document.getElementById('search');
@@ -9,6 +9,13 @@ const plannedToggle = document.getElementById('show-planned');
 const areaButtons = [...document.querySelectorAll('[data-area]')];
 const svg = 'http://www.w3.org/2000/svg';
 const items = new Map();
+const modelLink = document.getElementById('model-link');
+const baseLink = modelLink.href;
+function normalizeName(value) {
+  return value.normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+    .replace(/[一二三四五六七八九]/g, n => '零一二三四五六七八九'.indexOf(n))
+    .replace(/(\d)号?楼/g, '$1');
+}
 let view = viewBox;
 let active = null;
 let drag = null;
@@ -77,6 +84,9 @@ function register(item, element, points) {
 function highlight(id, focus = false) {
   if (active) for (const shape of active.shapes) shape.classList.remove('selected');
   active = items.get(id);
+  const target = new URL(baseLink);
+  if (active && active.zone !== '道路与步道' && !['G03','L08'].includes(id)) target.searchParams.set('place',id);
+  modelLink.href = target.href;
   if (!active) return;
   for (const shape of active.shapes) shape.classList.add('selected');
   for (const button of results.querySelectorAll('.entry')) button.setAttribute('aria-current', String(button.dataset.item === id));
@@ -90,7 +100,11 @@ function highlight(id, focus = false) {
 for (const outline of ground) polygon(outline, 'ground');
 for (const outline of waters) polygon(outline, 'water');
 for (const item of greens) polygon(item.outline, 'green');
-for (const item of sports) polygon(item.outline, 'field');
+for (const item of nurseries) polygon(item.outline, 'shelter');
+for (const item of sports) {
+  const site = sites.find(place => place.id==='L09');
+  register({...site,zone:'体育区'},polygon(item.outline,'field plot'),item.outline);
+}
 
 const roadOutline = draw('g', {});
 const roadMeshes = draw('g', {});
@@ -135,6 +149,7 @@ for (const building of buildings) {
   const size = service ? 9 : 9.3;
   const label = nameAt(name, [x, y + 3], 'name' + (service ? ' service-name' : ''), size, buildingNames);
   if (building.id === 'T11') label.textContent = '教学实验楼';
+  if (building.id === 'P05') label.setAttribute('y', y - 12);
   if (building.id === 'P09') label.textContent = '配套楼';
   if (building.id === 'P08') label.setAttribute('y', y - 15);
   if (building.id === 'P03') label.setAttribute('y', y - 10);
@@ -144,7 +159,7 @@ polygon([[863,709],[915,720],[902,807],[851,817],[842,804],[849,726]], 'field', 
   .setAttribute('pointer-events', 'none');
 
 for (const site of sites) {
-  const zone = site.kind === 'gate' || site.kind === 'bridge' ? '校门与桥梁' : '景观与地标';
+  const zone = site.kind === 'sport' ? '体育区' : site.kind === 'gate' || site.kind === 'bridge' ? '校门与桥梁' : '景观与地标';
   const [x, y] = site.point;
   const symbol = draw('circle', { cx: x, cy: y, r: 3.6, class: 'site ' + (site.kind ?? '') + (site.approx ? ' approx' : '') });
   register({ ...site, zone }, symbol, [site.point]);
@@ -168,10 +183,10 @@ for (const item of planned) {
 
 const zones = ['公共服务', '图书馆岛', '北门西侧', '敏学园', '鹿鸣苑', '鹤鸣苑', '体育区', '校门与桥梁', '景观与地标', '道路与步道', '待核建筑'];
 function updateResults() {
-  const key = search.value.toLocaleLowerCase().replace(/\s+/g, '');
+  const key = normalizeName(search.value);
   const entries = [...items.values()].filter(item => {
     if (item.zone === '待核建筑' && !plannedToggle.checked) return false;
-    return [item.id, item.name, item.zone, ...(item.aliases ?? [])].some(value => value.toLocaleLowerCase().replace(/\s+/g, '').includes(key));
+    return [item.id, item.name, item.zone, ...(item.aliases ?? [])].some(value => normalizeName(value).includes(key));
   });
   results.replaceChildren();
   for (const zone of zones) {
@@ -210,6 +225,7 @@ const areas = {
   teaching: [762, 235, 524, 351],
   island: [777, 389, 397, 279],
   residence: [905, 621, 310, 302],
+  west: [565, 511, 290, 293],
 };
 for (const button of areaButtons) {
   button.addEventListener('click', () => updateView(areas[button.dataset.area], button.dataset.area));
@@ -250,8 +266,14 @@ map.addEventListener('click', event => {
   if (item) highlight(item.dataset.feature);
 });
 const query = new URLSearchParams(location.search);
-const initial = query.get('building');
+const initial = query.get('place') ?? query.get('building');
 updateView(areas.all, 'all');
 updateResults();
-if (initial && items.has(initial)) highlight(initial, true);
+if (initial && items.has(initial)) {
+  if (items.get(initial).zone === '待核建筑') {
+    plannedToggle.checked = true;
+    plannedToggle.dispatchEvent(new Event('change'));
+  }
+  highlight(initial,true);
+}
 new ResizeObserver(() => updateView(view, areaButtons.find(button => button.getAttribute('aria-pressed') === 'true')?.dataset.area)).observe(map);
