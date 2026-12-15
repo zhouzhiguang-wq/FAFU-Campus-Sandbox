@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { mobileModel } from './mobile-model.mjs';
 
 const source = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(source);
@@ -44,24 +45,46 @@ function campusPlan(modelLink) {
 }
 
 const catalog = JSON.stringify(JSON.parse(catalogFile));
+const tiles = new Map();
+const overview = await mobileModel(model, JSON.parse(catalog),(name,data)=>tiles.set(name,data));
 const js = bundle.outputFiles[0].text;
 // Use the same asset revision throughout the online build, keeping offline URLs intact.
 const hash = createHash('sha256');
 for (const data of [page, css, catalog, model, poster, js, layoutPage, layoutStyle, layoutData, layoutScript]) {
   hash.update(data);
 }
+hash.update(overview);
 const revision = hash.digest('hex').slice(0, 12);
+const digest = data => createHash('sha256').update(data).digest('hex').slice(0,12);
+const modelRev = digest(model), previewRev = digest(overview);
 const versioned = text => text.replace(
-  /\.\/(?:assets\/(?:campus\.css|campus\.js|campus-poster\.jpg|catalog\.json|campus-model\.glb\.gz)|plan\.html)/g,
-  url => url + '?v=' + revision,
+  /\.\/(?:assets\/(?:campus\.css|campus\.js|campus-poster\.jpg|catalog\.json|campus-overview\.glb\.gz|campus-model\.glb\.gz)|plan\.html)/g,
+  url => url + '?v=' + (url.includes('campus-overview') ? previewRev :
+    url.includes('campus-model') ? modelRev : revision),
 );
-await fs.mkdir(outputAssets, { recursive: true });
+// Start the first model request alongside the viewer bundle, even on a
+// high-latency connection. The single-file build never touches the network.
+const onlinePage=page.replace('  <script defer',`  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json">
+  <script>
+    const preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'fetch';
+    preload.crossOrigin = 'anonymous';
+    preload.href = new URLSearchParams(location.search).get('quality') === 'full'
+      ? './assets/campus-model.glb.gz' : './assets/campus-overview.glb.gz';
+    document.head.append(preload);
+  </script>
+  <script defer`);
+const detailDirectory = path.join(outputAssets,'hd');
+await fs.mkdir(detailDirectory, { recursive: true });
+for (const [name,bytes] of tiles) await fs.writeFile(path.join(detailDirectory,name),bytes);
 await Promise.all([
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
-  fs.writeFile(path.join(dist, 'index.html'), versioned(page)),
+  fs.writeFile(path.join(dist, 'index.html'), versioned(onlinePage)),
   fs.writeFile(path.join(dist, 'plan.html'), campusPlan('./index.html')),
   fs.writeFile(path.join(outputAssets, 'campus.css'), css),
-  fs.writeFile(path.join(outputAssets, 'campus.js'), versioned(js)),
+  fs.writeFile(path.join(outputAssets, 'campus.js'), versioned(js).replaceAll('__GEOMETRY_VERSION__',modelRev)),
+  fs.writeFile(path.join(outputAssets, 'campus-overview.glb.gz'), overview),
   fs.writeFile(path.join(outputAssets, 'catalog.json'), catalog),
   fs.writeFile(path.join(outputAssets, 'campus-model.glb.gz'), model),
   fs.writeFile(path.join(outputAssets, 'campus-poster.jpg'), poster),

@@ -45,7 +45,18 @@
         <button id="zoom-out" type="button" aria-label="缩小">−</button>
       </div>
       <div id="selected-label" class="selection" hidden></div>
-      <p id="status" class="status" role="status">正在加载全校三维模型…</p>
+      <details id="quality" hidden>
+        <summary><span id="detail-state">自动高清</span></summary>
+        <p id="quality-info"></p>
+        <button type="button" id="retry-detail" hidden>重试高清加载</button>
+        <a id="quality-switch" href="?quality=full">加载全校高清 · 84 MB</a>
+      </details>
+      <div id="status" class="status" role="status">
+        <span id="loading-state">正在加载校园总览…</span>
+        <progress id="progress" max="1" aria-label="模型下载进度"></progress>
+        <a id="retry" hidden>重新加载</a>
+        <a href="./plan.html">先看平面图</a>
+      </div>
       <div class="map-help">
         <span class="orbit-help">
           <span class="mouse-help">左键旋转 · 右键平移 · 滚轮缩放</span>
@@ -60,6 +71,18 @@
         </span>
       </div>
       <div class="flight-crosshair" aria-hidden="true"></div>
+      <div id="flight-pad" role="group" aria-label="触屏飞行">
+        <div class="move-pad">
+          <button type="button" data-key="KeyW" aria-label="前进">↑</button>
+          <button type="button" data-key="KeyA" aria-label="左移">←</button>
+          <button type="button" data-key="KeyS" aria-label="后退">↓</button>
+          <button type="button" data-key="KeyD" aria-label="右移">→</button>
+        </div>
+        <div class="lift-pad">
+          <button type="button" data-key="ArrowUp">上升</button>
+          <button type="button" data-key="ArrowDown">下降</button>
+        </div>
+      </div>
     </section>
     <aside id="directory" aria-label="校园目录">
       <div class="directory-head">

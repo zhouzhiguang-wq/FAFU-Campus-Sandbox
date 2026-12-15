@@ -299,25 +299,28 @@ function streetLightMap(heads, materials) {
   }
   const pools = new THREE.CanvasTexture(canvas);
   const power = {value:0};
-  for (const material of materials) {
-    if (!['qs_asphalt','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk'].includes(material.name)) continue;
-    material.onBeforeCompile = shader => {
-      shader.uniforms.lampPools = {value:pools};
-      shader.uniforms.lampPower = power;
-      shader.vertexShader = 'varying vec2 lampUV;\n' + shader.vertexShader.replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\nlampUV = (modelMatrix * vec4(transformed,1.)).xz/1024. + .5;');
-      shader.fragmentShader = `
-        varying vec2 lampUV;
-        uniform sampler2D lampPools;
-        uniform float lampPower;
-      ` + shader.fragmentShader.replace('#include <opaque_fragment>',`
-        outgoingLight += diffuseColor.rgb * vec3(.92,.95,1.) * lampPower * texture2D(lampPools,lampUV).a;
-        #include <opaque_fragment>
-      `);
-    };
+  function register(materials) {
+    for (const material of materials) {
+      if (!['qs_asphalt','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk'].includes(material.name)) continue;
+      material.onBeforeCompile = shader => {
+        shader.uniforms.lampPools = {value:pools};
+        shader.uniforms.lampPower = power;
+        shader.vertexShader = 'varying vec2 lampUV;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nlampUV = (modelMatrix * vec4(transformed,1.)).xz/1024. + .5;');
+        shader.fragmentShader = `
+          varying vec2 lampUV;
+          uniform sampler2D lampPools;
+          uniform float lampPower;
+        ` + shader.fragmentShader.replace('#include <opaque_fragment>',`
+          outgoingLight += diffuseColor.rgb * vec3(.92,.95,1.) * lampPower * texture2D(lampPools,lampUV).a;
+          #include <opaque_fragment>
+        `);
+      };
+    }
   }
-  return enabled => { power.value = enabled ? .62 : 0; };
+  register(materials);
+  return { register, set(enabled) { power.value = enabled ? .62 : 0; } };
 }
 
 export function addNightLighting(scene, model, materials, { sun, hemi, daylight, renderer }) {
@@ -381,42 +384,46 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
     ['zijin_night_ivory', [0xfff1ce, 1.55]],
     ['zijin_night_warm', [0xffd59a, 1.45]],
   ]);
-  // The emission mask follows the photographed panes and their dark mullions.
-  const glazing = [...materials].filter(m => m.name.startsWith('zijin_night_') && m.map);
-  if (glazing.length) {
-    const source = glazing[0].map;
-    const mask = document.createElement('canvas');
-    mask.width = source.image.width;
-    mask.height = source.image.height;
-    const ctx = mask.getContext('2d');
-    ctx.drawImage(source.image,0,0);
-    const pixels = ctx.getImageData(0,0,mask.width,mask.height);
-    const data = pixels.data;
-    for (let i=0; i<data.length; i+=4) {
-      const luminance = .213*data[i]+.715*data[i+1]+.072*data[i+2];
-      data[i]=data[i+1]=data[i+2]=Math.round(250*THREE.MathUtils.smoothstep(luminance,23,78));
+  const paving = [], luminous = [];
+  function register(batch) {
+    // The emission mask follows the photographed panes and their dark mullions.
+    const glazing = [...batch].filter(m => m.name.startsWith('zijin_night_') && m.map);
+    if (glazing.length) {
+      const source = glazing[0].map;
+      const mask = document.createElement('canvas');
+      mask.width = source.image.width;
+      mask.height = source.image.height;
+      const ctx = mask.getContext('2d');
+      ctx.drawImage(source.image,0,0);
+      const pixels = ctx.getImageData(0,0,mask.width,mask.height);
+      const data = pixels.data;
+      for (let i=0; i<data.length; i+=4) {
+        const luminance = .213*data[i]+.715*data[i+1]+.072*data[i+2];
+        data[i]=data[i+1]=data[i+2]=Math.round(250*THREE.MathUtils.smoothstep(luminance,23,78));
+      }
+      ctx.putImageData(pixels,0,0);
+      const texture = new THREE.CanvasTexture(mask);
+      texture.flipY = source.flipY;
+      for (const pane of glazing) {
+        pane.emissiveMap = texture;
+        pane.needsUpdate = true;
+      }
     }
-    ctx.putImageData(pixels,0,0);
-    const texture = new THREE.CanvasTexture(mask);
-    texture.flipY = source.flipY;
-    for (const pane of glazing) {
-      pane.emissiveMap = texture;
-      pane.needsUpdate = true;
-    }
+    paving.push(...[...batch].filter(m=>['bowen_road','bowen_pavers','qs_asphalt','qs_slab','qs_curb'].includes(m.name))
+      .map(material=>({material,roughness:material.roughness,metalness:material.metalness,color:material.color.clone()})));
+    luminous.push(...[...batch].flatMap(material => {
+      const values = palette.get(material.name);
+      if (!values || !material.emissive) return [];
+      return [{
+        material,
+        color: material.emissive.clone(),
+        intensity: material.emissiveIntensity,
+        nightColor: values[0],
+        nightIntensity: values[1],
+      }];
+    }));
   }
-  const paving = [...materials].filter(m=>['bowen_road','bowen_pavers','qs_asphalt','qs_slab','qs_curb'].includes(m.name))
-    .map(material=>({material,roughness:material.roughness,metalness:material.metalness,color:material.color.clone()}));
-  const luminous = [...materials].flatMap(material => {
-    const values = palette.get(material.name);
-    if (!values || !material.emissive) return [];
-    return [{
-      material,
-      color: material.emissive.clone(),
-      intensity: material.emissiveIntensity,
-      nightColor: values[0],
-      nightIntensity: values[1],
-    }];
-  });
+  register(materials);
   const day = {
     sun: sun.intensity,
     sunPosition: sun.position.clone(),
@@ -431,9 +438,9 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   };
   const darkSky = new THREE.Color(0x243657);
   const moonPosition = moonDirection.clone().multiplyScalar(day.sunPosition.length());
-  return enabled => {
+  function set(enabled) {
     fixtures.visible = enabled;
-    setStreetLights(enabled);
+    setStreetLights.set(enabled);
     daylight.setNight(enabled);
     sun.position.copy(enabled ? moonPosition : day.sunPosition);
     sun.color.set(enabled ? 0xadcaff : day.sunColor);
@@ -455,5 +462,14 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
       item.material.emissive.set(enabled ? item.nightColor : item.color);
       item.material.emissiveIntensity = enabled ? item.nightIntensity : item.intensity;
     }
+  }
+  set.register = batch => {
+    if ([...batch].some(m=>m.name==='track_surface' || m.name.startsWith('turf_'))) {
+      textureFieldSurfaces(batch,renderer);
+    }
+    setStreetLights.register(batch);
+    register(batch);
+    set(fixtures.visible);
   };
+  return set;
 }

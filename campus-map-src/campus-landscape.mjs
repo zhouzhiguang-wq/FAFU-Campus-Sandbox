@@ -84,20 +84,50 @@ function grassMap(random) {
   return map;
 }
 
+// The overview uses a small repeating aggregate texture. The detailed road
+// replaces it with the original albedo and normal maps at full resolution.
+function pavement(mesh) {
+  let seed = 6201;
+  const random = () => (seed = Math.imul(seed,1664525)+1013904223 >>> 0)/4294967296;
+  const ctx = canvas(256);
+  const pixels = ctx.createImageData(256,256);
+  for(let i=0;i<pixels.data.length;i+=4) {
+    const n = Math.round(49+random()*29+random()*11);
+    pixels.data.set([n,n+1,n+6,255],i);
+  }
+  ctx.putImageData(pixels,0,0);
+  const map = new THREE.CanvasTexture(ctx.canvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  mesh.material.map = map;
+}
+
+// Original Blender tiles may carry a local transform. Project the same
+// continuous texture across their boundaries in both viewer modes.
+export function projectSurface(mesh, repeat) {
+  const pos = mesh.geometry.attributes.position;
+  const vertex = new THREE.Vector3();
+  const uv = new THREE.BufferAttribute(new Float32Array(pos.count*2),2);
+  for (let i=0;i<pos.count;i++) {
+    vertex.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+    uv.setXY(i,vertex.x/repeat,vertex.z/repeat);
+  }
+  mesh.geometry.setAttribute('uv',uv);
+}
+
 export function addLandscape(model) {
   let state = 71851;
   const random = () => (state = Math.imul(state,1664525)+1013904223 >>> 0)/4294967296;
   const turf = grassMap(random);
-  const vertex = new THREE.Vector3();
   model.traverse(mesh => {
-    if (!mesh.isMesh || !['grass','grass_bank'].includes(mesh.material.name)) return;
-    const pos = mesh.geometry.attributes.position;
-    const uv = new THREE.BufferAttribute(new Float32Array(pos.count*2),2);
-    for (let i=0;i<pos.count;i++) {
-      vertex.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
-      uv.setXY(i,vertex.x/37,vertex.z/37);
+    if (!mesh.isMesh) return;
+    const road = mesh.material.name==='qs_asphalt' && !mesh.geometry.attributes.uv;
+    if (!road && !['grass','grass_bank'].includes(mesh.material.name)) return;
+    projectSurface(mesh,road ? 3.8 : 37);
+    if (road) {
+      if (!mesh.material.map) pavement(mesh);
+      return;
     }
-    mesh.geometry.setAttribute('uv',uv);
     mesh.material.map = turf;
     mesh.material.color.set(mesh.material.name==='grass' ? 0x91ac68 : 0x9eb374);
     mesh.material.needsUpdate = true;
@@ -135,6 +165,7 @@ export function addLandscape(model) {
     new THREE.MeshStandardMaterial({color:0x615140,roughness:1}),trees.length);
   const crown = new THREE.IcosahedronGeometry(1,1);
   const pos = crown.attributes.position;
+  const vertex = new THREE.Vector3();
   for(let i=0;i<pos.count;i++) {
     vertex.fromBufferAttribute(pos,i);
     vertex.multiplyScalar(1+.13*Math.sin(14*vertex.x+7*vertex.y-12*vertex.z));
@@ -180,5 +211,29 @@ export function addLandscape(model) {
     }
   });
   leaves.castShadow = leaves.receiveShadow = true;
+  // Match each temporary grove to its own tile so it disappears atomically
+  // when the high-detail branches and foliage for that tile are ready.
+  const coarseCrown = new THREE.IcosahedronGeometry(1,0);
+  for(const root of model.children) {
+    const coords = root.userData.trees;
+    if (!coords?.length) continue;
+    const count = coords.length/2;
+    const batch = new THREE.InstancedMesh(coarseCrown,leaves.material,count);
+    const stems = new THREE.InstancedMesh(trunk.geometry,trunk.material,count);
+    for(let j=0;j<count;j++) {
+      const h=4.2+random()*3.6;
+      proxy.position.set(coords[j*2]/10,h*.34,coords[j*2+1]/10);
+      proxy.scale.set(.14,h*.68,.14);
+      proxy.updateMatrix();
+      stems.setMatrixAt(j,proxy.matrix);
+      proxy.position.y=h*.76;
+      proxy.scale.set(h*.37,h*.39,h*.35);
+      proxy.updateMatrix();
+      batch.setMatrixAt(j,proxy.matrix);
+      batch.setColorAt(j,tint.set(shades[j%shades.length]));
+    }
+    batch.castShadow = true;
+    root.add(stems,batch);
+  }
   model.add(trunk,leaves,shadows);
 }

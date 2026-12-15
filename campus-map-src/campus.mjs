@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addLandscape } from './campus-landscape.mjs';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGLB, streamDetails } from './campus-stream.mjs';
 import { addDaylight, addFieldActivity, addNightLighting, textureFieldSurfaces } from './campus-environment.mjs';
 import { addWaterSurfaces } from './campus-water.mjs';
 
@@ -31,6 +31,10 @@ const boundsSize = new THREE.Vector3();
 const anchor = new THREE.Vector3();
 const needle = byId('needle');
 const compactScreen = window.matchMedia('(max-width: 700px)');
+const touchFlight = window.matchMedia('(pointer: coarse), (max-width: 700px)');
+function flightLabel() {
+  flightToggle.textContent = flight ? '退出飞行' : touchFlight.matches ? '触屏飞行' : '键盘飞行';
+}
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ShiftLeft', 'ShiftRight']);
 const movement = new THREE.Vector3();
@@ -230,6 +234,7 @@ function frame(time) {
   camera.updateMatrixWorld();
   renderLabel();
   positionLabels();
+  if (!transition) updateDetails?.update(camera,active?.id);
   renderer.render(scene, camera);
   if (transition || moving) scheduleFrame();
   else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
@@ -315,11 +320,11 @@ function startFlight(viewpoint, capture = true) {
   updateViewButtons();
   byId('overview').setAttribute('aria-pressed', 'false');
   flightToggle.setAttribute('aria-pressed', 'true');
-  flightToggle.textContent = '退出飞行';
+  flightLabel();
   map.classList.add('flying');
   turnFlight(0, 0);
   canvas.focus({ preventScroll: true });
-  if (!capture) return;
+  if (!capture || touchFlight.matches) return;
   try {
     // Embedded viewers may deny capture. Drag-to-look also works without it.
     canvas.requestPointerLock?.()?.catch(() => {});
@@ -335,7 +340,7 @@ function stopFlight(returnFocus = false) {
   if (document.pointerLockElement === canvas) document.exitPointerLock();
   map.classList.remove('flying', 'mouse-locked');
   flightToggle.setAttribute('aria-pressed', 'false');
-  flightToggle.textContent = '键盘飞行';
+  flightLabel();
   flightHelp.textContent = '左键拖动转向';
   const pitch = Math.min(look.x, controls.maxPolarAngle - Math.PI/2);
   camera.rotation.set(pitch, look.y, 0, 'YXZ');
@@ -357,6 +362,22 @@ function bindFlight(canvas) {
     flight.lastFrame = null;
   };
   canvas.tabIndex = -1;
+  flightLabel();
+  touchFlight.addEventListener('change',flightLabel);
+  for (const button of document.querySelectorAll('#flight-pad button')) {
+    const code = button.dataset.key;
+    button.addEventListener('pointerdown',event=>{
+      if (!flight || event.button!==0) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      flight.keys.add(code);
+      scheduleFrame();
+    });
+    button.addEventListener('lostpointercapture',()=>{
+      if (flight?.keys.delete(code)) scheduleFrame();
+    });
+    button.addEventListener('contextmenu',event=>event.preventDefault());
+  }
   flightToggle.addEventListener('click', () => {
     if (flight) stopFlight(true);
     else startFlight();
@@ -570,18 +591,75 @@ async function fetchChecked(url) {
   return response;
 }
 
-async function loadModel(local) {
-  const bytes = local ? Uint8Array.fromBase64
-    ? Uint8Array.fromBase64(local.asset)
-    : Uint8Array.from(atob(local.asset), (character) => character.charCodeAt(0))
-    : await (await fetchChecked('./assets/campus-model.glb.gz')).arrayBuffer();
-  const header = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  // A host can deliver the gzip file as-is or decode it via Content-Encoding.
-  const data = header[0] === 0x1f && header[1] === 0x8b
-    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-    : header.buffer;
-  // Embedded textures are resolved by GLTFLoader from the model file itself.
-  return new GLTFLoader().parseAsync(data, '');
+const full = Boolean(globalThis.qishanCampus) || new URLSearchParams(location.search).get('quality')==='full';
+const quality = byId('quality');
+const detailState = byId('detail-state');
+let updateDetails;
+function progress(fraction) {
+  byId('progress').value=fraction;
+  byId('loading-state').textContent=fraction>=1 ? '正在绘制校园…' :
+    (full ? '正在下载完整模型 ' : '正在加载校园总览 ')+Math.floor(fraction*100)+'%';
+}
+
+function exchange(root,detail) {
+  const entry = featureIndex.get(root.userData.campusId);
+  if (entry) {
+    const highlight = active===entry && selectedMeshes.length;
+    if (highlight) clearFeatureHighlight();
+    entry.meshes=[];
+    (detail ?? root).traverseVisible(mesh=>{
+      if(!mesh.isMesh) return;
+      mesh.userData.campusFeature=entry.id;
+      entry.meshes.push(mesh);
+    });
+    if (highlight) selectFeature(entry,false);
+  }
+  renderer.shadowMap.needsUpdate=true;
+  scheduleFrame();
+}
+
+function showQuality(count,total,failed,subjectReady) {
+  const progress = subjectReady ? '主体高清 ' : '高清加载中 ';
+  const text = failed ? '部分细节待重试' : count<total ? progress+count+'/'+total :
+    total ? '近景高清' : '自动高清';
+  if (detailState.textContent!==text) detailState.textContent=text;
+  byId('retry-detail').hidden=!failed;
+}
+
+function qualityControls() {
+  if (globalThis.qishanCampus) return;
+  quality.hidden=false;
+  if (full) detailState.textContent='全校高清';
+  const link = byId('quality-switch');
+  link.textContent = full ? '切回自动高清' : '加载全校高清 · 84 MB';
+  byId('quality-info').textContent=full ? '所有区域均使用原模型。' : '拉近或选中地点，自动加载原始模型与贴图。';
+  function destination() {
+    const url=new URL(location.href);
+    if (full) url.searchParams.delete('quality');
+    else url.searchParams.set('quality','full');
+    url.searchParams.delete('place');
+    url.searchParams.delete('view');
+    if (topView==='moon') url.searchParams.set('view','moon');
+    else if (active) {
+      url.searchParams.set('place',active.id);
+      const preset=viewpointButtons.find(([,key])=>flight?.viewpoint && active[key]===flight.viewpoint);
+      if (preset) url.searchParams.set('angle',preset[1]);
+      else url.searchParams.delete('angle');
+    }
+    if (night) url.searchParams.set('night','1');
+    else url.searchParams.delete('night');
+    link.href=url.href;
+  }
+  destination();
+  quality.addEventListener('toggle',destination);
+  byId('retry-detail').addEventListener('click',()=>{
+    quality.open=false;
+    updateDetails?.retry();
+  });
+  link.addEventListener('click',destination);
+  document.addEventListener('pointerdown',event=>{
+    if(!quality.contains(event.target)) quality.open=false;
+  });
 }
 
 function zoom(scale) {
@@ -614,7 +692,7 @@ async function init() {
   renderer = new THREE.WebGLRenderer({
     antialias:true, powerPreference:'high-performance', logarithmicDepthBuffer:true,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactScreen.matches ? 2 : 1.65));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.19;
@@ -655,8 +733,12 @@ async function init() {
   const local = globalThis.qishanCampus;
   const [catalog, model] = await Promise.all([
     local?.catalog ?? fetchChecked('./assets/catalog.json').then((response) => response.json()),
-    loadModel(local),
+    loadGLB(full ? './assets/campus-model.glb.gz' : './assets/campus-overview.glb.gz',progress,null,local?.asset),
   ]);
+  const overview = full ? null : model.scene.children[0];
+  for (const root of overview?.children ?? []) {
+    if (root.userData.source?.includes('图书馆至子衿餐厅')) root.name=root.userData.source;
+  }
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
@@ -699,11 +781,15 @@ async function init() {
       element.receiveShadow = true;
     }
   });
-  addLandscape(model.scene);
+  addLandscape(overview ?? model.scene);
   addLabels();
   textureFieldSurfaces(materials,renderer);
   updateWater = addWaterSurfaces(waterSurfaces,reducedMotion);
   applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, daylight, renderer });
+  if (overview) updateDetails=await streamDetails(overview,{
+    renderer,lighting:applyNight,swap:exchange,notify:showQuality
+  });
+  qualityControls();
   nightToggle.addEventListener('click', () => {
     const atHome = !active && !flight && !topView && !transition &&
       controls.target.distanceToSquared(home) < .01 && controls.getDistance() > 500 &&
@@ -790,9 +876,19 @@ async function init() {
       planToggle.checked = true;
       planToggle.dispatchEvent(new Event('change'));
     }
-    if (place) selectFeature(place,true);
+    if (place) {
+      const angle=new URLSearchParams(location.search).get('angle');
+      const preset=viewpointButtons.some(([,key])=>key===angle) && place[angle];
+      selectFeature(place,!preset);
+      if (preset) {
+        clearFeatureHighlight();
+        startFlight(preset,false);
+      }
+    }
   }
+  if (new URLSearchParams(location.search).get('night')==='1') setNight(true);
   flightToggle.disabled = false;
+  renderer.render(scene,camera);
   status.hidden = true;
   map.classList.add('ready');
   map.setAttribute('aria-busy','false');
@@ -801,6 +897,9 @@ async function init() {
 
 init().catch((error) => {
   console.error(error);
-  status.textContent = '三维地图加载失败，当前显示总览图。请用支持 WebGL 2 的浏览器重新打开。';
+  byId('loading-state').textContent = '三维地图暂时无法加载。';
+  byId('progress').hidden=true;
+  byId('retry').hidden=false;
+  byId('retry').href=full && !globalThis.qishanCampus ? './index.html' : location.href;
   map.setAttribute('aria-busy', 'false');
 });
