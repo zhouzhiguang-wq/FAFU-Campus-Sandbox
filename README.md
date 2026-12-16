@@ -8,7 +8,7 @@
 
 ## 画质和加载
 
-电脑打开沙盘时，默认一次加载[全校高清模型](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=full)（下载约 84 MiB，解压约 237 MiB）。加载完成后，切换地点、缩放和飞行都无需再下载场景分块。离线单文件版也始终使用完整模型。
+电脑打开沙盘时，默认一次加载[全校高清模型](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=full)（下载约 85 MiB，解压约 240 MiB）。加载完成后，切换地点、缩放和飞行都无需再下载场景分块。离线单文件版也始终使用完整模型。
 
 手机和平板默认使用[自动高清](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=auto)，先下载约 1.03 MiB 的三维总览。拉近或选中地点后，优先载入对应楼栋，再补充周边细节。远处仍使用总览。网络中断时可在画质菜单里重试。
 
@@ -74,6 +74,19 @@ blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map
 ```sh
 python campus-map-src/compile-roads.py build-west
 blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/university-town.py -- assets/catalog.json build-west
+```
+
+## 田径场东北侧配套楼
+
+[隔池看单层配楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P09&angle=approachView) · [路口看西墙](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P09&angle=streetView) · [南侧台阶](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P09&angle=reverseView) · [配楼与子衿餐厅](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P09&angle=courtyardView)
+
+P09 在子衿餐厅西侧。单层外墙、双开门、百叶窗、空调外机和蓝瓦檐口参照现场照片建模。建筑尺寸、屋顶内侧和小池岸线均为估算。小池与图书馆旁的水道共用一次倒影渲染。
+
+在 Windows 下用 Blender 4.5 和黑体字库，从当前工程重新生成配楼和配套视角。将输出的 `qishan-campus.blend` 放回 `modeling/`，将 `catalog.json` 和 `campus-model.glb.gz` 放回 `assets/` 后重新构建网页。
+
+```sh
+python campus-map-src/compile-roads.py build-annex
+blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/track-annex.py -- assets/catalog.json build-annex
 ```
 
 ## 部署

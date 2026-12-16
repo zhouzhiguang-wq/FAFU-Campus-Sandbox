@@ -1,9 +1,19 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
-function libraryWaterReflection(surface, waterSurfaces) {
-  // Use the surveyed bank polygon to clip the reflected campus to the water.
-  const geometry = surface.geometry.clone().applyMatrix4(surface.matrixWorld);
+function waterReflection(banks, waterSurfaces) {
+  // Both the channel and pond are at the same elevation. Clip one reflected
+  // pass to the two shorelines, whose bounding boxes overlap near the annex.
+  const vertices = [], point = new THREE.Vector3();
+  for (const surface of banks) {
+    const {index, attributes:{position}} = surface.geometry;
+    for (let i=0; i<(index?.count ?? position.count); i++) {
+      point.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(surface.matrixWorld);
+      vertices.push(point.x, point.y, point.z);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices,3));
   geometry.computeBoundingBox();
   const level = geometry.boundingBox.max.y;
   geometry.translate(0,-level,0).rotateX(Math.PI/2);
@@ -37,8 +47,8 @@ function libraryWaterReflection(surface, waterSurfaces) {
   reflected.position.y=level+.018;
   reflected.rotation.x=-Math.PI/2;
   reflected.visible=false;
-  reflected.name='图书馆东侧河道倒影';
-  surface.parent.attach(reflected);
+  reflected.name='近岸倒影';
+  banks[0].parent.attach(reflected);
   const renderReflection=reflected.onBeforeRender;
   const lastPose=new THREE.Matrix4();
   const lastProjection=new THREE.Matrix4();
@@ -59,7 +69,7 @@ function libraryWaterReflection(surface, waterSurfaces) {
   return (enabled,time,night)=>{
     if (enabled && (!reflected.visible || reflected.material.uniforms.nightLevel.value !== Number(night))) refresh=true;
     reflected.visible=enabled;
-    surface.visible=!enabled;
+    for (const surface of banks) surface.visible=!enabled;
     reflected.material.uniforms.rippleTime.value=time;
     reflected.material.uniforms.nightLevel.value=Number(night);
   };
@@ -69,9 +79,13 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
   const waterTime = { value: 0 };
   const waterNight = { value: 0 };
   const bounds = [];
-  const bank = surfaces.find(mesh=>mesh.parent?.name.includes('图书馆至子衿餐厅'));
-  const reflection = bank ? libraryWaterReflection(bank,surfaces) : null;
-  const bankBounds = bank ? new THREE.Box3().setFromObject(bank) : null;
+  // The streamed overview retains the original Blender name in source.
+  const banks = surfaces.filter(mesh => {
+    const name = mesh.parent?.userData.source ?? mesh.parent?.name ?? '';
+    return name.includes('图书馆至子衿餐厅') || name.includes('配楼小池');
+  });
+  const bankBounds = banks.map(mesh=>new THREE.Box3().setFromObject(mesh));
+  const reflect = banks.length ? waterReflection(banks, surfaces) : null;
   const materials = new Set();
   for (const surface of surfaces) {
     surface.receiveShadow = true;
@@ -153,7 +167,9 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
   return (camera, time, night) => {
     waterTime.value = reducedMotion.matches ? 0 : time / 1000;
     waterNight.value = Number(night);
-    reflection?.(camera.position.y < (night ? 65 : 22) && bankBounds.distanceToPoint(camera.position)<(night ? 95 : 42), waterTime.value, night);
+    const nearBank = camera.position.y < (night ? 65 : 22) &&
+      bankBounds.some(box => box.distanceToPoint(camera.position) < (night ? 95 : 42));
+    reflect?.(nearBank, waterTime.value, night);
     return !reducedMotion.matches && !document.hidden && camera.position.y < 95
       && bounds.some(box => box.distanceToPoint(camera.position) < 120);
   };

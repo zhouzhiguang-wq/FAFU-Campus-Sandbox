@@ -91,6 +91,13 @@ const onlinePage=page.replace('  <!-- model-preload -->',`  <link rel="preload" 
 const detailDirectory = path.join(outputAssets,'hd');
 await fs.mkdir(detailDirectory, { recursive: true });
 for (const [name,bytes] of tiles) await fs.writeFile(path.join(detailDirectory,name),bytes);
+// Blender renumbers environment nodes when a building gains or loses meshes.
+// Retire only obsolete, generated environment tiles in this build directory.
+for (const name of await fs.readdir(detailDirectory)) {
+  if (/^env-\d+\.glb\.gz$/.test(name) && !tiles.has(name)) {
+    await fs.unlink(path.join(detailDirectory,name));
+  }
+}
 await Promise.all([
   fs.writeFile(path.join(dist, '.nojekyll'), ''),
   fs.cp(path.join(root,'share'),path.join(dist,'share'),{recursive:true}),
