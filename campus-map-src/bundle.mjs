@@ -10,17 +10,19 @@ const root = path.dirname(source);
 const input = path.join(root, 'assets');
 const dist = path.join(root, 'dist');
 const outputAssets = path.join(dist, 'assets');
-const [page, css, catalogFile, model, poster, bundle] = await Promise.all([
+const [template, startup, css, catalogFile, model, poster, portrait, bundle] = await Promise.all([
   fs.readFile(path.join(source, 'index.html'), 'utf8'),
+  fs.readFile(path.join(source, 'startup.js'), 'utf8'),
   fs.readFile(path.join(source, 'campus.css'), 'utf8'),
   fs.readFile(path.join(input, 'catalog.json'), 'utf8'),
   fs.readFile(path.join(input, 'campus-model.glb.gz')),
   fs.readFile(path.join(input, 'campus-poster.jpg')),
+  fs.readFile(path.join(input, 'campus-portrait.jpg')),
   build({
     entryPoints: [path.join(source, 'campus.mjs')],
     bundle: true,
     format: 'iife',
-    target: 'es2022',
+    target: 'es2019',
     minify: true,
     charset: 'utf8',
     legalComments: 'inline',
@@ -44,13 +46,14 @@ function campusPlan(modelLink) {
       layoutScript.replaceAll(/<\/script/gi, '<\\/script') + '</script>');
 }
 
+const page = template.replace('<!-- startup -->', () => '<script>'+startup+'</script>');
 const catalog = JSON.stringify(JSON.parse(catalogFile));
 const tiles = new Map();
 const overview = await mobileModel(model, JSON.parse(catalog),(name,data)=>tiles.set(name,data));
 const js = bundle.outputFiles[0].text;
 // Use the same asset revision throughout the online build, keeping offline URLs intact.
 const hash = createHash('sha256');
-for (const data of [page, css, catalog, model, poster, js, layoutPage, layoutStyle, layoutData, layoutScript]) {
+for (const data of [page, css, catalog, model, poster, portrait, js, layoutPage, layoutStyle, layoutData, layoutScript]) {
   hash.update(data);
 }
 hash.update(overview);
@@ -58,18 +61,19 @@ const revision = hash.digest('hex').slice(0, 12);
 const digest = data => createHash('sha256').update(data).digest('hex').slice(0,12);
 const modelRev = digest(model), previewRev = digest(overview);
 const versioned = text => text.replace(
-  /\.\/(?:assets\/(?:campus\.css|campus\.js|campus-poster\.jpg|catalog\.json|campus-overview\.glb\.gz|campus-model\.glb\.gz)|plan\.html)/g,
+  /\.\/(?:assets\/(?:campus\.css|campus\.js|campus-(?:poster|portrait)\.jpg|catalog\.json|campus-overview\.glb\.gz|campus-model\.glb\.gz)|plan\.html)/g,
   url => url + '?v=' + (url.includes('campus-overview') ? previewRev :
     url.includes('campus-model') ? modelRev : revision),
 );
 // Start the first model request alongside the viewer bundle, even on a
 // high-latency connection. The single-file build never touches the network.
-const onlinePage=page.replace('  <script defer',`  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json">
+const onlinePage=page.replace('  <!-- model-preload -->',`  <link rel="preload" as="script" href="./assets/campus.js" fetchpriority="high">
+  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json">
   <script>
     // Decide once, before starting the download. A narrow desktop window
     // still gets the whole campus, and rotating a phone never changes mode.
     const quality = new URLSearchParams(location.search).get('quality');
-    const mobile = navigator.userAgentData?.mobile ||
+    const mobile = (navigator.userAgentData && navigator.userAgentData.mobile) ||
       /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
       (matchMedia('(pointer: coarse) and (hover: none)').matches && !matchMedia('(any-pointer: fine)').matches);
@@ -83,8 +87,7 @@ const onlinePage=page.replace('  <script defer',`  <link rel="preload" as="fetch
     preload.href = full
       ? './assets/campus-model.glb.gz' : './assets/campus-overview.glb.gz';
     document.head.append(preload);
-  </script>
-  <script defer`);
+  </script>`);
 const detailDirectory = path.join(outputAssets,'hd');
 await fs.mkdir(detailDirectory, { recursive: true });
 for (const [name,bytes] of tiles) await fs.writeFile(path.join(detailDirectory,name),bytes);
@@ -99,6 +102,7 @@ await Promise.all([
   fs.writeFile(path.join(outputAssets, 'catalog.json'), catalog),
   fs.writeFile(path.join(outputAssets, 'campus-model.glb.gz'), model),
   fs.writeFile(path.join(outputAssets, 'campus-poster.jpg'), poster),
+  fs.writeFile(path.join(outputAssets, 'campus-portrait.jpg'), portrait),
 ]);
 console.log('GitHub Pages build:', dist);
 
@@ -106,7 +110,8 @@ if (process.argv.includes('--offline')) {
   const html = page
     .replace('<link rel="stylesheet" href="./assets/campus.css">', () => '<style>'+css+'</style>')
     .replace('./assets/campus-poster.jpg', () => 'data:image/jpeg;base64,'+poster.toString('base64'))
-    .replace('<script defer src="./assets/campus.js"></script>', '')
+    .replace('./assets/campus-portrait.jpg', () => 'data:image/jpeg;base64,'+portrait.toString('base64'))
+    .replace('<script defer data-campus-viewer src="./assets/campus.js"></script>', '')
     .replace('</body>', () => '<script>globalThis.qishanCampus={catalog:'+
       catalog.replaceAll('<','\\u003c')+',asset:"'+model.toString('base64')+'"};</script>\n<script>'+
       js.replaceAll(/<\/script/gi,'<\\/script')+'</script>\n</body>');

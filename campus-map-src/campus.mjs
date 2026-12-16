@@ -32,6 +32,10 @@ const anchor = new THREE.Vector3();
 const needle = byId('needle');
 const compactScreen = window.matchMedia('(max-width: 700px)');
 const touchFlight = window.matchMedia('(pointer: coarse), (max-width: 700px)');
+function onMediaChange(query,callback) {
+  if (query.addEventListener) query.addEventListener('change',callback);
+  else query.addListener(callback);
+}
 function flightLabel() {
   flightToggle.textContent = flight ? '退出飞行' : touchFlight.matches ? '触屏飞行' : '键盘飞行';
 }
@@ -363,7 +367,7 @@ function bindFlight(canvas) {
   };
   canvas.tabIndex = -1;
   flightLabel();
-  touchFlight.addEventListener('change',flightLabel);
+  onMediaChange(touchFlight,flightLabel);
   for (const button of document.querySelectorAll('#flight-pad button')) {
     const code = button.dataset.key;
     button.addEventListener('pointerdown',event=>{
@@ -598,6 +602,7 @@ const quality = byId('quality');
 const detailState = byId('detail-state');
 let updateDetails;
 function progress(fraction) {
+  window.campusBoot.progress();
   byId('progress').value=fraction;
   byId('loading-state').textContent=fraction>=1 ? '正在绘制校园…' :
     (full ? '正在加载全校高清模型 ' : '正在加载校园总览 ')+Math.floor(fraction*100)+'%';
@@ -684,15 +689,15 @@ function setNight(enabled) {
   scheduleFrame();
 }
 
+let failureMessage = '三维程序无法启动。';
 async function init() {
-  if (compactScreen.matches) setDirectory(false);
-  compactScreen.addEventListener('change', event => {
-    setDirectory(!event.matches);
-  });
-  byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));
+  window.campusBoot.begin();
+  flightLabel();
+  failureMessage = '当前浏览器无法启动 WebGL 2 三维显示。';
   renderer = new THREE.WebGLRenderer({
     antialias:true, powerPreference:'high-performance', logarithmicDepthBuffer:true,
   });
+  failureMessage = '三维场景初始化失败。';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactScreen.matches ? 2 : 1.65));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -727,16 +732,21 @@ async function init() {
     transition = null;
     leaveMoonView();
   });
-  new ResizeObserver(fitSize).observe(viewport);
+  if (window.ResizeObserver) new ResizeObserver(fitSize).observe(viewport);
+  else window.addEventListener('resize',fitSize);
   fitSize();
   showCampus(null,true);
 
   const local = globalThis.qishanCampus;
-  if (!local) progress(0);
+  if (!local) {
+    failureMessage = '校园模型或目录加载失败。';
+    progress(0);
+  }
   const [catalog, model] = await Promise.all([
     local?.catalog ?? fetchChecked('./assets/catalog.json').then((response) => response.json()),
     loadGLB(modelPreload?.href,progress,null,local?.asset),
   ]);
+  failureMessage = '校园模型已下载，三维画面未能显示。';
   const overview = full ? null : model.scene.children[0];
   for (const root of overview?.children ?? []) {
     if (root.userData.source?.includes('图书馆至子衿餐厅')) root.name=root.userData.source;
@@ -801,10 +811,9 @@ async function init() {
     else if (!night && topView === 'moon') showCampus();
   });
   moonView.addEventListener('click', () => showMoon());
-  nightToggle.disabled = false;
   renderer.shadowMap.needsUpdate = true;
   updateActivity = addFieldActivity(scene,reducedMotion);
-  reducedMotion.addEventListener('change',scheduleFrame);
+  onMediaChange(reducedMotion,scheduleFrame);
 
   byId('overview').addEventListener('click',() => { selectFeature(null,false); showCampus(); });
   byId('top').addEventListener('click',() => { selectFeature(null,false); showCampus('north'); });
@@ -859,6 +868,11 @@ async function init() {
   });
 
   listBuildings();
+  // The HTML starts closed even if the script is still in flight. Only
+  // expose a populated directory, and refit the desktop camera to its width.
+  setDirectory(!compactScreen.matches);
+  fitSize();
+  showCampus(null,true);
   const initialView = new URLSearchParams(location.search).get('view');
   if (initialView === 'moon') {
     setNight(true);
@@ -889,25 +903,25 @@ async function init() {
     }
   }
   if (new URLSearchParams(location.search).get('night')==='1') setNight(true);
-  flightToggle.disabled = false;
   renderer.render(scene,camera);
+  onMediaChange(compactScreen, event => setDirectory(!event.matches));
+  byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));
+  for (const button of document.querySelectorAll('.views button')) button.disabled = false;
   status.hidden = true;
   map.classList.add('ready');
-  map.setAttribute('aria-busy','false');
+  window.campusBoot.done();
   scheduleFrame();
 }
 
 init().catch((error) => {
   console.error(error);
-  byId('loading-state').textContent = '三维地图暂时无法加载。';
-  byId('progress').hidden=true;
-  byId('retry').hidden=false;
-  byId('retry').href=location.href;
+  directory.hidden=true;
+  byId('buildings').setAttribute('aria-expanded','false');
+  window.campusBoot.fail(failureMessage);
   if (full && !globalThis.qishanCampus) {
     const fallback = new URL(location.href);
     fallback.searchParams.set('quality','auto');
     byId('retry').textContent='改用自动高清';
     byId('retry').href=fallback.href;
   }
-  map.setAttribute('aria-busy', 'false');
 });
