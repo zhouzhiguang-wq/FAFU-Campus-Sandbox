@@ -89,6 +89,19 @@ python campus-map-src/compile-roads.py build-annex
 blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/track-annex.py -- assets/catalog.json build-annex
 ```
 
+## 凌云桥、子衿餐厅西门和弘毅文体馆
+
+[凌云桥南端](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L07&angle=approachView) · [石栏桥名](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L07&angle=courtyardView) · [圆形树池](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L07&angle=reverseView) · [西面第一食堂](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P04&angle=panoramaView) · [文体馆北广场](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=panoramaView) · [文体馆西廊](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=courtyardView) · [弘毅篮排球场](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L09&angle=streetView)
+
+凌云桥沿用原亲水步道的 L07 编号。RD63 由独立的石拱桥模型承接，北端接圆形广场，南端经石阶通向群己路。弘毅文体馆西侧的 RD100 两端接步道，中段按现场照片调整为带标线的车道。桥跨、坡度、柱距、门窗和植栽尺寸按照片估算。
+
+在 Windows 上安装黑体、楷体并使用 Blender 4.5。下列命令从工程文件重新生成这四处模型。将输出的 `qishan-campus.blend` 放到 `modeling/`，将 `campus-model.glb.gz` 和 `catalog.json` 放到 `assets/`，再运行 `npm run build:offline`。
+
+```sh
+python campus-map-src/compile-roads.py build-lingyun
+blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map-src/hongyi-west.py -- assets/catalog.json build-lingyun
+```
+
 ## 部署
 
 GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模型资源，发布分支保存 `npm run build` 的 `dist/` 成品。它包含 `.nojekyll`，资源路径相对项目入口。修改源码后重新构建，再更新发布分支。

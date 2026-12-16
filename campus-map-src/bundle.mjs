@@ -91,10 +91,10 @@ const onlinePage=page.replace('  <!-- model-preload -->',`  <link rel="preload" 
 const detailDirectory = path.join(outputAssets,'hd');
 await fs.mkdir(detailDirectory, { recursive: true });
 for (const [name,bytes] of tiles) await fs.writeFile(path.join(detailDirectory,name),bytes);
-// Blender renumbers environment nodes when a building gains or loses meshes.
-// Retire only obsolete, generated environment tiles in this build directory.
+// Blender may renumber both environment meshes and embedded texture maps.
+// Remove only generated files that are absent from the new tile manifest.
 for (const name of await fs.readdir(detailDirectory)) {
-  if (/^env-\d+\.glb\.gz$/.test(name) && !tiles.has(name)) {
+  if (/^(?:env-\d+\.glb\.gz|map-\d+\.(?:png|jpg))$/.test(name) && !tiles.has(name)) {
     await fs.unlink(path.join(detailDirectory,name));
   }
 }

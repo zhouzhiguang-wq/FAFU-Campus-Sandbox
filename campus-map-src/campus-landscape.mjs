@@ -57,6 +57,10 @@ function plantingMask(model) {
   }
   for (const [x,y,w,h] of [[881,380,73,81],[839,474,192,100],[969,563,257,78],
     [1060,806,133,102],[1080,359,158,202],[590,569,164,62],[681,654,46,38]]) ctx.fillRect(x,y,w,h);
+  // Keep random trees off the west gallery, return stair and court sign.
+  shape([[765,690],[799,686],[792,709],[764,784],[746,784]],2);
+  shape([[779,701],[785,674],[815,649],[849,662],[838,718]],2);
+  shape([[871,610],[902,617],[887,662],[871,661]],1);
   const data = ctx.getImageData(0,0,1360,1000).data;
   return (x,y) => data[4*(Math.floor(y)*1360+Math.floor(x))]===255;
 }

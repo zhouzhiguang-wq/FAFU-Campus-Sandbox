@@ -346,6 +346,9 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   model.traverse(object => {
     const { nightColor, nightPower = 0, nightRange = 0, nightGlow = 0 } = object.userData;
     if (nightColor === undefined) return;
+    // The north screen has emissive letters now. The original floodlight
+    // would wash out the left half of the text and the stone columns.
+    if (object.name.includes('红色入口面板')) return;
     object.getWorldPosition(location);
     if (object.name.startsWith('田径场灯光') && floodlights.length) {
       const nearest = floodlights.reduce((a,b) =>
@@ -374,6 +377,7 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   });
   const palette = new Map([
     ['night_red_sign', [0xff2212, 3.5]],
+    ['hy_led', [0xff1508, 2.3]],
     ['night_red_panel', [0xb31214, 1.65]],
     ['night_glass_warm', [0xffdaa1, 1.12]],
     ['night_glass_cool', [0xc5f2ff, 1.43]],

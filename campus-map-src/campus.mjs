@@ -760,7 +760,7 @@ async function init() {
   model.scene.traverse((element) => {
     const record = records.get(element.userData.campusId);
     if (record) addFeatureEntry(record,element);
-    if (record?.id === 'P04' || record?.id === 'P09') {
+    if (record?.id === 'P04' || record?.id === 'P06' || record?.id === 'P09') {
       element.traverse(part => {
         if (!part.isMesh) return;
         part.castShadow = true;

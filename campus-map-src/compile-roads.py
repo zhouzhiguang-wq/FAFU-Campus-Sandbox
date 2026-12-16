@@ -51,7 +51,7 @@ def area(i):
 def join(ids):
     return sh.union_all([area(i) for i in ids])
 
-arches={50,53,59} # arched decks in the hand-built bridge models
+arches={50,53,59,63} # arched decks in the hand-built bridge models
 motor={i for i,r in roads.items() if r['kind'] in ('main','local','external')}
 walks=set(roads)-motor-arches
 junctions = defaultdict(float)
@@ -72,6 +72,11 @@ plaza=greens['孔子像草坪']
 east_lawn=greens['滨水广场草坪']
 east_apron=Polygon([[1205,586.4],[1227.9,590.2],[1225,613.2],[1214,639.1],[1194.5,636]])
 paved=rounded(join(walks).union(square).union(east_apron),1.6).difference(asphalt).difference(plaza)
+# Fit the north plaza to the bend of Qunji Road and the eastern roundabout.
+hall_square=Polygon([(778,698),(784,678),(811,651),(849,663),(837,714)])
+hall_square=hall_square.difference(disk((781.6,648.4),31)).difference(asphalt.buffer(.26))
+hall_square=hall_square.difference(paved)
+
 # Stone inlay inset on the pedestrian lanes around the Confucius lawn.
 band_ids=[34,47,60,61,62,119,120,162]
 def stripe(w):
@@ -119,6 +124,7 @@ for i in sorted(motor):
         for k in range(count):
             d=seg.length*(k+.5)/count
             if i==25 and abs(d+start-24)<5:continue
+            if i==100 and k in (2,7):continue  # fire lane lettering at the west arcade
             # Keep the two fire lane stencils clear of the centre dashes.
             if i in (39,164) and abs((d+start)*data['metresPerPixel']-(15 if i==39 else 34.6))<3.8:
                 continue
@@ -140,7 +146,7 @@ for i in sorted(motor):
         yellow=[p for p in yellow if not p.intersects(seg.interpolate(1.55).buffer(1.35))]
 # Asphalt is slightly higher through the raised stone entrance courts.
 high=sh.union_all([box(848,246,1028,305),box(970,880,1013,899),box(1070,561,1230,644)])
-deck=join({33,63,115,152}).intersection(water.buffer(1.2))
+deck=join({33,115,152}).intersection(water.buffer(1.2))
 parts=[]
 def emit(mat,shape,z,skirt=None):
     if shape.is_empty or shape.area<1e-6:return
@@ -173,6 +179,7 @@ for geom,mat,dz,base in [(asphalt,'qs_asphalt',0,-.02),(rim,'qs_curb',.103,-.015
 # Yellow kerb follows the rounded T junction by the south hall.
 south = sh.union_all([lines[i] for i in (39,164,165)]).buffer(5.5)
 emit('qs_gold',rim.intersection(south).intersection(asphalt.buffer(.14)),.226)
+emit('qs_slab',hall_square,.153,-.02)
 emit('qs_slab',paved.difference(dark),.274,-.02)
 emit('qs_band',dark,.274)
 emit('qs_curb',plaza.boundary.buffer(.19),.375,-.02)
@@ -181,7 +188,7 @@ emit('qs_turf',east_lawn.difference(paved).difference(asphalt.buffer(1.8)),.217,
 emit('qs_turf',disk((781.6,648.4),28.65).difference(asphalt),.088,-1.46)
 emit('qs_slab',deck.difference(asphalt).difference(paved),.06,-.47)
 emit('qs_curb',deck,.055,-.49)
-emit('qs_slab',disk(nodes['LS'],12.4).difference(disk(nodes['LS'],8.9)),.279,-.02)
+# The L07 mesh supplies the bridge stairs, round forecourt and planted centre.
 # Sample planting sites beyond the kerb. Existing trees move as complete
 # connected mesh components, with a clearance zone around the walking lanes.
 occupied=asphalt.union(paved).union(side).union(rim)
