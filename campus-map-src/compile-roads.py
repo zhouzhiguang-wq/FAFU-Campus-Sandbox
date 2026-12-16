@@ -107,7 +107,7 @@ yellow=[]
 # Lane markings are cut at shared nodes. Only mark the two-lane routes.
 for i in sorted(motor):
     r=roads[i]
-    if i in (36,51,52,54,55,57,58,67,84,86,87,89,121,163) or r['width']<5.3: continue
+    if i in (36,51,52,54,55,57,58,67,84,86,87,89,121,163) or (r['width']<5.3 and i!=122): continue
     line=lines[i]
     outer=r['kind']=='external'
     east=i in (23,24,25,115,26,116,27)
@@ -186,6 +186,11 @@ emit('qs_curb',plaza.boundary.buffer(.19),.375,-.02)
 emit('qs_turf',plaza.buffer(-.18),.349)
 emit('qs_turf',east_lawn.difference(paved).difference(asphalt.buffer(1.8)),.217,-.015)
 emit('qs_turf',disk((781.6,648.4),28.65).difference(asphalt),.088,-1.46)
+# Reconcile the old low shoreline mesh with the surveyed lawn behind Rende.
+bank = Polygon([(808,531),(840,536),(879,548),(900,577),(898,619),
+                (889,625),(871,619),(851,600),(833,589),(831,570),(815,563)])
+emit('qs_turf',bank.difference(water).difference(asphalt.buffer(.24)).difference(paved)
+     .difference(sh.union_all(list(footprints.values()))),.064,-1.46)
 emit('qs_slab',deck.difference(asphalt).difference(paved),.06,-.47)
 emit('qs_curb',deck,.055,-.49)
 # The L07 mesh supplies the bridge stairs, round forecourt and planted centre.

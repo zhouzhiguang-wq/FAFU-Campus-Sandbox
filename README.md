@@ -8,9 +8,9 @@
 
 ## 画质和加载
 
-电脑打开沙盘时，默认一次加载[全校高清模型](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=full)（下载约 85 MiB，解压约 240 MiB）。加载完成后，切换地点、缩放和飞行都无需再下载场景分块。离线单文件版也始终使用完整模型。
+电脑打开沙盘时，默认一次加载[全校高清模型](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=full)（下载约 94.5 MiB，解压约 274 MiB）。加载完成后，切换地点、缩放和飞行都无需再下载场景分块。离线单文件版也始终使用完整模型。
 
-手机和平板默认使用[自动高清](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=auto)，先下载约 1.03 MiB 的三维总览。拉近或选中地点后，优先载入对应楼栋，再补充周边细节。远处仍使用总览。网络中断时可在画质菜单里重试。
+手机和平板默认使用[自动高清](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=auto)，先下载约 1.19 MiB 的三维总览。拉近或选中地点后，优先载入对应楼栋，再补充周边细节。远处仍使用总览。网络中断时可在画质菜单里重试。
 
 可在左上角的画质菜单手动切换。打开带有 `?quality=full` 或 `?quality=auto` 的链接时，以链接指定的模式为准。自动高清使用的分块在构建时逐字节核对顶点属性和索引，贴图沿用原文件。
 
@@ -107,3 +107,12 @@ blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map
 GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模型资源，发布分支保存 `npm run build` 的 `dist/` 成品。它包含 `.nojekyll`，资源路径相对项目入口。修改源码后重新构建，再更新发布分支。
 
 校园外形参照校区总平面、[校方道路及建筑资料](https://www.fafu.edu.cn/qsxq/2025/1127/c555a92781/page.htm)、[高德南门点位](https://ditu.amap.com/place/B0FFH9BRU3)和现场照片。地形采用 Mapzen Terrarium 数据。部分通用材质来自 [Poly Haven](https://polyhaven.com/license)。
+
+## 12 月 16 日实拍补充
+
+- 博文图书馆二层平台南边是[江一真像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=approachView)，北边是[林景润像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=panoramaView)。[南侧车库入口](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=southView)与[馆名旁的出口](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=exitView)分开查看。
+- 从[旗山教学楼南侧](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T01&angle=southView)到[敏学园②草坪](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T02&angle=courtyardView)，可切换到[二号楼六楼看三号楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T02&angle=reverseView)。[四号楼南岸](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T04&angle=southView)和[五号楼天演路旁](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T11&angle=southView)也有临水视角。
+- [梧桐餐厅](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P05&angle=streetView)可用「第四食堂」「梧桐楼」「人工智能学院」搜索。[子衿餐厅北侧喷泉](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P04&angle=southView)对着[青云桥](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P04&angle=exitView)，桥东是[孔子像对面的广场](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=L06&angle=reverseView)。
+- [仁德楼后小路](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P03&angle=approachView)通往凌云桥。[从桥上看鹤鸣苑①](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R01&angle=reverseView)和[鹤鸣苑②东门](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R02&angle=streetView)可分别查看两座门厅。
+
+`campus-map-src/december-views.py` 从 `e399198` 的场景和目录增量建模。先按上文生成路网，再用 Blender 4.5 打开该版场景并运行脚本，在 `--` 后传入该版 catalog.json 和路网输出目录。现有场景已包含这些更改。人物五官、楼高、植栽、弯道和机位按照片估算。车库只建入口和出口外观。

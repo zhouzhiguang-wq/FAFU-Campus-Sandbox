@@ -165,6 +165,13 @@ export function addLandscape(model) {
   ]) {
     for(let i=0;i<count;i++) plant(x+random()*w,y+random()*h,height);
   }
+  // Keep the photo-modelled creek and bridge sightlines clear, without
+  // changing the seed used to place the rest of the campus groves.
+  for (let i=trees.length-1;i>=0;i--) {
+    const {x,z} = trees[i].base;
+    if ((x>69 && x<97 && z>-207 && z<-179) ||
+        (x>-205 && x<-161 && z>22 && z<48)) trees.splice(i,1);
+  }
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.68,1,1,6),
     new THREE.MeshStandardMaterial({color:0x615140,roughness:1}),trees.length);
   const crown = new THREE.IcosahedronGeometry(1,1);

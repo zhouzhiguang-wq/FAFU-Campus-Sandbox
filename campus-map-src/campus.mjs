@@ -527,7 +527,7 @@ function clearFeatureHighlight() {
   selectedMeshes.length = 0;
 }
 
-const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panorama', 'night']
+const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panorama', 'south', 'exit', 'night']
   .map(key => [byId(key + '-view'), key + 'View']);
 
 function selectFeature(feature, focus) {

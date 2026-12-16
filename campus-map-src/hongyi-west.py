@@ -62,7 +62,7 @@ def finish(f, parent):
     for part in node.children:
         mesh = part.data
         key = part.active_material.name
-        if key not in (SLAB, STONE, "entry_mosaic","qs_stone","qs_band","qs_turf",q.GRANITE,q.PANEL,"qs_asphalt"):
+        if key not in (SLAB, STONE, "entry_tile_roof", "entry_mosaic","qs_stone","qs_band","qs_turf",q.GRANITE,q.PANEL,"qs_asphalt"):
             mesh.uv_layers.remove(mesh.uv_layers[0])
             continue
         # Planar stone joints and tile courses must follow the rotated arcade.
