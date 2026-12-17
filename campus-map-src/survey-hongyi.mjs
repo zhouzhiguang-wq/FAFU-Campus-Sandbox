@@ -324,5 +324,127 @@ export function addHongyi(scene,materials){
     const y=40-i*80/12;
     b(0x535253,-36.406,y,1.23,.026,.079,.129,metal);
   }
+  // East stand, looking west across the track (2EA8073E). Keep the
+  // existing ten / five / ten terraces and their actual stair pitch.
+  const eastPane=material('hy_glass_track',{color:0x718898,roughness:.21});
+  const frame=0x26262d;
+  const tints=[0x8395a5,0x667785,0x8ea4ae,0x526174];
+  for(const s of [-1,1]){
+    // The old square panes sat in front of the masonry. A shallow outer
+    // skin allows the long sashes to have genuine jambs and shadowed sills.
+    b(0xddd7cb,25.405,32*s,8.46,.19,17.55,8.53,stone);
+    b(0xd6d0c5,25.511,28.35*s,8.46,.056,10.22,8.53,stone);
+    for(let i=0;i<5;i++){
+      const small=i>=3, y=s*[24.97,28.06,31.21,36.08,38.87][i];
+      for(let row=0;row<3;row++){
+        const w=small?.753:1.262;
+        const h=small?.754:row===0?2.28:1.767;
+        const z=[5.639,8.333,10.947][row];
+        b(frame,25.557,y,z,.099,w,h);
+        b(0x986344,25.633,y,z-h*.5,.212,w+.065,.09,metal);
+        if(small){
+          b(0x443d36,25.611,y,z,.023,w-.08,h-.1);
+          for(let k=-2;k<=2;k++)b(0x776e5f,25.643,y,z+k*.112,.066,w-.096,.045,metal);
+        }else{
+          const cross=z+(row===0?.093:-.319);
+          for(const [lo,hi] of [[z-h/2+.056,cross-.025],[cross+.025,z+h/2-.056]]){
+            b(tints[(i+row+(lo>z?1:0))%4],25.611,y,(lo+hi)/2,.021,w-.113,hi-lo,eastPane);
+          }
+          b(0x343336,25.644,y,cross,.074,w,.049,metal);
+          for(const r of [-1,1])b(frame,25.632,y+r*(w-.051)/2,z,.082,.051,h,metal);
+        }
+      }
+    }
+    // Gold plaques in the pair of door bays, too small to transcribe.
+    b(0xaa925f,25.586,29.615*s,5.613,.091,.77,1.428,metal);
+    for(const y of [23.76,26.52,29.6,32.65,34.6,37.51,39.88]){
+      rod(0xc2b9aa,[25.498,s*y,7.095],[25.646,s*y,7.095],.095,metal);
+      rod(0xf2e9d4,[25.646,s*y,7.095],[25.697,s*y,7.095],.073,lamp);
+    }
+  }
+  // High windows above the announcer's canopy.
+  for(let i=0;i<8;i++){
+    const y=(i-3.5)*4;
+    b(frame,25.488,y,11.31,.093,2.89,1.55);
+    for(let j=-1;j<=1;j++){
+      b(tints[(i+j+1)%4],25.545,y+j*.937,11.31,.038,.88,1.425,eastPane);
+    }
+    b(frame,25.575,y,11.31,.05,2.89,.05,metal);
+  }
+  // The visible copper is confined to the vertical piers, with a dark
+  // transom and shadow behind the clerestory, not a broad orange ribbon.
+  for(let j=0;j<24;j++){
+    const y=(j-11.5)*80/24;
+    b(0x242430,26.26,y,13.826,.052,3.35,.694);
+    b(0x20222a,26.394,y,14.863,.071,2.835,.078,metal);
+    b(0x20222a,26.387,y,15.896,.069,3.354,.218);
+  }
+  for(let j=-12;j<=12;j++){
+    b(0x653a30,26.28,j*80/24,14.797,.532,.593,2.676,sheet);
+    b(0x854931,26.542,j*80/24,14.797,.039,.488,2.676,sheet);
+  }
+  b(0x99999d,26.482,0,16.133,2.536,85.273,.088,sheet);
+  b(0xbfbec1,26.015,0,12.667,1.541,83.069,.112,sheet);
+  for(const [x,span,z,h] of [[28.8,87.6,16.906,.226],[28.45,86.4,16.629,.337],
+    [27.75,85.295,16.297,.377],[26.81,83.093,13.045,.799]]){
+    b(alu,x,0,z,.073,span,h,sheet);
+    b(0x59585e,x+.028,0,z+h*.47,.061,span,.044,metal);
+    b(0xe1e1df,x+.033,0,z-h*.474,.047,span,.028,metal);
+    for(let i=-23;i<=23;i++)b(joint,x+.042,i*1.744,z,.017,.022,h);
+  }
+  f.face(fret,26.863,0,13.171,83.081,.254,-Math.PI/2);
+  // Slender fascia, truss grid, floodlights and the two speaker clusters.
+  b(0xbbb9b6,30.654,0,9.477,.091,33.642,.37,sheet);
+  b(0x52545a,30.675,0,9.296,.096,33.638,.051,metal);
+  for(let j=-8;j<=8;j++){
+    const y=j*2.067;
+    b(joint,30.707,y,9.484,.019,.018,.339);
+    b(0x35363c,28.124,y,9.311,4.932,.084,.142,metal);
+  }
+  for(const y of [-16.21,-9.31,-3.11,3.11,9.31,16.21]){
+    b(0x525459,30.725,y,9.533,.236,.347,.28,metal);
+    b(0xf6f0da,30.858,y,9.533,.033,.256,.169,lamp);
+  }
+  for(const s of [-1,1]){
+    b(0x282930,26.766,s*15.825,8.8,.47,.651,.971,metal);
+    for(const z of [8.559,8.974])rod(0x111319,[26.986,s*15.825,z],[27.036,s*15.825,z],.175,solid);
+  }
+
+  // Tile courses continue behind the display. Keep the dark screen blank.
+  for(let i=1;i<=4;i++)b(0x716b66,26.393,0,2.392+i*.618,.045,32.757,.021);
+  b(0x262529,26.453,0,3.867,.161,6.966,2.885,metal);
+  b(0x463d38,26.546,0,3.867,.035,6.74,2.682);
+  const welcome=texture('hy_track_welcome',2048,112,c=>{
+    c.fillStyle='#ad1724';c.fillRect(0,0,2048,112);
+    c.fillStyle='#fff6e8';c.font='bold 77px "Microsoft YaHei","PingFang SC",sans-serif';
+    const text='福建农林大学欢迎来自五湖四海的新同学！';
+    Array.from(text).forEach((letter,i)=>c.fillText(letter,96+i*1856/(text.length-1),59));
+  });
+  b(0x9a1b22,26.416,0,5.798,.062,31.649,1.279);
+  f.face(welcome,26.475,0,5.798,31.632,1.274,-Math.PI/2);
+  for(let i=-8;i<=8;i++)b(inox,26.304,i*1.95,5.977,.06,.06,.964,rail);
+  b(inox,26.304,0,6.442,.066,31.561,.057,rail);
+  for(const [y,w,rows] of [[-32,17.752,10],[0,34.193,5],[32,17.752,10]]){
+    for(let j=0;j<rows;j++){
+      const x=34.137-.83*j,z=.586+.443*j;
+      b(0x192338,x,y,z-.235,.053,w,.437);
+      b([0x934433,0x873b2b,0x994731][j%3],x,y,z+.024,.232,w,.163);
+      b(0xb26348,x+.113,y,z+.094,.023,w,.026);
+    }
+  }
+  // Four aisle edges frame the two access tunnels. The existing top
+  // rails need balusters and raking stringers at the inside half flight.
+  for(const s of [-1,1]){
+    for(const [y,n] of [[17.61,10],[22.614,20],[41.381,20]]){
+      const length=.415*n,rise=.221*n;
+      for(let j=0;j<n;j++){
+        const x=34.128-.415*j,h=.309+j*.221;
+        b(inox,x,y*s,h+.345,.032,.032,.746,rail);
+      }
+      if(n===10){
+        b(granite,34.191-length/2,y*s,.209+rise/2,Math.hypot(length,rise),.182,.345,stone,-Math.atan2(rise,length));
+      }
+    }
+  }
   kit.finish();
 }

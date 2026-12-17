@@ -1,5 +1,6 @@
 import { addRidgeTrees } from './survey-hills.mjs';
-import { archQingyun } from './survey-qingyun.mjs';
+import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
+import { alignRamp } from './survey-minxue-ramp.mjs';
 import {alignTrack} from './survey-align.mjs';
 import { alignHongyi } from './survey-hongyi.mjs';
 import { alignWestRoad } from './survey-west-road.mjs';
@@ -781,6 +782,8 @@ async function init() {
   }
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
+  alignRamp(model.scene);
+  alignWaterfront(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);
   const materials = new Set();

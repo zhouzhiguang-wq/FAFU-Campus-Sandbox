@@ -9,6 +9,33 @@ const rise=u=>1.73*Math.pow(Math.max(0,1-(u/half)**2),2);
 const deck=u=>.27+.96*Math.cos(Math.PI*.5*u/half)**2+rise(u);
 const adjusted=new WeakSet();
 
+// The legacy crescent's foliage was exported on the vehicle turn, separated
+// from the stone edging. Only remove these two compact batches. The trunks
+// share a mesh with the whole north bank and must be repositioned by vertex.
+export function alignWaterfront(root){
+  const point=new THREE.Vector3();
+  root.updateWorldMatrix(true,true);
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.isInstancedMesh||!['trunk','leaf_plum','leaf_boxwood'].includes(mesh.material?.name))return;
+    const g=mesh.geometry;
+    if(!g.boundingBox)g.computeBoundingBox();
+    const {min,max}=g.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+    if(mesh.material.name!=='trunk'){
+      if(min.x>58&&max.x<67&&min.z>-31.3&&max.z< -20&&max.y<2.8)mesh.visible=false;
+      return;
+    }
+    if(min.x>64.1 || min.x<63.3 || max.x<222 || max.z< -24 || max.z> -23 || adjusted.has(g))return;
+    const pos=g.attributes.position,inv=mesh.matrixWorld.clone().invert();
+    for(let i=0;i<pos.count;i++){
+      point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+      if(point.x<63.36||point.x>64.13||point.z< -31||point.z> -23)continue;
+      point.y-=3.5;
+      point.applyMatrix4(inv);pos.setXYZ(i,point.x,point.y,point.z);
+    }
+    pos.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();adjusted.add(g);
+  });
+}
+
 // Keep the existing gold lettering, balusters, standards and paving together
 // when lifting the crown. Leave both approaches exactly at the street grade.
 export function archQingyun(root){
@@ -25,7 +52,7 @@ export function archQingyun(root){
       let delta=0;
       if(pier && u>-9) {
         // Old intermediate cylindrical supports are inside the new stone piers.
-        delta=(u<0?-1.16:10.8)-(u<0?-3.72:13.65);
+        delta=(u<0?-9.22:17.19)-(u<0?-3.72:13.65);
         point.x+=delta*cos;point.z+=delta*sin;
       }
       if(!pier||point.y>-.9)point.y+=rise(u+delta);
@@ -38,7 +65,7 @@ export function archQingyun(root){
 }
 
 export function addQingyun(scene,materials){
-  const kit=parts(scene,materials,'青云桥 · 三孔石拱与西岸护石');
+  const kit=parts(scene,materials,'青云桥 · 敞肩石拱与两岸植被');
   const f=kit.frame(cx,cz,angle);
   const xyz=[],colors=[];
   function quad(a,b,c,d,hex){
@@ -47,8 +74,10 @@ export function addQingyun(scene,materials){
       xyz.push(...pt);colors.push(color.r,color.g,color.b);
     }
   }
-  // Horizontal openings in the spandrel wall, visible from both banks.
-  const spans=[[-5.95,3.74,1.53],[4.85,5.02,1.79],[15.49,3.65,.91]];
+  // 103016 and 103038, looking north from Zijin: shallow segmental arch,
+  // a raised opening on each haunch and a taller one at each springing.
+  const spans=[[-6.94,.79,1.32,-.12],[-5.12,.54,1.18,.458],
+    [4.30,8.38,1.89,-.22],[13.67,.53,.958,.349],[15.42,.74,.862,-.14]];
   function section(a,b,ha,hb){
     const crownA=deck(a)-.083,crownB=deck(b)-.083;
     for(const side of [-1,1]){
@@ -66,18 +95,25 @@ export function addQingyun(scene,materials){
     for(let i=0;i<n;i++)section(a+(b-a)*i/n,a+(b-a)*(i+1)/n,-1.47,-1.47);
   }
   let last=-half;
-  for(const [m,r,h] of spans){
+  for(const [m,r,h,sill] of spans){
     wall(last,m-r);
+    const broad=r>3;
+    const radius=(r*r+(h-sill)**2)/(2*(h-sill));
     const point=(i,t,z)=>{
+      if(broad){
+        const a=(2*i/31-1)*Math.asin(r/radius);
+        return [m+(radius+t)*Math.sin(a),h-radius+(radius+t)*Math.cos(a),z];
+      }
       const phi=i*Math.PI/31;
-      return [m-(r+t)*Math.cos(phi),-.24+(h+.24+t)*Math.sin(phi),z];
+      return [m-(r+t)*Math.cos(phi),sill+(h-sill+t)*Math.sin(phi),z];
     };
+    if(sill>0)f.box(0xa7a398,m,0,(sill-1.47)/2,2*r,18.024,1.47+sill);
     for(let j=0;j<31;j++){
       const [a,ya]=point(j,0,0),[b,yb]=point(j+1,0,0);
       section(a,b,ya,yb);
       for(const s of [-1,1]){
         const z=9.043*s;
-        const width=j===15?.351:.232;
+        const width=broad?(j===15?.304:.217):.109;
         quad(point(j+.017,0,z),point(j+.983,0,z),point(j+.983,width,z),point(j+.017,width,z),
           [0xe0dccb,0xd4cdbf,0xccc9bf,0xdcd9cf][j%4]);
       }
@@ -109,6 +145,78 @@ export function addQingyun(scene,materials){
       const t=j/n, w=.38+rnd()*.64;
       const col=[0xb6a392,0x8f8177,0xb5aea1,0x73675c,0xa59a8c][Math.floor(rnd()*5)];
       world.shape(pebble,col,x+t*dx+.53*rnd(),z+t*dz+.76*rnd(),.089,w,w*.84,w*.67,granite,6*rnd(),rnd(),rnd());
+    }
+  }
+  // Local u runs towards the lawn. Negative v follows the north bank.
+  const island=kit.frame(93.418,-4.398,angle);
+  const stoneGeo=new THREE.DodecahedronGeometry(.5,1);
+  const crown=new THREE.IcosahedronGeometry(.5,1);
+  const leaf=kit.material('waterfront_leaf');
+  // Keep the low red hedge behind the granite edge of the waterside path.
+  for(let j=0;j<=53;j++){
+    const a=.49+1.848*j/53;
+    island.shape(crown,j%3?0x642639:0x7e3747,2.55+10.36*Math.cos(a),-1.85-9.93*Math.sin(a),
+      .823,1.12,1.03,.68+rnd()*.16,leaf,a);
+  }
+  for(const a of [.84,1.29,1.84]){
+    const x=2.55+10.09*Math.cos(a),z=-1.85-9.66*Math.sin(a);
+    island.tube(0x634836,[x,z,.36],[x,z,2.06],.081,kit.solid);
+    shrub(x,z,1.46,1.22,1.06);
+  }
+  function shrub(x,z,w,h,base=.085){
+    for(let k=0;k<8;k++){
+      const t=k*2.4;
+      island.shape(crown,[0x294e2e,0x2b542b,0x3f632f,0x435f2b][k%4],
+        x+Math.sin(t)*w*.27,z+Math.cos(t)*w*.21,base+h*(.34+.038*k),
+        w*(.68+.32*rnd()),w*(.61+.28*rnd()),h*(.79+.28*rnd()),leaf,t,.2*rnd(),.29*rnd());
+    }
+  }
+  function rock(x,z,w){
+    island.shape(stoneGeo,[0x7d746b,0x635e55,0x736e64,0x908277][Math.floor(rnd()*4)],
+      x,z,.012+.09*rnd(),w,w*(.56+.38*rnd()),w*(.33+.24*rnd()),granite,6*rnd(),rnd()*.24,rnd()*.15);
+  }
+  // Gaps between rocks leave water exposed. Avoid the boardwalk and the
+  // life ring at u=42.12, both already present in the base geometry.
+  for(let j=0;j<47;j++){
+    const x=-4+j*1.38;
+    if(Math.abs(x-42.12)>2.04)shrub(x,-(46.25-.046*x+.5*rnd()),2.12+rnd(),1.2+1.28*rnd());
+  }
+  for(let i=0;i<35;i++){
+    const x=1+i*1.1;
+    if(x<17.6||x>30.82){
+      const edge=43.58+(x<20.56?-.108:.058)*(x-20.56);
+      rock(x,edge-.36+.51*rnd(),.58+rnd()*1.12);
+      if(i%2===0)shrub(x,edge+.78,1.65+rnd(),.42+.31*rnd());
+    }
+  }
+  // Follow the edge of the turn without extending across its junction.
+  const rail=[[63.61,-22.65],[63.78,-25.39],[63.75,-28.12],[63.46,-30.52],[62.93,-32.85]];
+  const dark=0x24242a;
+  for(const [i,[x,z]] of rail.entries()){
+    world.box(0xaba8a1,x,z-.01,.64,.418,.413,1.19,granite);
+    world.box(0x888984,x,z,1.245,.469,.459,.103);
+    world.box(dark,x,z,1.47,.374,.37,.352,kit.metal);
+    world.box(0xe5eceb,x,z,1.47,.38,.379,.244,kit.lamp);
+    world.box(dark,x,z,1.672,.421,.423,.055,kit.metal);
+    for(const s of [-1,1]){
+      world.box(dark,x+s*.179,z,1.47,.033,.394,.24);
+      world.box(dark,x,z+s*.179,1.47,.395,.033,.24);
+      for(const j of [-1,1]){
+        world.box(dark,x+s*.073,z+j*.191,1.47,.018,.021,.144);
+        world.box(dark,x,z+j*.191,1.47+s*.066,.16,.021,.017);
+      }
+    }
+    if(!i)continue;
+    const [px,pz]=rail[i-1],dx=px-x,dz=pz-z;
+    const len=Math.hypot(dx,dz),yaw=Math.atan2(dz,dx);
+    world.box(0x777469,x+dx*.5,z+dz*.5,-.12,len+.04,.478,.648,kit.solid,yaw);
+    world.box(0x684334,x+dx*.5,z+dz*.5,1.118,len,.112,.115,kit.solid,yaw);
+    for(let j=0;j<5;j++)world.tube(0xb2b6b6,[x,z,.382+.146*j],[px,pz,.382+.146*j],.019);
+    for(const t of [.34,.66])world.tube(0xb9bec4,[x+dx*t,z+dz*t,.216],[x+dx*t-.102,z+dz*t,1.108],.037);
+    for(let k=0;k<8;k++){
+      const w=.34+rnd()*.89;
+      world.shape(stoneGeo,k%3?0x746c63:0x5f5b53,x+dx*k/8+.22+1.12*rnd(),z+dz*k/8,.018,
+        w,w*.84,w*(.31+.27*rnd()),granite,6*rnd(),.14*rnd(),.17*rnd());
     }
   }
   kit.finish();

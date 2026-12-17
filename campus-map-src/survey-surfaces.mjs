@@ -31,6 +31,7 @@ export function stoneTexture(renderer){
 }
 
 export function constructionType(name) {
+  if(/^(?:minxue_ramp_granite|bowen_apron_granite|qingyun_arch_granite|qingyun_rock)$/.test(name))return 'STONE';
   if(/^(?:hy_wood|survey_wood|minxue_wood|shore_wood|timber|mx1_maple)/.test(name))return 'WOOD';
   if(/^(?:hy_letters|hy_steel|hy_new_steel|survey_bronze|bowen_handrail|bowen_aluminum|roof_sign_steel|qs_steel|ls_steel|entry_sign_gold|mx1_brushed|metal|site_trim)$/.test(name))return 'STEEL';
   if(/^(?:hy_(?:new_)?soffit|hy_rim|roof_blue|shade_roof|roof_band|aerial_roof|dorm_roof|ls_slate)$/.test(name))return 'SHEET';

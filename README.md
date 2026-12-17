@@ -20,7 +20,7 @@
 
 - [仁德楼西面](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P03&angle=exitView)可看绿篱和铁树。[近看窗格](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P03&angle=streetView)时移动镜头，可观察玻璃的色调和天空、树影与楼群的倒影。
 - [弘毅文体馆西路](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=southView)可看道路左侧的绿化带、校庆灯旗、场名、消防标线和排水口。[近看花池](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=laneView)可看高矮两株树、斜撑、灌木和消防栓。[进入西廊](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=courtyardView)可看格栅顶和石凳。
-- [从南岸看青云桥](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=B03&angle=southView)可看三孔石拱。[从凌云桥看鹤鸣苑](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R01&angle=reverseView)可对照河岸和楼翼。
+- [从南岸看青云桥](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=B03&angle=southView)可看主拱和两侧的四个小孔。[从桥上看子衿餐厅](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=B03&angle=exitView)可看到临水木栈台。[从凌云桥看鹤鸣苑](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R01&angle=reverseView)可对照河岸和楼翼。
 - 博文图书馆台阶上，南侧为[江一真像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=approachView)，北侧为[林景润像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=panoramaView)。[南侧停车区](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=laneView)在车库入口外。
 - [梧桐餐厅](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P05&angle=streetView)可看第四食堂与人工智能学院门牌。[敏学园②六楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T02&angle=reverseView)可以望向③号楼。
 

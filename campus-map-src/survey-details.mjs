@@ -3,6 +3,7 @@ import { westRoad } from './survey-west-road.mjs';
 import { addPlaza } from './survey-plaza.mjs';
 import { addZijin } from './survey-zijin.mjs';
 import { addQingyun } from './survey-qingyun.mjs';
+import { addRamp } from './survey-minxue-ramp.mjs';
 import { addSports } from './survey-sports.mjs';
 import { addRende } from './survey-rende.mjs';
 import { streetFurniture } from './survey-street.mjs';
@@ -19,6 +20,7 @@ export function surveyDetail(scene,materials) {
   addZijin(scene,materials,trees,heads);
   addPlaza(scene,materials,trees,heads);
   addMinxue(scene,materials,heads);
+  addRamp(scene,materials,trees,heads);
   addAvenue(scene,materials,trees,heads);
   addCourts(scene,materials,trees,heads);
   addLettering(scene,materials);

@@ -168,7 +168,91 @@ export function addPlaza(scene,materials,trees,heads){
     const v=-4.45+5.61*Math.cos(1.71*j);
     oval(j%2?0x8e6430:0xb39241,-25.17+2.27*Math.sin(37.1*j),v,3.401,.028,.071,.008,j*2.5);
   }
-  for(const [x,d,h] of [[-28.83,1.81,9.63],[-29.07,6.03,10.42],[-39.21,4.78,9.73],
+  // North exit, IMG_20261211_105716 / 105721. The existing tiled forecourt
+  // ends at the staircase, several metres short of the north tower and ramp.
+  // Stop below the bollard plinths and above both the turf and paving joints.
+  function apron(left,right,near,far,n,m){
+    const du=(right-left)/n,dv=(far-near)/m;
+    box(0x776f66,(left+right)/2,-(near+far)/2,.175,right-left,far-near,.127,stone);
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+      const c=[0xaba59f,0xb6afa6,0xbeb8b3,0xb3b1a9,0xb5ada5][(i*7+j*3+i*j)%5];
+      box(c,left+(i+.5)*du,-near-(j+.5)*dv,.243,du-.009,dv-.009,.011,stone);
+    }
+  }
+  apron(-22.66,-7.33,2.20,5.426,15,5);
+  apron(-22.67,-21.001,5.424,16.61,2,16);
+  // Recessed channel grate and the ramp's caution chevrons. The right sign
+  // carries three lines, including the no-entry rule for approaching traffic.
+  box(0x262727,-25.127,-10.945,.252,4.58,.217,.015);
+  for(let j=0;j<106;j++)box(0x615f57,-27.378+j*.043,-10.945,.262,.018,.202,.007,metal);
+  for(const u of [-27.39,-22.864]){
+    box(0x242837,u,-8.97,.693,.035,1.852,.29);
+    for(let j=0;j<6;j++)for(const s of [-1,1]){
+      box(0xf2bf4c,u,-9.69+j*.285,.695+s*.059,.045,.048,.167,solid,0,s*.52);
+    }
+  }
+  const warning=texture('bowen_exit_regulation',512,696,g=>{
+    g.fillStyle='#204878';g.fillRect(0,0,512,696);
+    g.strokeStyle=g.fillStyle='#f5fbff';g.lineWidth=10;g.strokeRect(11,11,490,674);
+    g.font='bold 122'+font;
+    ['车库出口','行人及车辆','禁止逆行'].forEach((line,i)=>g.fillText(line,256,127+219*i,448));
+  });
+  box(0x36495a,-27.43,-10.946,1.935,1.254,.056,1.704,metal);
+  f.face(warning,-27.43,-10.98,1.935,1.24,1.68,Math.PI);
+
+  // The hedge tapers towards the bend in RD55. Keep the stakes, planting
+  // and the lamp on the verge, outside the painted carriageway.
+  const bank=[[-27.74,-10.77],[-27.99,-11.98],[-28.51,-12.77],[-29.19,-12.95],
+    [-31.37,-11.72],[-34.61,-9.78]];
+  for(let i=1;i<bank.length;i++){
+    const [x,z]=bank[i-1],[u,v]=bank[i];
+    const len=Math.hypot(u-x,v-z),angle=Math.atan2(v-z,u-x);
+    box(0xa49e94,(x+u)/2,(z+v)/2,.295,len+.016,.17,.239,stone,angle);
+    const count=Math.ceil(len/.29);
+    for(let j=0;j<count;j++){
+      const t=(j+.5)/count;
+      const cx=x+(u-x)*t+.42*Math.sin(angle),cz=z+(v-z)*t-.42*Math.cos(angle);
+      oval([0x3d6226,0x4c6f31,0x345128][j%3],cx,cz,.552+.046*Math.sin(j*2),.386,.418,.339,j*.7);
+    }
+  }
+  box(0x68713e,-29.84,-11.02,.159,3.44,1.785,.24,lawn);
+  oval(0x918374,-29.49,-11.68,.488,.471,.35,.384,.3);
+  const banner=texture('bowen_anniversary',736,524,g=>{
+    const bg=g.createLinearGradient(0,0,0,524);
+    bg.addColorStop(0,'#972468');bg.addColorStop(1,'#ce629d');
+    g.fillStyle=bg;g.fillRect(0,0,736,524);g.clearRect(346,0,44,524);
+    g.fillStyle='#fff4f7';g.font='bold 240px Arial';
+    g.fillText('90',560,226);g.font='bold 33px Arial';g.fillText('FAFU',560,365);
+    g.fillText('1936 · 2026',560,422);
+    g.font='bold 41'+font;
+    ['深耕三农谱华章','九秩弦歌传薪火'].forEach((line,i)=>
+      [...line].forEach((s,j)=>g.fillText(s,124+97*i,62+j*65)));
+  },{alphaTest:.42,side:THREE.DoubleSide});
+  tube(white,[-29.45,-12.484,.215],[-29.45,-12.484,5.73],.066);
+  tube(white,[-29.45,-12.484,5.73],[-29.45,-13.52,6.32],.053);
+  box(0x555b62,-29.45,-13.76,6.319,.24,.66,.09,metal);
+  box(white,-29.45,-13.76,6.26,.20,.52,.04,lamp);
+  heads.push(at(-29.45,-13.76,6.23));
+  f.face(banner,-29.36,-12.484,3.057,1.705,1.215,-Math.PI/2);
+
+  // The white service mast is separate from the taller solar streetlamp.
+  // The three cameras swivel independently along a short cantilever.
+  const u=-29.78,v=-22.62;
+  tube(white,[u,v,.19],[u,v,4.256],.067);
+  tube(white,[u,v,4.14],[u,v+1.421,4.14],.048);
+  tube(steel,[u,v,3.82],[u,v+.7,4.14],.031);
+  for(const [i,yaw] of [[0,-.46],[1,.07],[2,.48]]){
+    const z=v+.46+i*.414;
+    tube(steel,[u,z,4.14],[u,z,4.345],.023);
+    box(white,u,z,4.361,.251,.106,.111,metal,yaw);
+    box(ink,u+.131*Math.cos(yaw),z+.131*Math.sin(yaw),4.361,.013,.09,.088,metal,yaw);
+  }
+  box(0xc6c7c2,u-.104,v,2.42,.132,.548,1.15,metal);
+  for(const y of [2.07,2.76])box(0x797d7e,u-.036,v,y,.177,.55,.038,metal);
+  // Backfill the gap between the two existing planted islands on the bank.
+  box(0x727d3f,-30.23,-24.51,.105,3.12,3.47,.202,lawn);
+  for(const [x,d,h] of [[-28.7,11.39,9.43],[-30.39,24.32,10.73],
+      [-28.83,1.81,9.63],[-29.07,6.03,10.42],[-39.21,4.78,9.73],
       [21.76,15.98,9.1],[30.75,14.96,9.61],[29.44,24.86,9.32],[38.11,24.91,9.45]]){
     trees.push({base:at(x,-d,0),h});
     for(let i=0;i<3;i++){

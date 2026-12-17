@@ -1,4 +1,5 @@
-import { archQingyun } from './survey-qingyun.mjs';
+import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
+import { alignRamp } from './survey-minxue-ramp.mjs';
 import {alignTrack} from './survey-align.mjs';
 import { alignHongyi } from './survey-hongyi.mjs';
 import { alignWestRoad } from './survey-west-road.mjs';
@@ -147,6 +148,8 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       if(item.campusId==='P06') { alignSports(group); alignHongyi(group); }
       if(item.campusId==='P06' || item.campusId==='L09') alignWestRoad(group,item.campusId);
       if(item.campusId==='B03') archQingyun(group);
+      alignRamp(group);
+      alignWaterfront(group);
       for(const m of defaults) m.dispose();
       if (!wanted.includes(item) || controller.signal.aborted) return;
       for(const m of batch) {
