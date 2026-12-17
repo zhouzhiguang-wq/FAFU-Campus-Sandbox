@@ -5,6 +5,24 @@ import {identifyPanes} from './survey-light.mjs';
 // T11 south colonnade. Local x follows the wall eastward and v faces the pond.
 const X=226.58794,Z=-61.38341,angle=.21127,c=Math.cos(angle),s=Math.sin(angle);
 const changed=new WeakSet();
+// Older full and streamed exports contain eleven bicycles beside the ramp.
+// The steel batch also carries the Tianyan Road signpost further down the bank.
+function clearRampVerge(mesh){
+  const geom=mesh.geometry,points=geom.attributes.position,idx=geom.index;
+  const p=new THREE.Vector3(),row=new Uint8Array(points.count);
+  for(let i=0;i<points.count;i++){
+    p.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
+    const dx=p.x-X,dz=p.z-Z,u=dx*c+dz*s,v=dz*c-dx*s;
+    if(u>9.4 && u<24.6 && v>4 && v<6 && p.y>.1 && p.y<1.35)row[i]=1;
+  }
+  const keep=[],count=idx?idx.count:points.count;
+  for(let i=0;i<count;i+=3){
+    const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,d=idx?idx.getX(i+2):i+2;
+    if(!row[a] || !row[b] || !row[d])keep.push(a,b,d);
+  }
+  if(keep.length!==count)geom.setIndex(keep);
+  changed.add(geom);
+}
 export function alignRamp(root){
   const p=new THREE.Vector3();
   root.updateWorldMatrix(true,true);
@@ -20,6 +38,10 @@ export function alignRamp(root){
     }
     if(!mesh.isMesh||mesh.isInstancedMesh||changed.has(mesh.geometry))return;
     const name=mesh.material?.name??'';
+    if(mesh.name.includes('天演路与池岸') && /^(court_metal|dorm_recess|hy_glass|hy_shade|hy_steel)$/.test(name)){
+      clearRampVerge(mesh);
+      return;
+    }
     const tree=name==='trunk'||/^leaf_[0-6]$/.test(name);
     if(!tree)return;
     // The single small tree in the old lawn lies on the new access lane.

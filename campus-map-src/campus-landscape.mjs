@@ -1,4 +1,5 @@
 import { makeFoliage } from './survey-trees.mjs';
+import { clearBannerSightline } from './survey-meadow.mjs';
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 
@@ -181,6 +182,7 @@ export function addLandscape(model,materials,createSurvey) {
   const {trees:observed,heads}=createSurvey();
   for(let i=trees.length-1;i>=0;i--){
     if(observed.some(t=>t.base.distanceToSquared(trees[i].base)<25))trees.splice(i,1);
+    else clearBannerSightline(trees[i].base);
   }
   trees.push(...observed);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.68,1,1,6),

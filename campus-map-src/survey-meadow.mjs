@@ -1,6 +1,58 @@
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
 
+// Move the screen and its two rows together, from the lawn across RD26
+// to the river verge. Offsets use the GLB's world axes, in metres.
+const bank = new THREE.Vector3(45.75,0,9.49);
+// The small tree at the south end was just in front of the sheet metal.
+const endTree = bank.clone().add(new THREE.Vector3(1.53,0,.27));
+const aligned = new WeakSet();
+const frameX=250.531+bank.x,frameZ=21.913+bank.z,angle=.174533;
+const c=Math.cos(angle),s=Math.sin(angle);
+
+// Preserve the procedural planting and its seed, but keep saplings out
+// of the sight line between the pavement and the anniversary lettering.
+export function clearBannerSightline(base){
+  const x=base.x-frameX,z=base.z-frameZ;
+  const u=z*c-x*s,v=x*c+z*s;
+  if(u< -17 || u>4 || v<21 || v>33.4)return;
+  base.x+=(44-v)*c;
+  base.z+=(44-v)*s;
+}
+
+export function alignMeadow(root){
+  root.updateWorldMatrix(true,true);
+  root.traverse(node=>{
+    if(aligned.has(node))return;
+    const {trees,box,campusId,source}=node.userData;
+    if(trees?.length && (campusId==='L06'||source==='滨水广场 · 乔木.007')){
+      // Overview stems are in decimetres. L06 also includes the plaza,
+      // so its tile must still cover the original paths and the rocks.
+      const single=source==='滨水广场 · 乔木.007';
+      const d=single?endTree:bank;
+      for(let i=0;i<trees.length;i+=2){
+        if(trees[i]<2790||trees[i]>2910||trees[i+1]<50||trees[i+1]>470)continue;
+        trees[i]+=Math.round(d.x*10);
+        trees[i+1]+=Math.round(d.z*10);
+      }
+      if(box){
+        if(single){box[0]+=d.x;box[2]+=d.z;}
+        box[3]+=d.x;box[5]+=d.z;
+      }
+      aligned.add(node);
+    }
+    if(!node.isMesh || !/^(trunk|leaf_)/.test(node.material?.name))return;
+    const single=/滨水广场.*乔木.*007$/.test(node.name);
+    if(!single && !node.name.includes('孔子像对面的草坪'))return;
+    const local=new THREE.Matrix3().setFromMatrix4(node.parent.matrixWorld).invert();
+    node.position.add((single?endTree:bank).clone().applyMatrix3(local));
+    node.updateMatrix();
+    aligned.add(node);
+  });
+  // Foliage sampling uses world positions before the first render.
+  root.updateWorldMatrix(true,true);
+}
+
 // The lawn, verge and bridge views are different camera positions. The geese
 // describe the moment in photos 112828–112840, not permanent map features.
 export function addMeadow(scene,materials,trees,heads){
@@ -8,7 +60,7 @@ export function addMeadow(scene,materials,trees,heads){
   let seed=817;
   const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   const {frame,texture,metal}=p;
-  const pole=frame(250.531,21.913,.174533+Math.PI/2);
+  const pole=frame(frameX,frameZ,angle+Math.PI/2);
   const red=texture('热烈庆祝福建农林大学建校90周年',3072,288,g=>{
     g.fillStyle='#d62035';g.fillRect(0,0,3072,288);
     g.fillStyle='#fff6d9';g.font='bold 179px "Microsoft YaHei",sans-serif';
@@ -21,7 +73,7 @@ export function addMeadow(scene,materials,trees,heads){
     for(let k=-5;k<=5;k++)pole.box(0x448167,u+.16*k,-32.247,1.08,.031,.033,2.09,metal);
   }
   pole.face(red,-6.71,-32.194,1.28,16.21,1.382);
-  // A high screen of evergreens behind the hoarding. Leave the road beyond clear.
+  // A high screen of evergreens between the hoarding and the water.
   for(let j=-9;j<=9;j+=2) {
     const base=pole.at(j*1.87,-36.65,0);
     trees.push({base,h:12.74+rand()*4});

@@ -737,8 +737,6 @@ def plaza(roots,records):
         for j in range(2):
             q.oval(f,"survey_rock",x+1.43*j,y+.2*j,.069,1.21,.82,rng.uniform(.26,.51),i+j)
         if i%3==1 and i>3:q.tree(f,x,y+3.94,7.15,3.13,902+i)
-    for i in range(11):
-        photo.bicycle(f,-29.21+i*1.44,-6.91,(A,G,D)[i%3])
     u=turn(f,-42.32,-21.74,pi/2)
     u.line(A,(0,0,.032),(0,0,2.43),.051)
     u.box("survey_ink",0,0,2.082,2.66,.096,.792)
@@ -751,7 +749,7 @@ def plaza(roots,records):
     r=records["T11"]
     r["aliases"]=entry("T11")["aliases"]+["敏学园⑤"]
     r["southView"]=view(F("",(0,0),0),(224.91,34.86,2.04),(223.92,52.18,4.7),"从天演路看五号楼南面",64)
-    r["description"]+=" 南侧沿池岸可见天演路牌和自行车。"
+    r["description"]+=" 南侧沿池岸可见天演路牌。"
     t,w=q.south_front(roots["T04"])
     shore=F(survey+"四号楼南岸",t.center,t.angle)
     for j in range(18):
