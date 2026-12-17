@@ -2,6 +2,8 @@ import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { retireClinicShrubs } from './survey-clinic.mjs';
 import { retireHemingTrees } from './survey-heming-trees.mjs';
 import { alignHemingIsland } from './survey-heming-island.mjs';
+import {clearAuditorium} from './survey-auditorium.mjs';
+import {alignTwinDetail} from './survey-twin-detail.mjs';
 import {alignLanding} from './survey-bowen-shore.mjs';
 import {clearLibraryEntry} from './survey-street.mjs';
 import {clearLibraryExit} from './survey-library-exit.mjs';
@@ -173,6 +175,8 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       clearLibraryExit(group);
       clearLibraryEntry(group);
       alignLanding(group);
+      clearAuditorium(group);
+      alignTwinDetail(group);
       if(item.campusId==='L06'||item.source?.startsWith('滨水广场 · 乔木'))alignMeadow(group);
       for(const m of defaults) m.dispose();
       if (!wanted.includes(item) || controller.signal.aborted) return;

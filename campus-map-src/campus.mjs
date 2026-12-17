@@ -10,6 +10,8 @@ import { addHemingTrees,retireHemingTrees } from './survey-heming-trees.mjs';
 import { hemingPlaza } from './survey-heming-plaza.mjs';
 import { alignHemingIsland } from './survey-heming-island.mjs';
 import {addWutong} from './survey-wutong-building.mjs';
+import {clearAuditorium} from './survey-auditorium.mjs';
+import {alignTwinDetail} from './survey-twin-detail.mjs';
 import {alignLanding} from './survey-bowen-shore.mjs';
 import {clearLibraryEntry} from './survey-street.mjs';
 import {clearLibraryExit} from './survey-library-exit.mjs';
@@ -840,6 +842,8 @@ async function init() {
   clearLibraryExit(model.scene);
   clearLibraryEntry(model.scene);
   alignLanding(model.scene);
+  clearAuditorium(model.scene);
+  alignTwinDetail(model.scene);
   alignMeadow(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);

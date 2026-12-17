@@ -2,6 +2,8 @@ import { addHongyi } from './survey-hongyi.mjs';
 import { westRoad } from './survey-west-road.mjs';
 import { addPlaza } from './survey-plaza.mjs';
 import { addZijin } from './survey-zijin.mjs';
+import {addAuditorium} from './survey-auditorium.mjs';
+import {addTwinDetail} from './survey-twin-detail.mjs';
 import { addQingyun } from './survey-qingyun.mjs';
 import { addRamp } from './survey-minxue-ramp.mjs';
 import { addSports } from './survey-sports.mjs';
@@ -29,5 +31,7 @@ export function surveyDetail(scene,materials) {
   addHongyi(scene,materials);
   westRoad(scene,materials,trees);
   addQingyun(scene,materials);
+  addAuditorium(scene,materials,heads);
+  addTwinDetail(scene,materials);
   return {trees,heads,flock,rende};
 }

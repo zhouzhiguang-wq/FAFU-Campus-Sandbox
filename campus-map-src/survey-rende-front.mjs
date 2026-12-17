@@ -1,7 +1,5 @@
 import * as THREE from 'three';
-// Official artwork from https://www.fafu.edu.cn/5250/list.htm
-// https://www.fafu.edu.cn/_upload/article/images/1a/ee/495ddc7942ee920d0a9a58e23346/480a06c0-12a8-4a9c-9c93-90890d3baee3.jpg
-import fafuEmblem from './fafu-emblem.jpg';
+import { schoolSeal } from './survey-seal.mjs';
 import { parts } from './survey-parts.mjs';
 import { identifyPanes } from './survey-light.mjs';
 
@@ -205,15 +203,7 @@ export function addRendeFront(scene,materials){
     box(0x9b2232,x,18.376,2.168,.936,.019,.22);
     for(const h of [2.024,2.31])box(0xe6e3df,x,18.378,h,.936,.019,.041);
   }
-  // The round seal sits on the central transom. The source has uneven
-  // white margins; the square UV region encloses the whole green ring.
-  const seal=new THREE.TextureLoader().load(fafuEmblem);
-  seal.colorSpace=THREE.SRGBColorSpace;
-  seal.repeat.set(448/500,448/491);seal.offset.set(23/500,21/491);
-  seal.anisotropy=8;
-  const medallion=kit.material('rende_door_relief',{map:seal,roughness:.49});
-  shape(new THREE.CylinderGeometry(.397,.397,.025,80),0xc0bfb3,0,18.326,4.478,1,1,1,frame,0,Math.PI/2);
-  shape(new THREE.CircleGeometry(.395,80),0xffffff,0,18.34,4.478,1,1,1,medallion);
+  schoolSeal(kit,shape,0,18.34,4.478,.794,0,false,'rende_door_relief');
   box(0xb16f33,6.035,18.272,2.92,.375,.055,.164,frame);
 
   // Short run of steps, with solid side cheeks continuing into the landing.
