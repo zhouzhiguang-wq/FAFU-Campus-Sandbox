@@ -1,3 +1,4 @@
+import { lumingApron } from './survey-shop-path.mjs';
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
 
@@ -69,7 +70,7 @@ export function streetFurniture(scene,materials,trees,heads){
   const atCourt=west.at(-2.04,39.91,0);
   moped(atCourt.x,atCourt.z,.116,.27,3);
   // Near the red pavers at Luming 7 the hydrants stand behind the curb.
-  const corner=frame(201.82,151.55,.1684);
+  const corner=frame(...lumingApron);
   for(const u of [-2.2,-1.60]){
     const v=-4.59;
     corner.tube(0x514849,[u,v,.035],[u,v,.304],.134);
@@ -80,38 +81,56 @@ export function streetFurniture(scene,materials,trees,heads){
     corner.tube(0x821d24,[u,v-.191,.743],[u,v+.196,.743],.08);
     for(const s of [-1,1])corner.tube(red,[u,v+s*.188,.743],[u,v+s*.222,.743],.099);
   }
-  // Lay the brick apron along the footway and leave the asphalt unobstructed.
-  const pavement=p.texture('porphyry_pavers',1024,1024,g=>{
-    g.fillStyle='#766654';g.fillRect(0,0,1024,1024);
-    for(let i=0;i<80;i++)for(let j=-1;j<40;j++){
+  // In 1050 the brick grid runs from the hydrants to the bend in RD41.
+  // Follow that existing kerb instead of leaving a rectangular grass gap.
+  // Local east-west offset, distance along the apron, height at the road.
+  const boundary=[
+    [-4.195,14.19,.121],[-3.5,14.19,.121],[-3,14.145,.121],[-2.5,13.946,.121],
+    [-2,13.57,.121],[-1.81,12.95,.204],[-1.5,12.45,.204],[0,10.11,.204],
+    [1,8.56,.204],[1.5,7.9,.204],[2,7.47,.204],[3,6.77,.204],[4.195,5.94,.204]
+  ];
+  const start=-4.185,half=4.195,px=1024/(2*half);
+  const pavement=p.texture('porphyry_pavers',1024,2304,g=>{
+    g.fillStyle='#766654';g.fillRect(0,0,1024,2304);
+    for(let i=0;i<180;i++)for(let j=-1;j<40;j++){
       g.fillStyle=['#935946','#9e6551','#9b6856','#b0745e','#8c5442'][(i*29+j*3+112+i*j)%5];
       g.fillRect(j*25.6+(i%2)*12.8,12.8*i,24.5,11.6);
     }
-    g.strokeStyle='#eabc54';g.lineWidth=14;g.strokeRect(7,7,1010,1010);
+    g.beginPath();g.moveTo(7,2297);
+    for(const [u,v] of boundary)g.lineTo(THREE.MathUtils.clamp((u+half)*px,7,1017),2304-(v-start)*px+10);
+    g.lineTo(1017,2297);g.closePath();
+    g.strokeStyle='#eabc54';g.lineWidth=14;g.stroke();g.clip();
     g.beginPath();
-    for(let i=-5;i<6;i++)for(const s of [-1,1]){
+    for(let i=-5;i<16;i++)for(const s of [-1,1]){
       g.moveTo(0,202*i+512-512*s);g.lineTo(1024,202*i+512+512*s);
     }
     g.lineWidth=10;g.stroke();
   });
   pavement.map.anisotropy=4;
-  corner.box(0x897063,0,0,.081,8.39,8.37,.19);
-  corner.face(pavement,0,0,.181,8.387,8.371,0,-Math.PI/2);
-  corner.box(0xb0a699,-4.246,0,.086,.105,8.377,.186);
-  corner.box(0xb0a699,0,-4.23,.087,8.39,.091,.187);
-  // Only the short, visible run of staggered stone flags beside the pair.
-  corner.box(0x5d5952,-3.39,-6.375,.068,1.81,4.22,.16);
-  for(let row=0;row<14;row++){
-    for(let j=0;j<(row%2?4:3);j++){
-      const w=row%2&&(j===0||j===3)?.3:.6;
-      const u=row%2?[-4.14,-3.69,-3.09,-2.64][j]:-3.99+.6*j;
-      corner.box([0xaba596,0xb5ac9f,0x9e9a91,0xb0aa9c][(row+j*3)%4],u,-4.421-.301*row,.151,w-.009,.293,.039);
+  const pos=[],uv=[],indices=[];
+  boundary.forEach(([u,v,y],i)=>{
+    for(const [z,h] of [[start,.181],[4,.181],[v,y]]){
+      pos.push(u,h,z);uv.push((u+half)*px/1024,(z-start)*px/2304);
     }
+    if(i)for(let k=3*i-3;k<3*i-1;k++)indices.push(k,k+1,k+3,k+3,k+1,k+4);
+  });
+  const pad=new THREE.BufferGeometry();
+  pad.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  pad.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  pad.setIndex(indices);pad.computeVertexNormals();
+  corner.shape(pad,0xffffff,0,0,0,1,1,1,pavement);
+  for(const [u,v,y] of [boundary[0],boundary.at(-1)]){
+    const left=u<0;
+    const x=u+(left?-.05:.05),w=v-start;
+    corner.box(0xa59a8a,x,(start+v)/2,(.181+y)/2-.101,.105,w,.199,solid,
+      0,Math.atan2(.181-y,w));
   }
-  for(const x of [-3.7,3.7]){
-    corner.box(0xd5a624,x,3.7,.222,.328,.328,.093);
-    corner.tube(0xe6b33e,[x,3.7,.242],[x,3.7,.59],.086);
-    corner.tube(0xf0ece2,[x,3.7,.443],[x,3.7,.543],.091);
+  corner.box(0xb0a699,0,-4.23,.087,8.39,.091,.187);
+  for(const [x,z] of [[-3.7,13.54],[3.7,5.71]]){
+    const h=x<0?.126:.199;
+    corner.box(0xd5a624,x,z,h+.046,.328,.328,.093);
+    corner.tube(0xe6b33e,[x,z,h+.07],[x,z,h+.42],.086);
+    corner.tube(0xf0ece2,[x,z,h+.26],[x,z,h+.36],.091);
   }
   p.finish();
 }

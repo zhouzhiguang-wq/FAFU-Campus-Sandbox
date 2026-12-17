@@ -2,6 +2,7 @@ import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
 import { alignLumingSigns, addLumingNight } from './survey-luming-night.mjs';
+import { addShopPath } from './survey-shop-path.mjs';
 import { addShopNight } from './survey-shop-night.mjs';
 import { alignRende } from './survey-rende-align.mjs';
 import { alignMeadow } from './survey-meadow.mjs';
@@ -315,7 +316,7 @@ function flightFov(viewpoint) {
 
 let meadowFlock,rendeCars,shopNight,lumingNight;
 function syncNightDetails(){
-  if(shopNight)shopNight.visible=night&&active?.id==='P10'&&flight?.viewpoint===active.nightView;
+  if(shopNight)shopNight.visible=night;
   if(lumingNight)lumingNight.visible=night;
 }
 function showRendeParking(viewpoint){
@@ -859,6 +860,7 @@ async function init() {
   meadowFlock=flock;
   rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);
+  addShopPath(scene,materials,turf);
   shopNight=addShopNight(scene,materials);
   lumingNight=addLumingNight(scene,materials);
   const finish=surveyMaterials(renderer,trees,sun);

@@ -1,3 +1,4 @@
+import { onShopPath } from './survey-shop-path.mjs';
 import { makeFoliage } from './survey-trees.mjs';
 import { rendePlanting } from './survey-rende-align.mjs';
 import * as THREE from 'three';
@@ -188,7 +189,7 @@ export function addLandscape(model,materials,createSurvey) {
     // Keep both photographed brick aprons clear of generated trees.
     const u=.98438*(x-190.865)+.17608*(z-114.365);
     const v=.98438*(z-114.365)-.17608*(x-190.865);
-    if ((u> -1 && u<11 && v> -11.3 && v<3) ||
+    if (onShopPath(x,z) || (u> -1 && u<11 && v> -11.3 && v<3) ||
         (x>194.9 && x<220 && z>142 && z<179) ||
         (z < -166 && z > -237 && Math.abs(x-245.3+.162*(z+237))<5.9) ||
         (x>69 && x<97 && z>-207 && z<-179) ||

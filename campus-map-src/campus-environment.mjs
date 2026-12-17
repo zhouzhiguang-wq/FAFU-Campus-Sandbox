@@ -385,7 +385,7 @@ function streetLightMap(heads, materials) {
   function register(materials) {
     for (const material of materials) {
       const name=material.name;
-      const road=['qs_asphalt','qs_asphalt_lane','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk','bowen_pavers','qingyun_tread','qingyun_paint','campus_marking','aerial_paver'].includes(name);
+      const road=['qs_asphalt','qs_asphalt_lane','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk','bowen_pavers','qingyun_tread','qingyun_paint','luming_pavers','campus_marking','aerial_paver'].includes(name);
       const meadow=/^grass$|^grass_bank$|^qs_turf$|^pond_grass$/.test(name);
       const leaf=/^leaf_|_leaf|^summer_sprays$|^qs_bark$|^trunk$/.test(name);
       const fixture=['site_parts','site_trim','anniversary_flag','qs_band','qs_stone','qs_steel'].includes(name);

@@ -4,7 +4,7 @@ import { parts } from './survey-parts.mjs';
 // A night pass over the existing P10 entrance. Local (0,0) is its eastern
 // header. Positive u runs towards Luming 6, positive v towards Luming 7.
 export function addShopNight(scene,materials){
-  const p=parts(scene,materials,'兴福兴超市 · 东门夜间橱窗与砖道');
+  const p=parts(scene,materials,'兴福兴超市 · 东门夜间橱窗与门前照明');
   const f=p.frame(190.865,114.365,.177);
   const PI=Math.PI;
   let seed=1053131;
@@ -106,46 +106,7 @@ export function addShopNight(scene,materials){
     for(const y of [1.03,1.59])f.tube(0x777a7c,[x,.054,y],[x,.14,y],.016);
   }
 
-  // Small offset courses on the raised path, running from the apron into
-  // the gap between the shop and the residence. The broad paving below
-  // remains the base layer, so the entrance threshold stays accessible.
-  const paving=lit('超市侧道 · 夜间砖缝',384,2048,g=>{
-    g.fillStyle='#231f23';g.fillRect(0,0,384,2048);
-    for(let j=0;j<32;j++)for(let i=-1;i<3;i++){
-      const x=i*192+(j%2)*96,y=j*64;
-      const c=74+Math.floor(rand()*22);
-      g.fillStyle='rgb('+c+','+(c-4)+','+(c-3)+')';g.fillRect(x+1,y+1,190,62);
-      g.fillStyle='#ffffff21';g.fillRect(x+1,y+1,190,1);
-    }
-    for(let i=0;i<65000;i++){
-      g.fillStyle=rand()<.5?'#ffefe71b':'#0000001a';
-      g.fillRect(rand()*384,rand()*2048,2,2);
-    }
-  });
-  paving.map.wrapT=THREE.RepeatWrapping;
-  const edge=lit('超市侧道路缘',2,2,g=>{g.fillStyle='#998b86';g.fillRect(0,0,2,2)});
-  const path=[[-11.02,1.28],[-8.5,2.51],[-5.7,3.69],[-3.3,4.05],[-.42,4.23],
-    [.39,4.25],[2,4.41],[7.4,5.74],[14,7.9],[19.8,9.45],[24.68,10.53]];
-  function ribbon(a,b,ya,yb,mat,bank=false){
-    const points=[],uv=[],idx=[];
-    let dist=0;
-    path.forEach(([z,x],i)=>{
-      if(bank&&z>.4)return;
-      if(i)dist+=Math.hypot(z-path[i-1][0],x-path[i-1][1]);
-      points.push(...f.at(x+a,z,ya).toArray(),...f.at(bank?b:x+b,z,yb).toArray());
-      uv.push(0,dist/10.6,bank?(b-x-a)/7:1,dist/10.6);
-      if(i){const k=i*2;idx.push(k-2,k-1,k,k,k-1,k+1)}
-    });
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    g.setIndex(idx);mat.side=THREE.DoubleSide;
-    p.root.add(new THREE.Mesh(g,mat));
-  }
-  ribbon(-1.18,1.18,.223,.223,paving);
-  ribbon(-1.28,-1.18,.137,.223,edge);
-
-
+  // The stone walk and grass verge are permanent geometry in survey-shop-path.
   const apron=lit('门廊的投光与淡黄划线',768,1024,g=>{
     const light=g.createRadialGradient(472,1012,20,472,1012,996);
     light.addColorStop(0,'#dfcfbf');light.addColorStop(.22,'#ba9f94');
@@ -164,19 +125,6 @@ export function addShopNight(scene,materials){
     }
   });
   f.face(apron,-.736,-5.387,.166,7.65,11.26,0,-PI/2);
-  // In the original photograph the left side of the path is turf.
-  const verge=lit('宿舍侧草坪',512,768,g=>{
-    const grad=g.createLinearGradient(0,0,512,0);
-    grad.addColorStop(0,'#422f24');grad.addColorStop(.055,'#2b301f');grad.addColorStop(.65,'#2e3922');grad.addColorStop(1,'#28301e');
-    g.fillStyle=grad;g.fillRect(0,0,512,768);
-    for(let i=0;i<46000;i++){
-      g.fillStyle=rand()<.48?'#888c5647':'#0b13164b';
-      g.fillRect(rand()*512,rand()*768,4,1+7*rand());
-    }
-  });
-  verge.map.wrapS=verge.map.wrapT=THREE.RepeatWrapping;
-  ribbon(1.18,12.41,.204,.148,verge,true);
-  ribbon(1.18,1.21,.223,.161,verge);
   const lightSpill=lit('入口灯光',256,256,g=>{
     const haze=g.createRadialGradient(128,128,0,128,128,128);
     haze.addColorStop(0,'#fff6e235');haze.addColorStop(1,'#ecddd100');
@@ -186,15 +134,11 @@ export function addShopNight(scene,materials){
   lightSpill.transparent=true;
   lightSpill.depthWrite=false;
   f.face(lightSpill,1.35,-1.46,.23,7.32,4.71,0,-PI/2);
+  // Let the display window illuminate the same stones used during the day.
+  const entranceGlow=new THREE.PointLight(0xffedda,18,11);
+  entranceGlow.position.copy(f.at(1.81,-1.28,2.59));
+  p.root.add(entranceGlow);
 
-  // Pair of short red hydrants at the grassy edge of the crossing.
-  const enamel=p.material('shop_hydrants',{color:0x7c2223,emissive:0x2b090a});
-  for(const [x,z] of [[10.69,18.82],[10.97,19.73]]){
-    f.tube(0xffffff,[x,z,.01],[x,z,1.079],.116,enamel);
-    for(const y of [.32,.88,1.07])f.tube(0xffffff,[x,z,y-.029],[x,z,y+.029],.159,enamel);
-    f.tube(0xffffff,[x-.21,z,.8],[x+.21,z,.8],.084,enamel);
-    f.oval(0x892626,x,z,1.103,.138,.138,.103);
-  }
   p.finish();
   for(const mesh of p.root.children)mesh.castShadow=false;
   p.root.visible=false;
