@@ -106,7 +106,7 @@ export function addQingyun(scene,materials){
       const z=(j-26.5)*.043+.022*next();
       const size=.073+.053*next();
       f.shape(blade,tones[Math.floor(next()*tones.length)],u+.029*next(),z,h+.003+.041*next(),
-        size,size,size,6.283*next(),next()-.5,next()-.5);
+        size,size,size,foliage,6.283*next(),next()-.5,next()-.5);
     }
   }
   const xyz=[],colors=[];
