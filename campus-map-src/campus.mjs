@@ -3,6 +3,13 @@ import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
 import { alignLumingSigns, addLumingNight } from './survey-luming-night.mjs';
 import { addShopPath } from './survey-shop-path.mjs';
+import { addClinicGarden,retireClinicShrubs } from './survey-clinic.mjs';
+import { addHemingEntrance } from './survey-heming-entrance.mjs';
+import { addHemingFacade } from './survey-heming-facade.mjs';
+import { addHemingTrees,retireHemingTrees } from './survey-heming-trees.mjs';
+import { hemingPlaza } from './survey-heming-plaza.mjs';
+import { alignHemingIsland } from './survey-heming-island.mjs';
+import { alignHemingRoad } from './survey-heming-road.mjs';
 import { addShopNight } from './survey-shop-night.mjs';
 import { alignRende } from './survey-rende-align.mjs';
 import { alignMeadow } from './survey-meadow.mjs';
@@ -315,7 +322,10 @@ function flightFov(viewpoint) {
 }
 
 let meadowFlock,rendeCars,shopNight,lumingNight;
+let hemingLights=[],wetPaving;
 function syncNightDetails(){
+  for(const group of hemingLights)group.visible=night;
+  wetPaving?.(camera,night);
   if(shopNight)shopNight.visible=night;
   if(lumingNight)lumingNight.visible=night;
 }
@@ -808,6 +818,10 @@ async function init() {
   alignRende(model.scene);
   alignLumingSigns(model.scene);
   alignWaterfront(model.scene);
+  retireClinicShrubs(model.scene);
+  retireHemingTrees(model.scene);
+  alignHemingIsland(model.scene);
+  alignHemingRoad(model.scene);
   alignMeadow(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);
@@ -861,6 +875,9 @@ async function init() {
   rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);
   addShopPath(scene,materials,turf);
+  addClinicGarden(scene,materials);
+  hemingLights=[addHemingEntrance(scene,materials),addHemingFacade(scene,materials),addHemingTrees(scene,materials,heads)];
+  wetPaving=hemingPlaza(scene,materials,turf);
   shopNight=addShopNight(scene,materials);
   lumingNight=addLumingNight(scene,materials);
   const finish=surveyMaterials(renderer,trees,sun);

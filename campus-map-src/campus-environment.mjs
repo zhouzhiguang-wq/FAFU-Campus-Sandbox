@@ -84,7 +84,9 @@ export function addDaylight(scene, sun, renderer) {
     const lowNight=night ? 1-THREE.MathUtils.smoothstep(eye.y,9,44) : 0;
     uniforms.eastCloud.value=lowNight*eastPlaza(eye.x,eye.z);
     const fromDorms=Math.max(Math.abs(eye.x-198)-16,Math.abs(eye.z-124)-28);
-    uniforms.dormCloud.value=lowNight*(1-THREE.MathUtils.smoothstep(fromDorms,0,28));
+    const heming=Math.hypot(eye.x+190,eye.z-30);
+    uniforms.dormCloud.value=lowNight*Math.max(1-THREE.MathUtils.smoothstep(fromDorms,0,28),
+      1-THREE.MathUtils.smoothstep(heming,47,85));
     scene.fog.density=night ? THREE.MathUtils.lerp(.00038,.00017,overhead)
       : THREE.MathUtils.lerp(.00031,.00009,overhead);
     // Snap the light frustum in chunks. No shadow redraws on stationary frames.
@@ -375,6 +377,18 @@ function streetLightMap(heads, materials) {
       texels[j+2]=Math.round(255*ambient);
     }
   }
+  // The two lamps in front of Heming have their own lenses. Use the
+  // same packed light map for the crowns, grass and posts underneath.
+  for(const lamp of heads.filter(h=>h.hemingLight)){
+    for(let z=Math.floor(lamp.z)-14;z<=lamp.z+14;z++)for(let x=Math.floor(lamp.x)-14;x<=lamp.x+14;x++){
+      const radius=Math.hypot(x+.5-lamp.x,z+.5-lamp.z)/14;
+      if(radius>=1)continue;
+      const j=4*((z+512)*1024+x+512),power=(1-radius*radius)**2;
+      texels[j]=Math.round(102*power);
+      texels[j+1]=Math.round(117*power);
+      texels[j+2]=Math.round(138*power);
+    }
+  }
   const pools=new THREE.DataTexture(texels,1024,1024);
   pools.magFilter=THREE.LinearFilter;
   pools.minFilter=THREE.LinearMipmapLinearFilter;
@@ -482,7 +496,8 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
       location.copy(nearest);
     }
     if (nightPower > 0) {
-      const light = new THREE.PointLight(nightColor, nightPower, nightRange);
+      const heming=object.name.includes('鹤鸣苑1号楼')&&object.name.includes('楼前环境光');
+      const light = new THREE.PointLight(heming?0xffdfce:nightColor, heming?133:nightPower, nightRange);
       light.position.copy(location);
       fixtures.add(light);
     }
@@ -503,7 +518,7 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   });
   // A single additive draw call for surveyed lamp lenses.
   if(extraHeads.length){
-    const geometry=new THREE.BufferGeometry().setFromPoints(extraHeads.filter(p=>!p.plazaLight));
+    const geometry=new THREE.BufferGeometry().setFromPoints(extraHeads.filter(p=>!p.plazaLight&&!p.hemingLight));
     const points=new THREE.Points(geometry,new THREE.PointsMaterial({
       map:glowMap, color:0xd3e9ff, size:3.15, transparent:true, opacity:.72,
       blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 import {groundPoint} from './campus-landscape.mjs';
+import {hemingRoadFrame} from './survey-heming-road.mjs';
 
 export function addCourts(scene,materials,trees,heads) {
   const group=new THREE.Group();
@@ -146,8 +147,8 @@ export function addCourts(scene,materials,trees,heads) {
   }
   // RD127 and RD98 are narrower than the base model's striping threshold.
   // Clip the diagonals to their own yellow box; never extend across a footway.
-  function road(a,b,px,start,end) {
-    const f=frame(a,b),e=px*plan.metresPerPixel/2-.16;
+  function road(a,b,px,start,end,rd98=false) {
+    const f=rd98?hemingRoadFrame(frame,a,b):frame(a,b),e=px*plan.metresPerPixel/2-.16;
     for(const side of [-1,1]) {
       f.line(white,2,e*side,f.len-2,e*side,.091);
       f.rect(asphalt,f.len/2,(e+.264)*side,.183,f.len-5,.197,.107);
@@ -175,10 +176,10 @@ export function addCourts(scene,materials,trees,heads) {
   const south=road([658.2,637],[608.5,627],4.4);
   for(let i=4;i<54;i+=6.55)south.line(asphalt,i-.97,0,i+.97,0,.106);
   south.lamp(10,3.44,-1);south.lamp(30,3.49,-1);south.lamp(48,3.48,-1);
-  const north=road([685.7,640.3],[736.4,640.7],4.7,1.25,16.2);
+  const north=road([685.7,640.3],[736.4,640.7],4.7,1.25,16.2,true);
   arrow(north,6.5,1.23);arrow(north,9,-1.22,true);
   for(let i=20;i<52;i+=7)north.line(asphalt,i-1,0,i+1,0,.104);
-  const junction=road([668.3,637.8],[685.7,640.3],4.7,2.45,17.85);
+  const junction=road([668.3,637.8],[685.7,640.3],4.7,2.45,17.85,true);
   arrow(junction,6.78,1.18);arrow(junction,9.5,-1.12,true,true);
   for(const x of [19,39,50])north.lamp(x,-3.67,1);
   north.lamp(4,-3.74,1);
@@ -206,6 +207,8 @@ export function addCourts(scene,materials,trees,heads) {
           }
         }
       }
+      // R01 has its own open casements fitted to the photographed end wall.
+      if(id==='R01')continue;
       for(let k=2;k<10;k++){
         const z0=z-s*6.43;
         if(k%3===0)continue;

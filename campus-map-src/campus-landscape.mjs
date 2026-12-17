@@ -172,7 +172,9 @@ export function addLandscape(model,materials,createSurvey) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
-    if(rendePlanting(x,z)){
+    const hu=.18205*(x+196.946)-.98329*(z-29.005);
+    const hv=.98329*(x+196.946)+.18205*(z-29.005);
+    if(rendePlanting(x,z)||(hu>-32 && hu<26 && hv>0 && hv<20)){
       trees.splice(i,1);
       continue;
     }
