@@ -67,6 +67,48 @@ export function archQingyun(root){
 export function addQingyun(scene,materials){
   const kit=parts(scene,materials,'青云桥 · 敞肩石拱与两岸植被');
   const f=kit.frame(cx,cz,angle);
+  // Westbound arrow visible in 1051. Split the paint at the last changes
+  // of grade so it stays on the bridge deck and the level approach.
+  const paint=kit.material('qingyun_paint',{roughness:.87,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  const mark=[];
+  const band=(a,h1,w1,b,h2,w2)=>{
+    const z=-3.71;
+    for(const [u,y,w] of [[a,h1,-w1],[a,h1,w1],[b,h2,-w2],[b,h2,-w2],[a,h1,w1],[b,h2,w2]]){
+      mark.push(u,y+.008,z+w);
+    }
+  };
+  band(27.42,.301,.013,28.56,.27,.372);
+  band(28.56,.27,.372,28.73,.258,.425);
+  band(28.73,.258,.107,31.87,.258,.107);
+  const stroke=new THREE.BufferGeometry();
+  stroke.setAttribute('position',new THREE.Float32BufferAttribute(mark,3));
+  stroke.computeVertexNormals();
+  f.shape(stroke,0xeae5d6,0,0,0,1,1,1,paint);
+  // Both bridge-end photographs look across the top of the same clipped
+  // hedge. Follow the exported bed's sloped top without widening its base.
+  const blade=new THREE.BufferGeometry();
+  blade.setAttribute('position',new THREE.Float32BufferAttribute([
+    -.5,0,0, -.12,.08,-.26, 0,.17,0, .5,.21,0, -.09,.08,.26
+  ],3));
+  blade.setIndex([0,2,1,1,2,3,3,2,4,4,2,0]);
+  blade.computeVertexNormals();
+  const foliage=kit.material('qingyun_leaf',{side:THREE.DoubleSide,roughness:.67});
+  const grades=[[18.63,2.12],[21.11,1.799],[23.6,1.534],[26.08,1.356]];
+  let state=1051;
+  const next=()=> (state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+  const tones=[0x714437,0x48392b,0x58462f,0x7f5035,0x756240,0x516033];
+  for(let i=0;i<148;i++){
+    const u=19.67+i*.043;
+    const k=grades.findIndex(([x])=>x>=u);
+    const [x,y]=grades[k-1],[xx,yy]=grades[k];
+    const h=THREE.MathUtils.lerp(y,yy,(u-x)/(xx-x));
+    for(let j=0;j<54;j++){
+      const z=(j-26.5)*.043+.022*next();
+      const size=.073+.053*next();
+      f.shape(blade,tones[Math.floor(next()*tones.length)],u+.029*next(),z,h+.003+.041*next(),
+        size,size,size,6.283*next(),next()-.5,next()-.5);
+    }
+  }
   const xyz=[],colors=[];
   function quad(a,b,c,d,hex){
     const color=new THREE.Color(hex);

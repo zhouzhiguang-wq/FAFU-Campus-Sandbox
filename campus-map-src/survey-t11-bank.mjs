@@ -5,12 +5,12 @@ import * as THREE from 'three';
 // in metres are estimated from the ramp corners and the shoreline.
 // [along the south wall, out toward the pond, height, crown radius]
 const grove=[
-  [1.13,11.98,7.9,2.71],[3.08,11.51,7.28,2.48],
-  [5.2,11.26,7.65,2.59],[7.32,10.98,6.85,2.38]
+  [1.13,19.27,7.9,2.71],[3.08,18.90,7.28,2.48],
+  [5.2,18.54,7.65,2.59],[7.32,18.15,6.85,2.38]
 ];
 const yellow=[
-  [13.7,10.8,3.1,1.44],[20.2,10,3.3,1.51],
-  [25.4,9.5,3.1,1.4],[31.9,9,3,1.27]
+  [13.7,15.86,3.1,1.44],[20.2,14.32,3.3,1.51],
+  [25.4,13.55,3.1,1.4],[31.9,12.58,3,1.27]
 ];
 const sparse=[[20.9,5.5,4.6,1.39],[24,5.4,4.7,1.33],[26.1,5.2,4.9,1.21]];
 
@@ -117,7 +117,7 @@ export function rampPlanting(kit,addBanks){
     }
   }
   for(const point of grove)tree(point,deep);
-  tree([9.4,10.92,6.7,2.56],deep,true);
+  tree([9.4,17.93,6.7,2.56],deep,true);
   yellow.forEach((point,i)=>tree(point,lime,i<2));
   for(const point of sparse)tree(point,red);
   // The spreading tree at the far end of the pond, in front of the bridge.

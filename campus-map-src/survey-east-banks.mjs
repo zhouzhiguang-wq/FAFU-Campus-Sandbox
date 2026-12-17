@@ -1,33 +1,75 @@
 import * as THREE from 'three';
 
-// 112657 looks east along the pond. The left row is in survey-t11-bank.
-// The second strip was previously open water all the way to the pavement.
-const stations=[
-  // east along the building, north edge of pond, south edge, back of grass
-  // The near waterline crosses the frame diagonally in 112657.
-  [-.52,22.37,22.55,47.3],[-.19,21.7,23.14,47.3],[.26,19.9,23.36,47.3],
-  [.61,18.4,23.31,47.3],[1.21,14.92,23.08,47.3],[1.68,14.24,23.04,47.3],
-  [2.47,13.79,23.01,47.3],[3.15,13.87,22.74,47.3],[4.2,13.82,22.89,47.2],
-  [6.4,13.66,22.71,46.8],[8.5,13.37,22.66,46.6],[11.6,12.88,22.89,46.3],
-  [14.5,12.31,23.14,46],[20,12.1,23.65,45.3],[26,11.95,23.95,44.7],
-  [37,11.8,24.36,43.6],[49,12.3,25.1,42.4],[64,13,25.96,40.6],
-  [70,14.1,26.1,40],[78,14.9,26.2,39.1],[84.7,15.8,26.21,38.4]
+// Plan coordinates in the Minxue 5 frame. Each section gives distance
+// along the channel and the two waterline offsets. One section sequence
+// runs from the library past Tianyan Road to the existing eastern reach.
+// The street and the grass lips cover the channel at the crossing.
+export const sections=[
+  [-59.20,36.433,53.40],[-58.3,36.31,50.72],[-56.3,36.08,48.91],
+  [-52.4,35.46,47.67],[-48,34.83,46.28],[-44,34.18,44.98],
+  [-39.3,33.12,43.34],[-35.4,32.21,42.06],[-31,30.99,40.64],
+  [-26,29.37,39.03],[-22,27.85,37.95],[-18,26.55,36.84],
+  [-15,25.67,36.05],[-13.2,25.32,35.63],[-11.5,24.96,35.21],
+  [-7.4,24.06,34.32],[-3.35,23.21,33.51],[-.54,22.65,33.01],
+  [.19,22.56,32.93],[.76,22.4,32.75],[1.21,22.22,32.45],
+  [1.68,22.09,32.26],[2.47,21.8,32.12],[3.15,21.76,31.74],
+  [4.2,21.46,31.71],[6.4,21.05,31.22],[8.5,20.51,30.73],
+  [11.6,19.82,30.09],[14.5,19.02,29.33],[20,17.93,28.21],
+  [26,16.72,27.07],[37,14.91,25.61],[49,13.8,25.12],[58,13.63,25.18],
+  [67,13.92,25.5],[75,14.6,26.36],[82,15.63,27.55],[89,16.85,29.01],
+  [96,18.2,30.53],[104,19.41,32.09],[114,20.16,33.72],
+  [124,20.81,34.91],[132.71,21.03,35.49],[134.64,21.05,34.86]
 ];
+
 export function pondEdges(scene,waterSurfaces,materials,turf){
-  const existing=waterSurfaces.find(m=>m.material.name==='water');
-  if(!existing)return;
+  const water=waterSurfaces.find(m=>(m.parent?.userData.source??m.parent?.name??'').includes('图书馆至子衿餐厅'));
+  if(!water)return;
   const parent=new THREE.Group();
-  parent.name='图书馆至子衿餐厅 · 敏学园⑤池岸';
+  parent.name='图书馆至子衿餐厅 · 天演路河道';
   parent.position.set(226.58794,0,-61.38341);
   parent.rotation.y=-.21127;
-  scene.add(parent);
-  const lawn=new THREE.MeshStandardMaterial({name:'pond_grass',map:turf,color:0x91ac68,roughness:1});
-  const edge=new THREE.MeshStandardMaterial({name:'pond_soil',color:0x625441,roughness:1});
+  scene.add(parent);parent.updateWorldMatrix(true,true);
+  const level=new THREE.Box3().setFromObject(water).max.y;
+  // Clip just the old branch. A single GLB mesh also carries the large
+  // pool beside the library and the channel beneath Qingyun Bridge.
+  const left=-59.2;
+  const {index,attributes:{position}}=water.geometry;
+  const matrix=parent.matrixWorld.clone().invert().multiply(water.matrixWorld);
+  const point=i=>new THREE.Vector3().fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(matrix);
+  const clipped=[];
+  for(let i=0;i<(index?.count??position.count);i+=3){
+    const tri=[point(i),point(i+1),point(i+2)];
+    // Only these triangles occupy the branch. Do not cut the other
+    // inlet on the opposite shore of the main lake.
+    if(!tri.some(p=>p.x>left+.2 && p.z<50)){
+      for(const p of tri)clipped.push(p.x,level,p.z);
+      continue;
+    }
+    const poly=[];
+    for(let j=0;j<3;j++){
+      const a=tri[j],b=tri[(j+1)%3];
+      const inside=p=>p.x<=left;
+      if(inside(a))poly.push(a);
+      if(inside(a)!==inside(b)){
+        const t=(left-a.x)/(b.x-a.x);
+        poly.push(a.clone().lerp(b,THREE.MathUtils.clamp(t,0,1)));
+      }
+    }
+    for(let j=1;j<poly.length-1;j++)for(const p of [poly[0],poly[j],poly[j+1]])clipped.push(p.x,level,p.z);
+  }
+  const pool=new THREE.BufferGeometry();
+  pool.setAttribute('position',new THREE.Float32BufferAttribute(clipped,3));pool.computeVertexNormals();
+  const retained=new THREE.Mesh(pool,water.material);
+  parent.add(retained);
+  water.visible=false;
+  waterSurfaces[waterSurfaces.indexOf(water)]=retained;
+  const lawn=new THREE.MeshStandardMaterial({name:'pond_grass',map:turf,color:0x94ae6e,roughness:1});
+  const edge=new THREE.MeshStandardMaterial({name:'pond_soil',color:0x635643,roughness:1});
   materials.add(lawn);materials.add(edge);
-  function ribbon(mat,section){
+  function strip(rows,mat,section){
     const pos=[],uv=[],indices=[];
-    stations.forEach(([x,l,r,end],i)=>{
-      const [z0,h0,z1,h1]=section(l,r,end);
+    rows.forEach(([x,l,r],i)=>{
+      const [z0,h0,z1,h1]=section(x,l,r);
       pos.push(x,h0,z0,x,h1,z1);uv.push(x/37,z0/37,x/37,z1/37);
       if(i){const k=2*i;indices.push(k-2,k-1,k,k,k-1,k+1);}
     });
@@ -39,22 +81,23 @@ export function pondEdges(scene,waterSurfaces,materials,turf){
     m.receiveShadow=true;parent.add(m);
     return m;
   }
-  const sheet=ribbon(existing.material,(l,r)=>[l,.032,r,.032]);
-  ribbon(lawn,(l)=>[l-1.24,.012,l-.14,.196]);
-  ribbon(edge,(l)=>[l-.14,.196,l+.05,.012]);
-  ribbon(edge,(l,r)=>[r-.05,.012,r+.16,.208]);
-  ribbon(lawn,(l,r,end)=>[r+.16,.208,end,.209]);
-  // The grass at the head of the pond continues to the road verge.
-  const apronWidth=stations[0][0]+4.365;
-  const apron=new THREE.PlaneGeometry(apronWidth,27.6);
-  apron.rotateX(-Math.PI/2);
-  const uv=apron.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*apronWidth/37,uv.getY(i)*27.6/37);
-  const front=new THREE.Mesh(apron,lawn);
-  front.position.set(stations[0][0]-apronWidth/2,.135,33.6);
-  front.receiveShadow=true;parent.add(front);
+  waterSurfaces.push(strip(sections,water.material,(x,l,r)=>[l,level,r,level]));
+  const cap=x=>(x< -16||x>1.5) ? .172 : .099;
+  for(const bank of [sections.filter(p=>p[0]<=-11.5),sections.filter(p=>p[0]>=-3.35)]){
+    // Cover the old sunken water and any old shore under both grass banks.
+    // Stop at the southern pavement, below the loaded road surface.
+    strip(bank,lawn,(x,l)=>[x>75?Math.min(l-1,14):l-1.45,.006,l-.13,cap(x)]);
+    strip(bank,edge,(x,l)=>[l-.13,cap(x),l+.046,level-.008]);
+    strip(bank,edge,(x,l,r)=>[r-.046,level-.008,r+.14,cap(x)]);
+    strip(bank,lawn,(x,l,r)=>[r+.14,cap(x),Math.max(r+.24,x<0?54.3:x<88?47.4-x*.103:51.4),.076]);
+  }
+  // Two grass verges beside the road, as seen in opposite directions
+  // in 112707 and 112657. The underlying channel stays continuous.
+  strip([[-19.27,33.11,37.55],[-18.24,30.03,37.04],[-16.93,27.26,36.75],[-14.98,25.06,36.35],[-12.01,24.79,36.33]],lawn,
+    (x,l,r)=>[l,.113,r,.107]);
+  strip([[-3.63,22.98,34.11],[-.54,22.4,33.1],[.27,22.31,29.44],[1.26,21.99,23.34]],lawn,
+    (x,l,r)=>[l,.107,r,.108]);
   parent.updateWorldMatrix(true,true);
-  waterSurfaces.push(sheet);
 }
 
 const ca=Math.cos(.21127),sa=Math.sin(.21127);
@@ -64,24 +107,29 @@ function rampCoord(x,z){
 export function eastBanks(kit,tree,{deep,red}){
   const f=kit.frame(226.58794,-61.38341,.21127);
   // Tree stems that can be distinguished in 112657 on the plaza side.
-  for(const point of [[-.04,23.94,7.6,3.24],[5.43,24.83,8.65,3.66],[10.55,25.48,8.15,3.43],
-    [16.7,25.74,7.63,3.18],[23.68,26.02,7.25,3.7]])tree(point,deep);
-  tree([8.8,23.83,4.6,1.39],deep,true);
+  for(const point of [[-.04,34.10,7.6,3.24],[5.43,33.38,8.65,3.66],[10.55,33.44,8.15,3.43],
+    [16.7,32.55,7.63,3.18],[23.68,32.46,7.25,3.7]])tree(point,deep);
+  tree([8.8,32.17,4.6,1.39],deep,true);
   // Groups of shoreline stones at this end only. The more distant edge
   // is straight and clear in the access-lane photographs.
   const boulder=new THREE.DodecahedronGeometry(1,0);
-  for(const [x,z,w,d,y,a] of [
-    [2.1,14.01,.54,.69,.18,.03],[3.17,13.91,.34,.32,.14,-.3],
-    [4.87,13.83,.27,.19,.15,.22],[5.8,13.71,.29,.24,.14,.32],
-    [6.6,13.56,.28,.22,.13,.34],[9.04,13.21,.42,.26,.18,.32],[10.1,13.06,.29,.21,.13,.4],
-    [.07,23.2,.43,.43,.22,.14],[.71,23.24,.36,.46,.15,.47],
-    [1.56,23.04,.46,.43,.22,-.45],[2.47,23.11,.39,.35,.19,.37],
-    [3.4,22.76,.49,.46,.28,-.19],[4.3,22.89,.43,.38,.18,.12],
-    [6.4,22.75,.26,.24,.11,-.25]
-  ])f.shape(boulder,a<0?0x78715e:0x908574,x,z,.129,w,d,y,kit.solid,a);
+  for(const [x,bank,w,d,y,a] of [
+    [2.1,1,.54,.69,.18,.03],[3.17,1,.34,.32,.14,-.3],
+    [4.87,1,.27,.19,.15,.22],[5.8,1,.29,.24,.14,.32],
+    [6.6,1,.28,.22,.13,.34],[9.04,1,.42,.26,.18,.32],[10.1,1,.29,.21,.13,.4],
+    [.07,2,.43,.43,.22,.14],[.71,2,.36,.46,.15,.47],
+    [1.56,2,.46,.43,.22,-.45],[2.47,2,.39,.35,.19,.37],
+    [3.4,2,.49,.46,.28,-.19],[4.3,2,.43,.38,.18,.12],
+    [6.4,2,.26,.24,.11,-.25]
+  ]){
+    const i=sections.findIndex(s=>s[0]>=x);
+    const p=sections[i-1],q=sections[i];
+    const z=THREE.MathUtils.lerp(p[bank],q[bank],(x-p[0])/(q[0]-p[0]));
+    f.shape(boulder,a<0?0x78715e:0x908574,x,z+.08*Math.sin(7*a),.129,w,d,y,kit.solid,a);
+  }
 
   // 112707 looks west. The Tianyan sign faces east, with south on the left.
-  const signPos=f.at(-17.13,29.05,0);
+  const signPos=f.at(-15.4,34.2,0);
   const sign=kit.frame(signPos.x,signPos.z,.21127-Math.PI/2);
   const label=kit.texture('天演路 · Tianyan Road',1536,400,g=>{
     g.fillStyle='#007854';g.beginPath();g.roundRect(0,0,1536,400,69);g.fill();g.clip();
@@ -95,9 +143,9 @@ export function eastBanks(kit,tree,{deep,red}){
   },{alphaTest:.47,side:THREE.DoubleSide});
   sign.tube(0x939fa4,[0,0,-.01],[0,0,1.92],.057);
   sign.face(label,0,.074,1.76,2.08,.542);
-  tree([-19.78,28.8,10.35,5.1],deep);
-  tree([-21.75,26.25,4.4,1.81],red);
-  tree([-18.63,24.92,2.42,.86],red);
+  tree([-18.62,35.06,10.35,5.1],deep);
+  tree([-21.35,38.42,4.4,1.81],red);
+  tree([-16.65,31.52,2.42,.86],red);
   tree([-20.1,15.47,6.48,2.37],deep,true);
   tree([-27.06,15.05,5.52,2.05],deep,true);
   tree([-36.65,14.47,5.63,2.04],deep);

@@ -69,9 +69,9 @@ export function streetFurniture(scene,materials,trees,heads){
   const atCourt=west.at(-2.04,39.91,0);
   moped(atCourt.x,atCourt.z,.116,.27,3);
   // Near the red pavers at Luming 7 the hydrants stand behind the curb.
-  const corner=frame(190.705,202.774,.1684);
-  for(const u of [8.06,8.77]){
-    const v=13.75;
+  const corner=frame(201.82,151.55,.1684);
+  for(const u of [-2.2,-1.60]){
+    const v=-4.59;
     corner.tube(0x514849,[u,v,.035],[u,v,.304],.134);
     corner.tube(red,[u,v,.255],[u,v,.953],.107);
     for(const y of [.333,.86,.957])corner.tube(0xa03332,[u,v,y],[u,v,y+.045],.137);
@@ -83,23 +83,35 @@ export function streetFurniture(scene,materials,trees,heads){
   // Lay the brick apron along the footway and leave the asphalt unobstructed.
   const pavement=p.texture('porphyry_pavers',1024,1024,g=>{
     g.fillStyle='#766654';g.fillRect(0,0,1024,1024);
-    for(let i=0;i<32;i++)for(let j=-1;j<16;j++){
-      g.fillStyle=['#9b6c57','#9e725e','#a07b6b','#af806a','#8b6252'][(i*29+j*3+32+i*j)%5];
-      g.fillRect(j*64+(i%2)*32,32*i,62,30);
+    for(let i=0;i<80;i++)for(let j=-1;j<40;j++){
+      g.fillStyle=['#935946','#9e6551','#9b6856','#b0745e','#8c5442'][(i*29+j*3+112+i*j)%5];
+      g.fillRect(j*25.6+(i%2)*12.8,12.8*i,24.5,11.6);
     }
     g.strokeStyle='#eabc54';g.lineWidth=14;g.strokeRect(7,7,1010,1010);
     g.beginPath();
-    for(let i=-4;i<5;i++)for(const s of [-1,1]){
-      g.moveTo(0,256*i+512-512*s);g.lineTo(1024,256*i+512+512*s);
+    for(let i=-5;i<6;i++)for(const s of [-1,1]){
+      g.moveTo(0,202*i+512-512*s);g.lineTo(1024,202*i+512+512*s);
     }
-    g.lineWidth=6;g.stroke();
+    g.lineWidth=10;g.stroke();
   });
-  corner.box(0x897063,12.14,9.14,.081,8.39,8.37,.19);
-  corner.face(pavement,12.14,9.14,.181,8.387,8.371,0,-Math.PI/2);
-  for(const x of [8.44,15.97]){
-    corner.box(0xd5a624,x,5.44,.222,.328,.328,.093);
-    corner.tube(0xe6b33e,[x,5.44,.242],[x,5.44,.59],.086);
-    corner.tube(0xf0ece2,[x,5.44,.443],[x,5.44,.543],.091);
+  pavement.map.anisotropy=4;
+  corner.box(0x897063,0,0,.081,8.39,8.37,.19);
+  corner.face(pavement,0,0,.181,8.387,8.371,0,-Math.PI/2);
+  corner.box(0xb0a699,-4.246,0,.086,.105,8.377,.186);
+  corner.box(0xb0a699,0,-4.23,.087,8.39,.091,.187);
+  // Only the short, visible run of staggered stone flags beside the pair.
+  corner.box(0x5d5952,-3.39,-6.375,.068,1.81,4.22,.16);
+  for(let row=0;row<14;row++){
+    for(let j=0;j<(row%2?4:3);j++){
+      const w=row%2&&(j===0||j===3)?.3:.6;
+      const u=row%2?[-4.14,-3.69,-3.09,-2.64][j]:-3.99+.6*j;
+      corner.box([0xaba596,0xb5ac9f,0x9e9a91,0xb0aa9c][(row+j*3)%4],u,-4.421-.301*row,.151,w-.009,.293,.039);
+    }
+  }
+  for(const x of [-3.7,3.7]){
+    corner.box(0xd5a624,x,3.7,.222,.328,.328,.093);
+    corner.tube(0xe6b33e,[x,3.7,.242],[x,3.7,.59],.086);
+    corner.tube(0xf0ece2,[x,3.7,.443],[x,3.7,.543],.091);
   }
   p.finish();
 }

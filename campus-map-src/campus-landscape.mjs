@@ -1,4 +1,5 @@
 import { makeFoliage } from './survey-trees.mjs';
+import { rendePlanting } from './survey-rende-align.mjs';
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 
@@ -170,6 +171,10 @@ export function addLandscape(model,materials,createSurvey) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
+    if(rendePlanting(x,z)){
+      trees.splice(i,1);
+      continue;
+    }
     // Exclude automatic planting only inside the photographed strips.
     // The fixed street trees, pond and lawn are supplied by the survey.
     const east=.984808*(x-250.531)+.173648*(z-21.913);
@@ -180,15 +185,16 @@ export function addLandscape(model,materials,createSurvey) {
       trees.splice(i,1);
       continue;
     }
-    // Leave the marked brick apron beside Luming 7 clear of generated trees.
-    const u=.98585*(x-190.705)+.16761*(z-202.774);
-    const v=.98585*(z-202.774)-.16761*(x-190.705);
-    if ((u>7.6 && u<16.7 && v>4.6 && v<14.2) ||
+    // Keep both photographed brick aprons clear of generated trees.
+    const u=.98438*(x-190.865)+.17608*(z-114.365);
+    const v=.98438*(z-114.365)-.17608*(x-190.865);
+    if ((u> -1 && u<11 && v> -11.3 && v<3) ||
+        (x>194.9 && x<220 && z>142 && z<179) ||
         (z < -166 && z > -237 && Math.abs(x-245.3+.162*(z+237))<5.9) ||
         (x>69 && x<97 && z>-207 && z<-179) ||
         (x>-205 && x<-161 && z>22 && z<48)) trees.splice(i,1);
   }
-  const {trees:observed,heads,flock}=createSurvey();
+  const {trees:observed,heads,flock,rende}=createSurvey();
   for(let i=trees.length-1;i>=0;i--){
     if(observed.some(t=>t.base.distanceToSquared(trees[i].base)<25))trees.splice(i,1);
   }
@@ -274,5 +280,5 @@ export function addLandscape(model,materials,createSurvey) {
   const foliage=makeFoliage();
   foliage.grove(model,trees);
   foliage.dress(model);
-  return {trees,heads,foliage,turf,flock};
+  return {trees,heads,foliage,turf,flock,rende};
 }

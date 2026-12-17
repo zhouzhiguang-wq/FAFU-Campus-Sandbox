@@ -250,7 +250,9 @@ export function addLettering(scene,materials) {
   }
   const lane=plan.roads.find(r=>r.id==='RD122');
   const pts=[plan.nodes[lane.from],...lane.via,plan.nodes[lane.to]].map(p=>groundPoint(p));
-  for(let i=2;i<pts.length-1;i++) {
+  // Only the far lamp survives in the base mesh. The others now carry
+  // their lettering directly on their surveyed supports.
+  for(let i=pts.length-2;i<pts.length-1;i++) {
     const d=pts[i+1].clone().sub(pts[i]);
     const a=atan2(-d.z,d.x);
     const x=.32*d.length()/Math.max(1,Math.floor(d.length()/17));

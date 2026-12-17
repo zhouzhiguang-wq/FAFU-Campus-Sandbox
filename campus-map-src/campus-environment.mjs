@@ -2,6 +2,16 @@ import { clouds } from './survey-light.mjs';
 import * as THREE from 'three';
 import { createNightSky, moonDirection, nightShader } from './campus-sky.mjs';
 
+// Fade into the overcast light in the two bridge photos as the camera
+// enters the plaza. Keep the moon and stars from other parts of campus.
+function eastPlaza(x,z){
+  const dx=x-149,dz=z-3;
+  const along=.98481*dx+.17365*dz;
+  const across=.98481*dz-.17365*dx;
+  const outside=Math.max(-along,along-157,Math.abs(across)-31);
+  return 1-THREE.MathUtils.smoothstep(outside,0,22);
+}
+
 export function addDaylight(scene, sun, renderer) {
   const { uniforms, stars } = createNightSky(renderer);
   const skyMaterial = new THREE.ShaderMaterial({
@@ -70,6 +80,11 @@ export function addDaylight(scene, sun, renderer) {
     stars.material.uniforms.seconds.value = seconds;
     const overhead = THREE.MathUtils.smoothstep(camera.position.y, 12, 245);
     const night=skyMaterial.uniforms.nightSky.value;
+    const eye=camera.position;
+    const lowNight=night ? 1-THREE.MathUtils.smoothstep(eye.y,9,44) : 0;
+    uniforms.eastCloud.value=lowNight*eastPlaza(eye.x,eye.z);
+    const fromDorms=Math.max(Math.abs(eye.x-198)-16,Math.abs(eye.z-124)-28);
+    uniforms.dormCloud.value=lowNight*(1-THREE.MathUtils.smoothstep(fromDorms,0,28));
     scene.fog.density=night ? THREE.MathUtils.lerp(.00038,.00017,overhead)
       : THREE.MathUtils.lerp(.00031,.00009,overhead);
     // Snap the light frustum in chunks. No shadow redraws on stationary frames.
@@ -313,8 +328,8 @@ function streetLightMap(heads, materials) {
   const ctx = canvas.getContext('2d');
   ctx.translate(512,512);
   ctx.scale(1,-1);
-  for (const {x,y,z} of heads) {
-    if (y < 1 || y > 10) continue;
+  for (const {x,y,z,plazaLight} of heads) {
+    if (plazaLight || y < 1 || y > 10) continue;
     const radius = Math.max(3,y*1.85);
     const falloff = ctx.createRadialGradient(x,z,0,x,z,radius);
     falloff.addColorStop(0,'rgba(255,255,255,.94)');
@@ -323,26 +338,111 @@ function streetLightMap(heads, materials) {
     ctx.fillStyle = falloff;
     ctx.fillRect(x-radius,z-radius,radius*2,radius*2);
   }
-  const pools = new THREE.CanvasTexture(canvas);
+  // Preserve the existing campus falloff in alpha. Store the east plaza
+  // white and amber pools in red/green and sky bounce in blue. A single
+  // sampler also works on phones with a small texture-unit budget.
+  const source=ctx.getImageData(0,0,1024,1024).data;
+  const texels=new Uint8Array(source.length);
+  for(let row=0;row<1024;row++){
+    const offset=(1023-row)*4096;
+    for(let i=3;i<4096;i+=4)texels[row*4096+i]=source[offset+i];
+  }
+  const lamps=heads.filter(h=>h.plazaLight).map(h=>({
+    x:h.x,z:h.z,c:Math.cos(h.plazaAxis),s:Math.sin(h.plazaAxis),
+    range:h.plazaBridge ? 10.7 : h.plazaLight==='amber' ? 10 : 13.8,
+    spread:h.plazaBridge ? 8.1 : 7.4,
+    amber:h.plazaLight==='amber',power:h.plazaBridge ? .57 : 1
+  }));
+  if(lamps.length){
+    for(let z=-58;z<89;z++)for(let x=115;x<338;x++){
+      const u=x+.5,v=z+.5;
+      const ambient=eastPlaza(u,v);
+      if(!ambient)continue;
+      let white=0,amber=0;
+      for(const lamp of lamps){
+        const dx=u-lamp.x,dz=v-lamp.z;
+        const a=(dx*lamp.c+dz*lamp.s)/lamp.range;
+        const b=(dz*lamp.c-dx*lamp.s)/lamp.spread;
+        const r2=a*a+b*b;
+        if(r2>=4)continue;
+        const pool=lamp.power*(1-r2*.25)**2/(1+.85*r2);
+        if(lamp.amber)amber+=pool;
+        else white+=pool;
+      }
+      const j=4*((z+512)*1024+x+512);
+      texels[j]=Math.round(255*Math.min(1,white)*ambient);
+      texels[j+1]=Math.round(255*Math.min(1,amber)*ambient);
+      texels[j+2]=Math.round(255*ambient);
+    }
+  }
+  const pools=new THREE.DataTexture(texels,1024,1024);
+  pools.magFilter=THREE.LinearFilter;
+  pools.minFilter=THREE.LinearMipmapLinearFilter;
+  pools.generateMipmaps=true;
+  pools.needsUpdate=true;
   const power = {value:0};
+  const registered=new WeakSet();
   function register(materials) {
     for (const material of materials) {
-      if (!['qs_asphalt','qs_asphalt_lane','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk','bowen_pavers','qingyun_tread','aerial_paver'].includes(material.name)) continue;
-      material.onBeforeCompile = shader => {
+      const name=material.name;
+      const road=['qs_asphalt','qs_asphalt_lane','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk','bowen_pavers','qingyun_tread','qingyun_paint','campus_marking','aerial_paver'].includes(name);
+      const meadow=/^grass$|^grass_bank$|^qs_turf$|^pond_grass$/.test(name);
+      const leaf=/^leaf_|_leaf|^summer_sprays$|^qs_bark$|^trunk$/.test(name);
+      const fixture=['site_parts','site_trim','anniversary_flag','qs_band','qs_stone','qs_steel'].includes(name);
+      if (!(road||meadow||leaf||fixture)||!material.isMeshStandardMaterial) continue;
+      if(registered.has(material))continue;
+      registered.add(material);
+      const prior=material.onBeforeCompile;
+      const key=material.customProgramCacheKey();
+      material.customProgramCacheKey=()=>key+'-walkway';
+      material.onBeforeCompile = (shader,gl) => {
+        prior.call(material,shader,gl);
         shader.uniforms.lampPools = {value:pools};
         shader.uniforms.lampPower = power;
-        shader.vertexShader = 'varying vec2 lampUV;\n' + shader.vertexShader.replace(
-          '#include <project_vertex>',
-          '#include <project_vertex>\nvec4 lampPosition=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nlampPosition=instanceMatrix*lampPosition;\n#endif\nlampUV = (modelMatrix*lampPosition).xz/1024. + .5;');
+        shader.uniforms.lampRoad = {value:Number(road)};
+        shader.uniforms.lampSurface = {value:meadow?1:leaf?2:fixture?3:0};
+        shader.vertexShader = 'varying vec3 lampWorld;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>',`
+          #include <project_vertex>
+          vec4 lampPosition=vec4(transformed,1.);
+          #ifdef USE_INSTANCING
+            lampPosition=instanceMatrix*lampPosition;
+          #endif
+          lampWorld=(modelMatrix*lampPosition).xyz;`);
         shader.fragmentShader = `
-          varying vec2 lampUV;
+          varying vec3 lampWorld;
           uniform sampler2D lampPools;
           uniform float lampPower;
+          uniform float lampSurface;
+          uniform float lampRoad;
         ` + shader.fragmentShader.replace('#include <opaque_fragment>',`
-          outgoingLight += diffuseColor.rgb * vec3(.92,.95,1.) * lampPower * texture2D(lampPools,lampUV).a;
+          if(lampPower>0.){
+            vec4 pools=texture2D(lampPools,lampWorld.xz/1024.+.5);
+            outgoingLight+=diffuseColor.rgb*vec3(.92,.95,1.)*lampPower*lampRoad*pools.a;
+            if(pools.b>.001){
+              vec3 beam=pools.r*vec3(.84,1.06,1.21)+pools.g*vec3(1.,.54,.16);
+              vec3 bounce=vec3(.136,.145,.151)*pools.b;
+              float y=max(lampWorld.y,0.);
+              if(lampSurface<.5){
+                // The lit path has a soft cool reflection on the stone.
+                float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+                float shine=pow(1.-facing,4.);
+                outgoingLight+=diffuseColor.rgb*(bounce+beam*1.58)+.079*beam*shine;
+              }else if(lampSurface<1.5){
+                outgoingLight+=diffuseColor.rgb*(1.43*bounce+.67*beam);
+              }else if(lampSurface<2.5){
+                // Only the lower crowns catch spill from the luminaire.
+                float canopy=(.47+.72*smoothstep(.5,5.,y))*(1.-smoothstep(6.1,9.8,y));
+                outgoingLight+=diffuseColor.rgb*(.53*bounce+.51*canopy*beam);
+              }else{
+                outgoingLight+=diffuseColor.rgb*(.85*bounce+.68*beam)*(1.-smoothstep(7.,11.,y));
+              }
+            }
+          }
           #include <opaque_fragment>
         `);
       };
+      material.needsUpdate=true;
     }
   }
   register(materials);
@@ -409,17 +509,29 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
       blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false
     }));
     fixtures.add(points);
-    // Keep a visible lens at the far end of the two walks. Depth testing
-    // allows the actual crowns to obscure it from the bridge.
+    // A tight bright centre surrounded by humid air. The bridge fixture
+    // is closer to the camera than the two rows and has a narrower halo.
+    const lens=document.createElement('canvas');
+    lens.width=lens.height=128;
+    const lc=lens.getContext('2d');
+    const haze=lc.createRadialGradient(64,64,0,64,64,64);
+    for(const [r,alpha] of [[0,1],[.061,1],[.108,.81],[.22,.54],[.44,.24],[.72,.062],[1,0]]){
+      haze.addColorStop(r,'rgba(255,255,255,'+alpha+')');
+    }
+    lc.fillStyle=haze;
+    lc.fillRect(0,0,128,128);
+    const lensMap=new THREE.CanvasTexture(lens);
+    lensMap.colorSpace=THREE.SRGBColorSpace;
     for(const tone of ['white','amber']){
       const row=extraHeads.filter(p=>p.plazaLight===tone);
       if(!row.length)continue;
-      const halo=new THREE.SpriteMaterial({map:glowMap,color:tone==='amber'?0xffbd61:0xd4efff,
-        transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+      const halo=new THREE.SpriteMaterial({map:lensMap,color:tone==='amber'?0xffc46e:0xceecff,
+        transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
       for(const point of row){
         const bulb=new THREE.Sprite(halo);
         bulb.position.copy(point);
-        bulb.scale.set(4.1,4.1,1);
+        const size=point.plazaBridge ? 1.84 : tone==='amber' ? 3.84 : 4.68;
+        bulb.scale.set(size,size,1);
         fixtures.add(bulb);
       }
     }

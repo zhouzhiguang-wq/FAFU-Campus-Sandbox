@@ -24,10 +24,10 @@ export function surveyDetail(scene,materials) {
   addAvenue(scene,materials,trees,heads);
   addCourts(scene,materials,trees,heads);
   addLettering(scene,materials);
-  addRende(scene,materials,trees);
+  const rende=addRende(scene,materials,trees,heads);
   addSports(scene,materials);
   addHongyi(scene,materials);
   westRoad(scene,materials,trees);
   addQingyun(scene,materials);
-  return {trees,heads,flock};
+  return {trees,heads,flock,rende};
 }

@@ -39,12 +39,14 @@ export function eastLights(kit,heads){
     }
   }
 
-  function head(f,v,h,mat=lamp){
+  function head(f,v,h,mat=lamp,axis=.164,bridge=false){
     f.box(cap,0,v,h,.28,.72,.091,metal);
     f.box(0xe6ebec,0,v,h-.059,.228,.61,.035,mat);
     if(mat!==metal){
       const point=f.at(0,v,h-.081);
       point.plazaLight=mat===lamp?'white':'amber';
+      point.plazaAxis=axis;
+      point.plazaBridge=bridge;
       heads.push(point);
     }
   }
@@ -61,7 +63,7 @@ export function eastLights(kit,heads){
       const f=frame(x,z,angle,baseHeight);
       pole(f,5.65);
       bend(f,5.64);
-      head(f,1.17,6.59);
+      head(f,1.17,6.59,lamp,angle);
       if(marked.includes(i))flag(f,angle+Math.PI/2);
     });
   }
@@ -90,7 +92,7 @@ export function eastLights(kit,heads){
     pole(f,7.02,.082);
     f.tube(white,[0,0,6.1],[0,1.53,6.73],.059);
     f.tube(white,[0,0,5.87],[0,.974,6.51],.028);
-    head(f,1.695,6.77);
+    head(f,1.695,6.77,lamp,angle,true);
     f.box(collar,0,0,7.031,1.31,.853,.067,metal,0,.29);
     f.box(0x35475c,0,-.012,7.067,1.257,.796,.021,metal,0,.29);
     for(let k=-2;k<=2;k++)f.box(collar,k*.21,-.017,7.079,.009,.796,.009,metal,0,.29);

@@ -1,6 +1,9 @@
 import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
+import { alignLumingSigns, addLumingNight } from './survey-luming-night.mjs';
+import { addShopNight } from './survey-shop-night.mjs';
+import { alignRende } from './survey-rende-align.mjs';
 import { alignMeadow } from './survey-meadow.mjs';
 import { pondEdges } from './survey-east-banks.mjs';
 import {alignTrack} from './survey-align.mjs';
@@ -251,6 +254,7 @@ function frame(time) {
   renderLabel();
   positionLabels();
   if (!transition) updateDetails?.update(camera,active?.id);
+  syncNightDetails();
   updateGlazing?.(scene,camera,night,time);
   renderer.render(scene, camera);
   if (transition || moving) scheduleFrame();
@@ -309,8 +313,19 @@ function flightFov(viewpoint) {
   return Math.min(103, THREE.MathUtils.radToDeg(2*Math.atan(slope)));
 }
 
-let meadowFlock;
+let meadowFlock,rendeCars,shopNight,lumingNight;
+function syncNightDetails(){
+  if(shopNight)shopNight.visible=night&&active?.id==='P10'&&flight?.viewpoint===active.nightView;
+  if(lumingNight)lumingNight.visible=night;
+}
+function showRendeParking(viewpoint){
+  if(!rendeCars)return;
+  const atRende=active?.id==='P03'&&!!viewpoint;
+  rendeCars.forecourt.visible=atRende&&(viewpoint===active.courtyardView||viewpoint===active.southView);
+  rendeCars.layby.visible=atRende&&(viewpoint===active.reverseView||viewpoint===active.westView);
+}
 function startFlight(viewpoint, capture = true) {
+  showRendeParking(viewpoint);
   if(meadowFlock)meadowFlock.visible=!!viewpoint && active?.id==='L06' && viewpoint===active.panoramaView;
   transition = null;
   const canvas = renderer.domElement;
@@ -353,6 +368,7 @@ function startFlight(viewpoint, capture = true) {
 }
 
 function stopFlight(returnFocus = false) {
+  showRendeParking(null);
   if(meadowFlock)meadowFlock.visible=false;
   if (!flight) return;
   const canvas = renderer.domElement;
@@ -788,6 +804,8 @@ async function init() {
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   alignRamp(model.scene);
+  alignRende(model.scene);
+  alignLumingSigns(model.scene);
   alignWaterfront(model.scene);
   alignMeadow(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
@@ -836,10 +854,13 @@ async function init() {
       element.receiveShadow = true;
     }
   });
-  const {trees,heads,foliage,turf,flock}=addLandscape(overview ?? model.scene,materials,
+  const {trees,heads,foliage,turf,flock,rende}=addLandscape(overview ?? model.scene,materials,
     () => surveyDetail(scene,materials));
   meadowFlock=flock;
+  rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);
+  shopNight=addShopNight(scene,materials);
+  lumingNight=addLumingNight(scene,materials);
   const finish=surveyMaterials(renderer,trees,sun);
   updateGlazing=finish.update;
   addLabels();
@@ -875,7 +896,7 @@ async function init() {
       if (!viewpoint) return;
       stopFlight();
       clearFeatureHighlight();
-      if (view === 'nightView') setNight(true);
+      if (viewpoint.daylight === false || view === 'nightView') setNight(true);
       else if (viewpoint.daylight) setNight(false);
       if (compactScreen.matches) setDirectory(false);
       startFlight(viewpoint);
@@ -946,11 +967,13 @@ async function init() {
       selectFeature(place,!preset);
       if (preset) {
         clearFeatureHighlight();
+        if (preset.daylight === false && !new URLSearchParams(location.search).has('night')) setNight(true);
         startFlight(preset,false);
       }
     }
   }
   if (new URLSearchParams(location.search).get('night')==='1') setNight(true);
+  syncNightDetails();
   renderer.render(scene,camera);
   onMediaChange(compactScreen, event => setDirectory(!event.matches));
   byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));

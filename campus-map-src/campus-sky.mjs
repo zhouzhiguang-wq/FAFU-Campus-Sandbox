@@ -8,6 +8,8 @@ export const nightShader = `
   uniform vec3 moonDirection;
   uniform vec3 galacticPole;
   uniform sampler2D skyNoise;
+  uniform float eastCloud;
+  uniform float dormCloud;
 
   // Planar projections of the unit direction stay continuous across the poles.
   float grain(vec2 p) {
@@ -66,6 +68,19 @@ export const nightShader = `
       vec2 p = vec2(dot(d,right),dot(d,up))/radius;
       sky = mix(moonSurface(p),sky,smoothstep(1.-aa,1.+aa,r));
     }
+    // Low cloud over the east plaza, seen from the end of Qingyun Bridge.
+    // Colour values here are linear, since this sky bypasses tone mapping.
+    if(eastCloud+dormCloud>0.){
+      float low=exp(-8.2*h);
+      float haze=mist(d.xz*2.9+vec2(-1.2,7.1)*d.y);
+      vec3 overcast=mix(vec3(.155,.127,.123),vec3(.226,.188,.212),exp(-1.8*h));
+      overcast+=vec3(.195,.073,.015)*low;
+      overcast*=1.+.116*haze+.046*veil;
+      sky=mix(sky,overcast,eastCloud);
+      // The 1050 and 1053 sightlines face away from the plaza floodlighting.
+      vec3 shade=mix(vec3(.014,.011,.019),vec3(.071,.043,.066),exp(-3.7*h));
+      sky=mix(sky,shade*(1.+.19*haze+.071*veil),dormCloud);
+    }
     return sky;
   }`;
 
@@ -85,6 +100,8 @@ export function createNightSky(renderer) {
   noise.needsUpdate = true;
   const uniforms = {
     skyNoise: {value:noise},
+    eastCloud: {value:0},
+    dormCloud: {value:0},
     moonDirection: {value:moonDirection},
     galacticPole: {value:galacticPole},
   };
@@ -150,7 +167,7 @@ export function createNightSky(renderer) {
   // The river's smaller linear render target makes point sprites appear much brighter.
   stars.onBeforeRender = renderer => {
     const reflection = renderer.getRenderTarget() !== null;
-    material.uniforms.intensity.value = reflection ? .075 : 1;
+    material.uniforms.intensity.value = (reflection ? .075 : 1)*(1-Math.max(uniforms.eastCloud.value,uniforms.dormCloud.value));
     material.uniforms.pixelRatio.value = reflection ? .72 : renderer.getPixelRatio();
     material.uniformsNeedUpdate = true;
   };

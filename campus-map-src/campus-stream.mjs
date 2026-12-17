@@ -1,5 +1,7 @@
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
+import { alignLumingSigns } from './survey-luming-night.mjs';
+import { alignRende } from './survey-rende-align.mjs';
 import { alignMeadow } from './survey-meadow.mjs';
 import {alignTrack} from './survey-align.mjs';
 import { alignHongyi } from './survey-hongyi.mjs';
@@ -150,6 +152,8 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       if(item.campusId==='P06' || item.campusId==='L09') alignWestRoad(group,item.campusId);
       if(item.campusId==='B03') archQingyun(group);
       alignRamp(group);
+      alignRende(group);
+      alignLumingSigns(group);
       alignWaterfront(group);
       if(item.campusId==='L06'||item.source?.startsWith('滨水广场 · 乔木'))alignMeadow(group);
       for(const m of defaults) m.dispose();
