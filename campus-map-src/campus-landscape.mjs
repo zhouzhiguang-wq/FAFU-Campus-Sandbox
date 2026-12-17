@@ -147,8 +147,9 @@ export function addLandscape(model,materials,createSurvey) {
     for (let r=-1;r<=1;r++) for(let t=-1;t<=1;t++) occupied.add(i+r+400*(j+t));
     trees.push({base:groundPoint([x,y]),h:(5.3+random()*4.6)*scale});
   }
+  // Minxue and Wutong use surveyed planting along their dedicated roads.
   for (const road of plan.roads) {
-    if (road.id==='RD170'||road.kind==='walk'||road.width<4) continue;
+    if (/^RD(?:166|17[0-8])$/.test(road.id)||road.kind==='walk'||road.width<4) continue;
     const line = [plan.nodes[road.from],...road.via,plan.nodes[road.to]];
     for (let i=1;i<line.length;i++) {
       const [x,y] = line[i-1], dx=line[i][0]-x, dy=line[i][1]-y;
@@ -172,6 +173,12 @@ export function addLandscape(model,materials,createSurvey) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
+    const wu=.98327*(x+284.072)+.18217*(z-73.337);
+    const wv=.98327*(z-73.337)-.18217*(x+284.072);
+    if((wu>-21&&wu<60&&wv>-8&&wv<78)||(wu>=60&&wu<103&&wv>-17&&wv<29)){
+      trees.splice(i,1);
+      continue;
+    }
     const hu=.18205*(x+196.946)-.98329*(z-29.005);
     const hv=.98329*(x+196.946)+.18205*(z-29.005);
     if(rendePlanting(x,z)||(hu>-32 && hu<26 && hv>0 && hv<20)){

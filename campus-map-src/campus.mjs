@@ -9,6 +9,8 @@ import { addHemingFacade } from './survey-heming-facade.mjs';
 import { addHemingTrees,retireHemingTrees } from './survey-heming-trees.mjs';
 import { hemingPlaza } from './survey-heming-plaza.mjs';
 import { alignHemingIsland } from './survey-heming-island.mjs';
+import {addWutong} from './survey-wutong-building.mjs';
+import {cutWutongRamp} from './survey-wutong-ramp.mjs';
 import { alignHemingRoad } from './survey-heming-road.mjs';
 import { addShopNight } from './survey-shop-night.mjs';
 import { alignRende } from './survey-rende-align.mjs';
@@ -812,6 +814,12 @@ async function init() {
   for (const root of overview?.children ?? []) {
     if (root.userData.source?.includes('图书馆至子衿餐厅')) root.name=root.userData.source;
   }
+  // Both the offline GLB and the streamed preview contain the previous
+  // south-facing building. Remove its entire tile, including baked signs
+  // and planting, before collecting labels, tree proxies and lighting.
+  const retired=[];
+  model.scene.traverse(o=>{if(o.userData.campusId==='P05')retired.push(o);});
+  for(const o of retired)o.removeFromParent();
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   alignRamp(model.scene);
@@ -822,6 +830,7 @@ async function init() {
   retireHemingTrees(model.scene);
   alignHemingIsland(model.scene);
   alignHemingRoad(model.scene);
+  cutWutongRamp(model.scene);
   alignMeadow(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);
@@ -870,7 +879,12 @@ async function init() {
     }
   });
   const {trees,heads,foliage,turf,flock,rende}=addLandscape(overview ?? model.scene,materials,
-    () => surveyDetail(scene,materials));
+    () => {
+      const survey=surveyDetail(scene,materials);
+      const hall=addWutong(scene,materials,survey.trees,survey.heads);
+      addFeatureEntry(records.get('P05'),hall);
+      return survey;
+    });
   meadowFlock=flock;
   rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);

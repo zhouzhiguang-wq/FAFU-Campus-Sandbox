@@ -25,7 +25,7 @@ export function addCourts(scene,materials,trees,heads) {
     side:THREE.DoubleSide,opacity:.31,transparent:true,depthWrite:false,roughness:.15,metalness:.1
   });
   const bulbs=paint('night_lamp',0xe5f1f6);
-  const asphalt=0xeaba47, ink=0x343636, slab=0xbfb7af, white=0xe4e2d9, silver=0xb9c3c5;
+  const asphalt=0xeaba47, ink=0x343636, white=0xe4e2d9, silver=0xb9c3c5;
   function instance(geo,mat,color,p,dims,rot) {
     if(!batches.has(mat)) batches.set(mat,new Map());
     const batch=batches.get(mat);
@@ -66,70 +66,6 @@ export function addCourts(scene,materials,trees,heads) {
     return {at,rect,beam,line,bush,sapling,lamp,len,yaw};
   }
   const building=id=>frame(...plan.buildings.find(b=>b.id===id).outline.slice(0,2));
-  const hall=building('P05');
-  function panel(draw,W,H) {
-    const c=document.createElement('canvas');
-    c.width=W;c.height=H;
-    const ctx=c.getContext('2d');
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    draw(ctx);
-    const map=new THREE.CanvasTexture(c);
-    map.colorSpace=THREE.SRGBColorSpace;
-    return paint('courts_sign',0xffffff,{map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.24});
-  }
-  function place(mat,x,z,y,w,h,north) {
-    instance(sheet,mat,0xffffff,hall.at(x,z,y),[w,h,1],q.setFromAxisAngle(up,hall.yaw+(north?Math.PI:0)));
-  }
-  // 104758: the red left margin is oblique, and the English sign reads
-  // "NO.4 Dining HALL". Only legible inscriptions are transcribed.
-  const sign=panel(c=>{
-    c.fillStyle='#005942';c.fillRect(0,0,1536,320);
-    c.fillStyle='#bd4527';c.beginPath();c.moveTo(0,0);c.lineTo(452,0);c.lineTo(338,320);c.lineTo(0,320);c.fill();
-    c.fillStyle='#fff';c.beginPath();c.arc(177,160,102,0,Math.PI*2);c.fill();
-    c.strokeStyle='#4c8784';c.lineWidth=5;c.stroke();
-    c.strokeStyle='#9cba55';c.lineWidth=15;c.beginPath();c.arc(177,160,68,-.8,4.44);c.stroke();
-    c.strokeStyle='#399677';c.beginPath();c.arc(153,137,32,-.9,1.88);c.stroke();
-    c.fillRect(431,71,1105,3);
-    c.font='bold 39px "Microsoft YaHei",sans-serif';
-    c.fillText('Fuzhou  University  Town  Campus     福州大学城校区',979,38,1023);
-    c.font='900 163px "Microsoft YaHei",sans-serif';
-    [...'第四食堂'].forEach((s,i)=>c.fillText(s,566+253*i,166));
-    c.font='bold 72px Arial,sans-serif';c.fillText('NO.4      Dining      HALL',961,280);
-  },1536,320);
-  for(const x of [11.25,41.25])place(sign,x,-1.482,4.83,6.46,1.37,true);
-  place(sign,10.72,58.482,4.83,6.46,1.37,false);
-  const shop=panel(c=>{
-    c.fillStyle='#231b16';c.fillRect(0,0,512,180);
-    c.strokeStyle='#ffbe60';c.lineWidth=7;c.strokeRect(4,4,504,172);
-    c.fillStyle='#fffce9';c.font='bold 99px "Microsoft YaHei",sans-serif';c.fillText('淘小橙',256,95);
-  },512,180);
-  place(shop,4.65,-.36,2.78,2.06,.74,true);
-  const {rect,beam,bush,sapling,lamp}=hall;
-  for(let k=0;k<2;k++)rect(0xd4ab55,2.25-k*1.27,-.36,3.30,1.19,.18,.59,metal);
-  rect(0x952b19,1.61,-.46,3.58,2.31,.06,.068);
-  for(let k=0;k<3;k++) {
-    rect(slab,7.54,-1.42+.27*k,.26+.065*k,14.74,1.18,.071);
-    rect(0x89817a,7.54,-2.01+.27*k,.26+.065*k,14.74,.026,.071);
-  }
-  for(const x of [4.44,4.91,10.96,11.46,41,41.5])beam(silver,[x,-.26,.94],[x,-.26,1.76],.023);
-  rect(0x8b322a,11.24,-1.04,.431,2.84,.68,.012);
-  for(const x of [10.47,10.95])beam(silver,[x,57.28,.78],[x,57.28,1.58],.021);
-  rect(slab,9.4,62.09,.126,14.72,5.30,.24);
-  for(let i=0;i<4;i++)rect(0x777571,9.4,60.04+i*1.39,.251,14.72,.19,.012);
-  for(let i=0;i<13;i++) rect(i%2?0xbdb5ac:0xc7c2b2,11.28,65.05+.679*i,.079,1.36,.45,.177,solid,.017*Math.sin(i*1.38));
-  beam(0xb3af97,[7.09,69.4,.01],[7.09,69.4,.104],.71,solid);
-  beam(0x4e4845,[7.09,69.4,.105],[7.09,69.4,.12],.54);
-  for(const [x,z,h] of [[5.6,66.7,5.77],[14.2,68.8,5.22],[18.8,64,5.87],[24.4,62.4,4.67],[29,61.2,4.78],[36.1,58.7,5.74],[58,45,5.74],[57,36,5.8]])sapling(x,z,h);
-  for(let i=0;i<12;i++)bush(2.05+i*.66,58.63,.51+.077*Math.cos(i*1.7),i);
-  for(let i=0;i<18;i++)bush(18.5+i*.64,-5.42,.59+.13*Math.sin(i*1.6),i,.21);
-  rect(slab,24,-5.45,.289,12.92,1.58,.399);
-  lamp(3.5,70.75,1);lamp(55.8,51.4,1);
-
-  // Ground cover by the stops and paving inlays under the timber arcade.
-  for(let k=0;k<10;k++)rect(0x8a8886,24+k*3.4,38,.201,.04,35,.007);
-  for(const s of [-1,1])rect(0x88867e,11.28+s*1.66,61.96,.251,.091,4.96,.011);
-  rect(slab,11.28,74.02,.082,3.19,1.44,.176);
-  for(let k=0;k<21;k++)rect(0x777778,1.97+k*1.09,-3.65,.228,.023,6.9,.006);
   function arrow(f,x,z,reverse=false,fork=false) {
     const s=reverse?-1:1;
     const g=(a,b,c,d,w)=>f.line(white,x+s*a,z+s*b,x+s*c,z+s*d,w,.146);

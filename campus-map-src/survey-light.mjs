@@ -305,7 +305,7 @@ export function surveyMaterials(renderer,trees,sun) {
       const shop=name==='care_merlot'||name==='care_glass';
       if(!shop&&!glass&&!leaf&&!ground&&!lawn&&!rock&&!surface&&!hills&&!/stone|granite|ashlar|porch|base|wall|trim|roof|survey_brick|qs_band/.test(name))continue;
       const cool=/survey_blue|pond_glass|entry_glass|lab_glass/.test(name);
-      const tint=cool ? 0xcce3ee : /green|dorm|ls_pane/.test(name)?0xb5d7ce:0xcadceb;
+      const tint=name==='wutong_shade_glass'?0xa5afbb:cool ? 0xcce3ee : /green|dorm|ls_pane/.test(name)?0xb5d7ce:0xcadceb;
       if(glass){
         mat.roughness=cool ? .129 : .213;
         mat.metalness=.18;
@@ -319,7 +319,7 @@ export function surveyMaterials(renderer,trees,sun) {
       mat.onBeforeCompile=(shader,gl)=>{
         prior.call(mat,shader,gl);
         Object.assign(shader.uniforms,mirror.uniforms,{qsMap:atlas,qsDay:day,qsOcclusion,qsSun,qsMineral,
-          qsReflect:{value:cool ? .56 : /hy_glass|shade/.test(name) ? .315 : .405},
+          qsReflect:{value:name==='wutong_shade_glass'?.183:cool ? .56 : /hy_glass|shade/.test(name) ? .315 : .405},
           qsTint:{value:new THREE.Color(tint)}});
         shader.vertexShader='varying vec3 surveyPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
           #include <project_vertex>
