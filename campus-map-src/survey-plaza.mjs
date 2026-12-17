@@ -1,13 +1,16 @@
 import * as THREE from 'three';
+import {shoreSteps} from './survey-bowen-shore.mjs';
+import {addLanding} from './survey-bowen-landing.mjs';
+import {addLibraryExit,libraryFrame} from './survey-library-exit.mjs';
 import {parts} from './survey-parts.mjs';
 import {identifyPanes} from './survey-light.mjs';
 
 // Local u points south, negative v towards the roundabout. Keep the frame
 // shared with the stair, both garage portals and the row of parked scooters.
-export function addPlaza(scene,materials,trees,heads){
+export function addPlaza(scene,materials,trees,heads,moped){
   const kit=parts(scene,materials,'博文图书馆前 · 车库导向与临水广场');
   const {metal,solid,lamp,texture}=kit;
-  const f=kit.frame(36.704,-11.02,1.687);
+  const f=kit.frame(...libraryFrame);
   const {box,tube,oval,at}=f;
   const steel=0xbec3c5,ink=0x323436,pink=0xf22a63;
   const white=0xf2f2ed;
@@ -105,7 +108,19 @@ export function addPlaza(scene,materials,trees,heads){
     }
   }
   barrier(-11.19,-13.32,0,3.51);barrier(-11.29,-13.22,Math.PI/2,6.8);
-  barrier(8.43,-14.74,0,3.54);barrier(18,-15.12,0,3.76);
+  barrier(18,-15.12,0,3.76);
+  // Rounded scrolls at the foot of the stairs in 105615.
+  for(const y of [.286,.578])tube(steel,[7.49,-15.28,y],[12.03,-15.28,y],.022);
+  for(let j=0;j<10;j++){
+    const u=7.49+.454*j;
+    tube(steel,[u,-15.28,.269],[u,-15.28,.58],.017);
+    const arc=k=>[u+.227-.216*Math.cos(k*Math.PI/8),-15.28,.326+.212*Math.sin(k*Math.PI/8)];
+    for(let k=0;k<8;k++)tube(steel,arc(k),arc(k+1),.012);
+  }
+  tube(steel,[12.03,-15.28,.269],[12.03,-15.28,.58],.017);
+  box(0x928e84,7.917,-10.62,.345,.996,8.81,.21,stone);
+  box(0x514b3b,7.917,-10.62,.454,.842,8.65,.014);
+  for(let j=0;j<8;j++)tube(0x59432c,[7.916,-6.95-j*1.041,.44],[7.916,-6.95-j*1.041,.744],.052,solid);
   // Keep an opening along the vehicle path. These short rails bound the
   // parking area only, separate from the boom at the garage.
   for(let i=0;i<9;i++)oval(0x4c6826,-8.1,-6.9-i*.746,.725,.422,.417,.49);
@@ -144,7 +159,13 @@ export function addPlaza(scene,materials,trees,heads){
     g.fillStyle='#352a25';g.font='bold 183'+font;g.fillText('慢',256,301);
   },{alphaTest:.35,side:THREE.DoubleSide});
   f.face(slow,19.73,-14.87,2.46,.827,.758,1.95);
-  box(0xbc3635,19.822,-14.91,1.73,.293,.124,.277);
+  const anniversary=texture('bowen_slow_anniversary',768,310,g=>{
+    g.fillStyle='#cc382d';g.fillRect(0,0,768,310);
+    g.fillStyle='#fff5d8';g.font='bold 83'+font;
+    g.fillText('九秩耕耘',236,87);g.fillText('与福农同行',495,212);
+  });
+  box(0xbc3635,19.836,-14.927,1.73,.625,.049,.252,solid,1.95);
+  f.face(anniversary,19.807,-14.938,1.73,.626,.253,1.95);
   const entry=texture('bowen_entry_sign',400,570,g=>{
     g.fillStyle='#154378';g.fillRect(0,0,400,570);
     g.strokeStyle=g.fillStyle='#f5fbff';g.lineWidth=7;g.strokeRect(7,7,386,556);
@@ -156,67 +177,6 @@ export function addPlaza(scene,materials,trees,heads){
   box(0x484849,23.01,-22.76,3.98,.242,.41,.553,metal);
   for(const t of [21.39,21.99])box(white,23.01,-t,4.61,.309,.166,.141);
   f.face(entry,22.91,-22.53,3.14,.74,1.06,Math.PI/2);
-  // Amber roof over the exit, viewed from the upper floor in 130134/130136.
-  const pane=kit.material('bowen_canopy_glass',{color:0xa39366,side:THREE.DoubleSide});
-  for(let i=0;i<8;i++){
-    const y=1.3875+i*1.573-2.58;
-    box(0xa89d75,-25.127,-y,3.374,4.94,1.52,.033,pane);
-    box(i%3?0x3d413f:steel,-25.127,-y-.78,3.419,5.053,.059,.084,metal);
-  }
-  for(let j=0;j<=4;j++)box(0x454942,-27.607+1.24*j,-4.35,3.363,.05,13.082,.071,metal);
-  for(let j=0;j<46;j++){
-    const v=-4.45+5.61*Math.cos(1.71*j);
-    oval(j%2?0x8e6430:0xb39241,-25.17+2.27*Math.sin(37.1*j),v,3.401,.028,.071,.008,j*2.5);
-  }
-  // North exit, IMG_20261211_105716 / 105721. The existing tiled forecourt
-  // ends at the staircase, several metres short of the north tower and ramp.
-  // Stop below the bollard plinths and above both the turf and paving joints.
-  function apron(left,right,near,far,n,m){
-    const du=(right-left)/n,dv=(far-near)/m;
-    box(0x776f66,(left+right)/2,-(near+far)/2,.175,right-left,far-near,.127,stone);
-    for(let i=0;i<n;i++)for(let j=0;j<m;j++){
-      const c=[0xaba59f,0xb6afa6,0xbeb8b3,0xb3b1a9,0xb5ada5][(i*7+j*3+i*j)%5];
-      box(c,left+(i+.5)*du,-near-(j+.5)*dv,.243,du-.009,dv-.009,.011,stone);
-    }
-  }
-  apron(-22.66,-7.33,2.20,5.426,15,5);
-  apron(-22.67,-21.001,5.424,16.61,2,16);
-  // Recessed channel grate and the ramp's caution chevrons. The right sign
-  // carries three lines, including the no-entry rule for approaching traffic.
-  box(0x262727,-25.127,-10.945,.252,4.58,.217,.015);
-  for(let j=0;j<106;j++)box(0x615f57,-27.378+j*.043,-10.945,.262,.018,.202,.007,metal);
-  for(const u of [-27.39,-22.864]){
-    box(0x242837,u,-8.97,.693,.035,1.852,.29);
-    for(let j=0;j<6;j++)for(const s of [-1,1]){
-      box(0xf2bf4c,u,-9.69+j*.285,.695+s*.059,.045,.048,.167,solid,0,s*.52);
-    }
-  }
-  const warning=texture('bowen_exit_regulation',512,696,g=>{
-    g.fillStyle='#204878';g.fillRect(0,0,512,696);
-    g.strokeStyle=g.fillStyle='#f5fbff';g.lineWidth=10;g.strokeRect(11,11,490,674);
-    g.font='bold 122'+font;
-    ['车库出口','行人及车辆','禁止逆行'].forEach((line,i)=>g.fillText(line,256,127+219*i,448));
-  });
-  box(0x36495a,-27.43,-10.946,1.935,1.254,.056,1.704,metal);
-  f.face(warning,-27.43,-10.98,1.935,1.24,1.68,Math.PI);
-
-  // The hedge tapers towards the bend in RD55. Keep the stakes, planting
-  // and the lamp on the verge, outside the painted carriageway.
-  const bank=[[-27.74,-10.77],[-27.99,-11.98],[-28.51,-12.77],[-29.19,-12.95],
-    [-31.37,-11.72],[-34.61,-9.78]];
-  for(let i=1;i<bank.length;i++){
-    const [x,z]=bank[i-1],[u,v]=bank[i];
-    const len=Math.hypot(u-x,v-z),angle=Math.atan2(v-z,u-x);
-    box(0xa49e94,(x+u)/2,(z+v)/2,.295,len+.016,.17,.239,stone,angle);
-    const count=Math.ceil(len/.29);
-    for(let j=0;j<count;j++){
-      const t=(j+.5)/count;
-      const cx=x+(u-x)*t+.42*Math.sin(angle),cz=z+(v-z)*t-.42*Math.cos(angle);
-      oval([0x3d6226,0x4c6f31,0x345128][j%3],cx,cz,.552+.046*Math.sin(j*2),.386,.418,.339,j*.7);
-    }
-  }
-  box(0x68713e,-29.84,-11.02,.159,3.44,1.785,.24,lawn);
-  oval(0x918374,-29.49,-11.68,.488,.471,.35,.384,.3);
   const banner=texture('bowen_anniversary',736,524,g=>{
     const bg=g.createLinearGradient(0,0,0,524);
     bg.addColorStop(0,'#972468');bg.addColorStop(1,'#ce629d');
@@ -228,12 +188,13 @@ export function addPlaza(scene,materials,trees,heads){
     ['深耕三农谱华章','九秩弦歌传薪火'].forEach((line,i)=>
       [...line].forEach((s,j)=>g.fillText(s,124+97*i,62+j*65)));
   },{alphaTest:.42,side:THREE.DoubleSide});
-  tube(white,[-29.45,-12.484,.215],[-29.45,-12.484,5.73],.066);
-  tube(white,[-29.45,-12.484,5.73],[-29.45,-13.52,6.32],.053);
-  box(0x555b62,-29.45,-13.76,6.319,.24,.66,.09,metal);
-  box(white,-29.45,-13.76,6.26,.20,.52,.04,lamp);
-  heads.push(at(-29.45,-13.76,6.23));
-  f.face(banner,-29.36,-12.484,3.057,1.705,1.215,-Math.PI/2);
+  const pane=addLibraryExit(kit,f,trees,heads,banner);
+  // 90A9, looking across the railing. Parked by the stair rather than on
+  // the route vehicles take from the ramp to the curved road.
+  if(moped)for(const [u,v,a,i] of [[-10.56,-7.78,.17,5],[-10.51,-8.63,.25,2],[-10.27,-9.47,.04,3],[-10.58,-10.36,-.21,4]]){
+    const p=at(u,v,0);
+    moped(p.x,p.z,.258,1.69+a,i,kit);
+  }
 
   // The white service mast is separate from the taller solar streetlamp.
   // The three cameras swivel independently along a short cantilever.
@@ -251,15 +212,25 @@ export function addPlaza(scene,materials,trees,heads){
   for(const y of [2.07,2.76])box(0x797d7e,u-.036,v,y,.177,.55,.038,metal);
   // Backfill the gap between the two existing planted islands on the bank.
   box(0x727d3f,-30.23,-24.51,.105,3.12,3.47,.202,lawn);
-  for(const [x,d,h] of [[-28.7,11.39,9.43],[-30.39,24.32,10.73],
-      [-28.83,1.81,9.63],[-29.07,6.03,10.42],[-39.21,4.78,9.73],
-      [21.76,15.98,9.1],[30.75,14.96,9.61],[29.44,24.86,9.32],[38.11,24.91,9.45]]){
+  for(const [x,d,h] of [[-30.39,24.32,10.73],
+      [21.76,15.98,9.1],[24.54,15.36,9.61],[29.44,24.86,9.32],[38.11,24.91,9.45]]){
     trees.push({base:at(x,-d,0),h});
     for(let i=0;i<3;i++){
       const a=i*Math.PI*2/3;
       tube(0x605645,[x-.86*Math.cos(a),-d-.86*Math.sin(a),.19],[x,-d,2.241],.039,solid);
     }
   }
+  // Under the south stair return the opening is in deep shadow. Leave
+  // the far interior dark, with the pillars and front row visible.
+  box(0x8e887f,10.14,-5.111,.219,4.38,1.76,.081,stone);
+  box(0x777065,10.14,-5.86,3.094,4.41,.48,.243,stone);
+  for(const u of [8.05,12.23])tube(0x948b7b,[u,-5.84,.255],[u,-5.84,3.054],.185,stone);
+  if(moped)for(const [i,u] of [8.69,9.56,10.47,11.36].entries()){
+    const p=at(u,-5.78,0);
+    moped(p.x,p.z,.26,.089+i*.07,i+2,kit);
+  }
+  addLanding(kit,f);
+  shoreSteps(kit,f,trees);
   kit.finish();
   for(const mesh of kit.root.children)if(mesh.material===pane)identifyPanes(mesh);
 }

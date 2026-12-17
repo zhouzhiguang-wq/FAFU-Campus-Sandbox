@@ -15,10 +15,10 @@ import { addLettering } from './survey-lettering.mjs';
 
 export function surveyDetail(scene,materials) {
   const trees=[],heads=[];
-  streetFurniture(scene,materials,trees,heads);
+  const moped=streetFurniture(scene,materials,trees,heads);
   const flock=addMeadow(scene,materials,trees,heads);
   addZijin(scene,materials,trees,heads);
-  addPlaza(scene,materials,trees,heads);
+  addPlaza(scene,materials,trees,heads,moped);
   addMinxue(scene,materials,heads);
   addRamp(scene,materials,trees,heads);
   addAvenue(scene,materials,trees,heads);

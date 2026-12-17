@@ -10,6 +10,11 @@ import { addHemingTrees,retireHemingTrees } from './survey-heming-trees.mjs';
 import { hemingPlaza } from './survey-heming-plaza.mjs';
 import { alignHemingIsland } from './survey-heming-island.mjs';
 import {addWutong} from './survey-wutong-building.mjs';
+import {alignLanding} from './survey-bowen-shore.mjs';
+import {clearLibraryEntry} from './survey-street.mjs';
+import {clearLibraryExit} from './survey-library-exit.mjs';
+import {clearFarm} from './survey-farm-clear.mjs';
+import {addFarm} from './survey-farm-banks.mjs';
 import {cutWutongRamp} from './survey-wutong-ramp.mjs';
 import { alignHemingRoad } from './survey-heming-road.mjs';
 import { addShopNight } from './survey-shop-night.mjs';
@@ -354,7 +359,7 @@ function startFlight(viewpoint, capture = true) {
   camera.position.copy(position);
   controls.target.copy(target);
   const distance = position.distanceTo(target);
-  if (distance > 190) {
+  if (distance > 190 && !viewpoint?.keepDistance) {
     const approach = topView ? viewDirection : position.sub(target).normalize();
     camera.position.copy(target).addScaledVector(approach, 115);
   }
@@ -579,7 +584,7 @@ const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panoram
 
 // Register the additional survey viewpoints without creating an empty
 // button for every building in the directory.
-for(const key of ['forecourt','west','north','canopy','turn','terrace']){
+for(const key of ['forecourt','west','north','canopy','turn','terrace','steps','apron','verge','bend','porch']){
   const button=document.createElement('button');
   button.id=key+'-view';button.className='viewpoint';
   button.type='button';button.hidden=true;
@@ -831,6 +836,10 @@ async function init() {
   alignHemingIsland(model.scene);
   alignHemingRoad(model.scene);
   cutWutongRamp(model.scene);
+  clearFarm(model.scene);
+  clearLibraryExit(model.scene);
+  clearLibraryEntry(model.scene);
+  alignLanding(model.scene);
   alignMeadow(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);
@@ -879,8 +888,9 @@ async function init() {
     }
   });
   const {trees,heads,foliage,turf,flock,rende}=addLandscape(overview ?? model.scene,materials,
-    () => {
+    turf => {
       const survey=surveyDetail(scene,materials);
+      addFarm(scene,materials,survey.trees,turf,waterSurfaces);
       const hall=addWutong(scene,materials,survey.trees,survey.heads);
       addFeatureEntry(records.get('P05'),hall);
       return survey;

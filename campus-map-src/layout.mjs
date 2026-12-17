@@ -1,4 +1,4 @@
-const { nodes, roads, buildings, planned, sites, waters, ground, greens, nurseries, sports, metresPerPixel, viewBox } =
+const { nodes, roads, buildings, planned, sites, waters, ground, greens, nurseries, libraryGround, westernBank, sports, metresPerPixel, viewBox } =
   JSON.parse(document.getElementById('layout-data').textContent);
 const map = document.getElementById('campus');
 const search = document.getElementById('search');
@@ -99,13 +99,22 @@ function highlight(id, focus = false) {
 
 for (const outline of ground) polygon(outline, 'ground');
 for (const outline of waters) polygon(outline, 'water');
-for (const item of greens) polygon(item.outline, 'green');
+for (const {name,outline} of greens) {
+  const field = /^西区试验田 (\d+)$/.exec(name);
+  const area = polygon(outline,field ? 'cultivation bed-'+(Number(field[1])%4) : 'green');
+  if(field) draw('title',{},area).textContent = name;
+}
 for (const item of nurseries) polygon(item.outline, 'shelter');
+polygon(westernBank.marsh,'marsh');
+for(const pool of westernBank.pools)polygon(pool,'water');
+const cabin=polygon(westernBank.cabin,'cabin');
+draw('title',{},cabin).textContent='小木屋（轮廓估计，周边建筑待核）';
 for (const item of sports) {
   const site = sites.find(place => place.id==='L09');
   register({...site,zone:'体育区'},polygon(item.outline,'field plot'),item.outline);
 }
 
+for(const area of [libraryGround.apron,libraryGround.drive])polygon(area,'library-paving');
 const roadOutline = draw('g', {});
 const roadMeshes = draw('g', {});
 const roadGroups = new Map();
@@ -134,6 +143,11 @@ for (const road of roads) {
   if (road.approx) items.get(id).note = '部分路段位置或连通关系待核。';
 }
 
+polygon(libraryGround.stair,'library-stair');
+for(const [key,label] of [['exit','图书馆北侧车库出口'],['entry','图书馆南侧车库入口']]){
+  const area=polygon(libraryGround[key],'library-garage');
+  draw('title',{},area).textContent=label;
+}
 const buildingShapes = draw('g', {});
 const buildingNames = draw('g', {});
 for (const building of buildings) {

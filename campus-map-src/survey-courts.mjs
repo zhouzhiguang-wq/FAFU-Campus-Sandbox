@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 import {groundPoint} from './campus-landscape.mjs';
+import {farmPlan} from './survey-farm-grid.mjs';
 import {hemingRoadFrame} from './survey-heming-road.mjs';
 
 export function addCourts(scene,materials,trees,heads) {
@@ -157,9 +158,9 @@ export function addCourts(scene,materials,trees,heads) {
   }
   // 104909/104919 and the satellite screenshot. Six ridges and an open
   // external shade frame, on the vacant plot north of residence 1.
-  const greenhouse=frame([689,533],[717,534]);
+  const greenhouse=frame(farmPlan(301,711),farmPlan(363,698));
   const {rect:r,beam:b,bush:hedge,at,yaw}=greenhouse;
-  const L=28.5,D=19.2,H=5.7,pitch=3.2;
+  const L=26.57,D=19.2,H=5.7,pitch=3.2;
   const rail=0x879394;
   r(0x827e70,L/2,D/2,.18,L+.38,D+.38,.42);
   function pane(x,z,h,w,y,angle,tilt=0) {

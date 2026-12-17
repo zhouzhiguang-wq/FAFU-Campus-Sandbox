@@ -1,3 +1,4 @@
+import {farmPlanting} from './survey-farm-banks.mjs';
 import { onShopPath } from './survey-shop-path.mjs';
 import { makeFoliage } from './survey-trees.mjs';
 import { rendePlanting } from './survey-rende-align.mjs';
@@ -173,6 +174,7 @@ export function addLandscape(model,materials,createSurvey) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
+    if(farmPlanting(x,z)){trees.splice(i,1);continue;}
     const wu=.98327*(x+284.072)+.18217*(z-73.337);
     const wv=.98327*(z-73.337)-.18217*(x+284.072);
     if((wu>-21&&wu<60&&wv>-8&&wv<78)||(wu>=60&&wu<103&&wv>-17&&wv<29)){
@@ -204,7 +206,7 @@ export function addLandscape(model,materials,createSurvey) {
         (x>69 && x<97 && z>-207 && z<-179) ||
         (x>-205 && x<-161 && z>22 && z<48)) trees.splice(i,1);
   }
-  const {trees:observed,heads,flock,rende}=createSurvey();
+  const {trees:observed,heads,flock,rende}=createSurvey(turf);
   for(let i=trees.length-1;i>=0;i--){
     if(observed.some(t=>t.base.distanceToSquared(trees[i].base)<25))trees.splice(i,1);
   }
@@ -233,11 +235,11 @@ export function addLandscape(model,materials,createSurvey) {
   const shades = [0x416331,0x658742,0x375a39,0x6e893d,0x456736,0x596e32,0x304f30];
   trees.forEach(({base,h,crownRadius,stemRadius=h*.022},i)=>{
     const r = crownRadius ?? h*(h>10 ? .185 : .292);
-    proxy.position.copy(base).y = h*.31;
+    proxy.position.copy(base).y = base.y+h*.31;
     proxy.scale.set(stemRadius,h*.62,stemRadius);
     proxy.updateMatrix();
     trunk.setMatrixAt(i,proxy.matrix);
-    proxy.position.y=.055;
+    proxy.position.y=base.y+.055;
     proxy.scale.set(r*3.1,1,r*3.1);
     proxy.updateMatrix();
     shadows.setMatrixAt(i,proxy.matrix);
@@ -246,7 +248,7 @@ export function addLandscape(model,materials,createSurvey) {
       const angle=k*2.094+random()*.55;
       const width = k===3 ? .85 : .64+random()*.25;
       proxy.position.copy(base);
-      proxy.position.y=h*(k===3 ? .82 : .55+random()*.16);
+      proxy.position.y=base.y+h*(k===3 ? .82 : .55+random()*.16);
       if(k!==3) {
         proxy.position.x+=r*.57*Math.sin(angle);
         proxy.position.z+=r*.57*Math.cos(angle);
