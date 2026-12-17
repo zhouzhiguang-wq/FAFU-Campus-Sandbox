@@ -1,5 +1,6 @@
 // Close-range details transcribed from the December walk. Positions use the same
 // frames as december-views.py and hongyi-west.py (east, north, elevation).
+import { lampShift } from './survey-west-road.mjs';
 import * as THREE from 'three';
 import { groundPoint } from './campus-landscape.mjs';
 import plan from './campus-layout.json';
@@ -243,7 +244,7 @@ export function addLettering(scene,materials) {
   const bearing=atan2(delta.x,delta.z);
   for(const pole of [0,2,4])for(const side of [-1,1])for(const face of [-1,1]) {
     prints[side===-1?1:0].push({
-      center:point(north,bearing,3.94+side*.435,-16.2-pole*18.38+face*.059,3.62),
+      center:point(north,bearing,3.94+side*.435,-16.2-pole*18.38+(pole===0?lampShift:0)+face*.059,3.62),
       angle:bearing+(face===1?PI:0),w:.739,h:1.079
     });
   }

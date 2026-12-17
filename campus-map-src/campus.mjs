@@ -1,5 +1,8 @@
+import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun } from './survey-qingyun.mjs';
 import {alignTrack} from './survey-align.mjs';
+import { alignHongyi } from './survey-hongyi.mjs';
+import { alignWestRoad } from './survey-west-road.mjs';
 import {alignSports} from './survey-sports.mjs';
 import { surveyMaterials, identifyPanes } from './survey-light.mjs';
 import { surveyDetail } from './survey-details.mjs';
@@ -64,6 +67,7 @@ let scene;
 let updateDaylight;
 let updateActivity;
 let updateWater;
+let updateGlazing;
 let applyNight;
 let night = false;
 
@@ -244,6 +248,7 @@ function frame(time) {
   renderLabel();
   positionLabels();
   if (!transition) updateDetails?.update(camera,active?.id);
+  updateGlazing?.(scene,camera,night,time);
   renderer.render(scene, camera);
   if (transition || moving) scheduleFrame();
   else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
@@ -570,9 +575,13 @@ function selectFeature(feature, focus) {
     for (const mesh of active.meshes) {
       if (!mesh.material?.emissive) continue;
       const original = mesh.material;
+      // Material.clone() omits shader callbacks, so preserve the glass and
+      // masonry shading when selecting a building in orbit mode.
       const tinted = original.clone();
+      tinted.onBeforeCompile=original.onBeforeCompile;
+      tinted.customProgramCacheKey=original.customProgramCacheKey;
       tinted.emissive.set(0x385a47);
-      tinted.emissiveIntensity = .44;
+      tinted.emissiveIntensity = .18;
       mesh.material = tinted;
       selectedMeshes.push({mesh, original, tinted});
     }
@@ -719,13 +728,14 @@ async function init() {
     !touchFlight.matches && innerWidth*innerHeight < 1900000 ? 1.25 : 1)));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.075;
   renderer.domElement.setAttribute('aria-label', '福建农林大学福州大学城校区三维沙盘');
   viewport.append(renderer.domElement);
   scene = new THREE.Scene();
-  const hemi = new THREE.HemisphereLight(0xe4f0ff,0xbab39a,1.75);
-  const sun = new THREE.DirectionalLight(0xfff4e4,3.08);
-  sun.position.set(455,620,360);
+  const hemi = new THREE.HemisphereLight(0xe5efff,0xd6c6ae,1.9);
+  const sun = new THREE.DirectionalLight(0xfff4e7,2.88);
+  // Afternoon light reaches the western galleries and tracks across the paving.
+  sun.position.set(-486,641,352);
   scene.add(hemi,sun);
   const daylight = addDaylight(scene,sun,renderer);
   updateDaylight = daylight.update;
@@ -774,11 +784,13 @@ async function init() {
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);
   const materials = new Set();
+  addRidgeTrees(scene,materials);
   const waterSurfaces = [];
   model.scene.traverse((element) => {
     const record = records.get(element.userData.campusId);
     if (record?.id==='S01') alignTrack(element);
-    if (record?.id==='P06') alignSports(element);
+    if (record?.id==='P06') { alignSports(element); alignHongyi(element); }
+    if (record?.id==='P06' || record?.id==='L09') alignWestRoad(element,record.id);
     if (record?.id==='B03') archQingyun(element);
     if (record) addFeatureEntry(record,element);
     if (record?.id === 'P04' || record?.id === 'P06' || record?.id === 'P09') {
@@ -817,7 +829,8 @@ async function init() {
   });
   const {trees,heads,foliage}=addLandscape(overview ?? model.scene,materials,
     () => surveyDetail(scene,materials));
-  const finish=surveyMaterials(renderer,trees);
+  const finish=surveyMaterials(renderer,trees,sun);
+  updateGlazing=finish.update;
   addLabels();
   textureFieldSurfaces(materials,renderer);
   updateWater = addWaterSurfaces(waterSurfaces,reducedMotion);

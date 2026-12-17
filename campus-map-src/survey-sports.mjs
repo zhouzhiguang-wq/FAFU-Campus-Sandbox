@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import plan from './campus-layout.json';
 import {groundPoint} from './campus-landscape.mjs';
 import {parts} from './survey-parts.mjs';
+import {addWestGarden, retireWestBed} from './survey-sports-garden.mjs';
 
 // Local x points to the arcade, z down the street, just as in hongyi-west.py
 // with the Blender north axis reflected for the WebGL scene.
@@ -16,6 +17,8 @@ export function alignSports(root) {
   root.updateWorldMatrix(true,true);
   const p=new THREE.Vector3();
   const base=new THREE.Matrix4().makeRotationY(-angle).setPosition(north);
+  retireWestBed(root,base.clone().invert());
+  const extra=[];
   root.traverse(mesh=>{
     if(!mesh.isMesh || mesh.material?.name!=='hy_stencil')return;
     const geo=mesh.geometry;
@@ -43,13 +46,38 @@ export function alignSports(root) {
       geo.computeBoundingSphere();
       aligned.add(geo);
     }
+    // A second copy of the near stencil lies between the dashes, in
+    // front of the lamp, before the original model's first marking.
+    const index=geo.index;
+    const selected=[];
+    for(let i=0;i<(index?.count??pos.count);i+=3){
+      const a=index?index.getX(i):i;
+      p.fromBufferAttribute(pos,a).applyMatrix4(local);
+      if(Math.abs(p.x)<1.8 && Math.abs(p.z-19.62)<1.3 && p.y>.122)
+        selected.push(a,index?index.getX(i+1):i+1,index?index.getX(i+2):i+2);
+    }
+    if(selected.length){
+      const copy=geo.clone();
+      copy.setIndex(selected);
+      const shift=new THREE.Matrix4().makeTranslation(0,0,-14.82);
+      copy.applyMatrix4(inverse.multiply(shift).multiply(local));
+      const paint=new THREE.Mesh(copy,mesh.material);
+      paint.name='西路近端 · 消防通道禁止占用';
+      paint.receiveShadow=true;
+      paint.applyMatrix4(mesh.matrix);
+      extra.push([mesh.parent,paint]);
+      aligned.add(copy);
+    }
   });
+  for(const [parent,paint] of extra)parent.add(paint);
 }
 
 export function addSports(scene,materials) {
   const kit=parts(scene,materials,'弘毅文体馆西路 · 边线与排水');
   const {metal,frame}=kit;
-  const {box,tube}=frame(north.x,north.z,angle);
+  const street=frame(north.x,north.z,angle);
+  const {box,tube}=street;
+  addWestGarden(kit,street);
   const half=plan.metresPerPixel*3.05;
   // Close the white edge line breaks where RD169 meets RD100. The footpath
   // at WPC interrupts the western kerb, not the road markings.
@@ -76,8 +104,8 @@ export function addSports(scene,materials) {
     }
     // The original grates have a coarse seven-bar support underneath.
     // Add thin cast-iron slots, centre web and two end flanges.
-    for(let i=0;i<10;i++){
-      const u=side*(half-.29),v=5+9.16*i;
+    for(let i=-1;i<10;i++){
+      const v=5+9.16*i,u=side*(half-.29)+offset(v);
       box(0x17171a,u,v,.149,.381,.676,.007);
       for(let k=-6;k<=6;k++)box(0x5e534e,u+k*.0308,v,.158,.012,.661,.014,metal);
       for(const t of [-1,0,1])box(0x635953,u,v+t*.326,.159,.384,.026,.016,metal);
@@ -89,7 +117,7 @@ export function addSports(scene,materials) {
   // lettering sits between the slab joints and the narrow turf strip.
   for(let i=0;i<5;i++){
     const v=4.09+i*18.38;
-    const u=4.58;
+    const u=i===0?4.29:4.58;
     tube(0x736763,[u,v,.228],[u,v,.242],.328);
     tube(0x423b3a,[u,v,.242],[u,v,.247],.302);
     for(const s of [-1,1])box(0x201d1e,u+s*.19,v,.249,.027,.069,.006);

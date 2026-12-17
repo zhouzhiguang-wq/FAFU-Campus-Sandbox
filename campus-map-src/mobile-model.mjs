@@ -4,7 +4,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { Box3, Matrix4, Quaternion, Vector3, Color } from 'three';
 
-const separate = /^(water|grass|grass_bank|sidewalk|qs_.*|night_.*|dorm_green_glass|window_lit|zijin_night_.*|turf_.*|track_surface|bowen_road|bowen_pavers)$/;
+const separate = /^(water|hills|forest|lawn_far|grass|grass_bank|sidewalk|qs_.*|night_.*|dorm_green_glass|window_lit|zijin_night_.*|turf_.*|track_surface|bowen_road|bowen_pavers)$/;
 const sampleColours = {
   sidewalk:0xc6c0b4, entry_tile_roof:0x46586e, care_ashlar:0xe0d8cd,
   bridge_stone:0xbdb9b2, qingyun_granite:0xb9b9b6, qingyun_infill:0xd3cfc6,

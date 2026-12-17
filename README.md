@@ -19,12 +19,14 @@
 ## 白天街景与实拍细节
 
 - [仁德楼西面](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P03&angle=exitView)可看绿篱和铁树。[近看窗格](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P03&angle=streetView)时移动镜头，可观察玻璃的色调和天空、树影与楼群的倒影。
-- [弘毅文体馆西路](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=southView)可看校庆灯旗、场名、消防标线和排水口。[进入西廊](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=courtyardView)可看格栅顶和石凳。
+- [弘毅文体馆西路](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=southView)可看道路左侧的绿化带、校庆灯旗、场名、消防标线和排水口。[近看花池](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=laneView)可看高矮两株树、斜撑、灌木和消防栓。[进入西廊](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P06&angle=courtyardView)可看格栅顶和石凳。
 - [从南岸看青云桥](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=B03&angle=southView)可看三孔石拱。[从凌云桥看鹤鸣苑](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R01&angle=reverseView)可对照河岸和楼翼。
 - 博文图书馆台阶上，南侧为[江一真像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=approachView)，北侧为[林景润像](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=panoramaView)。[南侧停车区](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P01&angle=laneView)在车库入口外。
 - [梧桐餐厅](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P05&angle=streetView)可看第四食堂与人工智能学院门牌。[敏学园②六楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=T02&angle=reverseView)可以望向③号楼。
 
-网页和离线版都在加载时应用 `campus-map-src/survey-*.mjs` 中的建模与材质。玻璃按窗格和观察角度模拟透光、反射与室内遮挡，倒影使用校区建筑高度和植被分布近似计算。树木、灯位、桥拱尺寸按照片和现有路网估算，远处仍有程序生成的植被。铭文只转录能辨认的部分。
+网页和离线版都在加载时应用 `campus-map-src/survey-*.mjs` 中的建模与材质。白天模拟晴天下午的光照。建筑石材、墙砖和金属按材质区分表面起伏与反光。玻璃按窗格和观察角度模拟透光、反射与室内遮挡。近景中可见面积较大的一个玻璃立面会实时反射场景，其余窗格按校区建筑高度和植被分布估算倒影。树木、灯位、桥拱尺寸按照片和现有路网估算，远处仍有程序生成的植被。铭文只转录能辨认的部分。
+
+调整建筑首层轮廓、柱廊或路边构件后，可运行 `node tools/build-occlusion.mjs` 重新生成墙脚和柱脚的环境遮蔽数据，再重新打包。
 
 这些细节没有写入基础 GLB 或 Blender 工程。若将新增的敏学园②③楼间路 RD170、青云桥起拱、田径场灯杆移动或文体馆西路标线做进底模，需同步调整对应网页模块，以免重复绘制或移动。
 

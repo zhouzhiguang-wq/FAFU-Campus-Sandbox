@@ -11,8 +11,8 @@ export function addDaylight(scene, sun, renderer) {
     toneMapped: false,
     uniforms: {
       ...uniforms,
-      horizon: { value: new THREE.Color(0xc7e4fa) },
-      zenith: { value: new THREE.Color(0x236ec0) },
+      horizon: { value: new THREE.Color(0xcfe5f8) },
+      zenith: { value: new THREE.Color(0x397abe) },
       sunDirection: { value: sun.position.clone().normalize() },
       nightSky: { value: false },
     },
@@ -60,8 +60,8 @@ export function addDaylight(scene, sun, renderer) {
   const res=Math.min(renderer.capabilities.maxTextureSize,mobile?2048:4096);
   renderer.shadowMap.type=THREE.PCFShadowMap;
   sun.shadow.mapSize.set(res,res);
-  sun.shadow.intensity=.92;
-  sun.shadow.radius=1.56;
+  sun.shadow.intensity=.94;
+  sun.shadow.radius=1.75;
   sun.shadow.bias=-.000022;
   const offset=sun.position.clone(), focus=new THREE.Vector3();
   scene.add(sun.target);
@@ -71,9 +71,9 @@ export function addDaylight(scene, sun, renderer) {
     const overhead = THREE.MathUtils.smoothstep(camera.position.y, 12, 245);
     const night=skyMaterial.uniforms.nightSky.value;
     scene.fog.density=night ? THREE.MathUtils.lerp(.00038,.00017,overhead)
-      : THREE.MathUtils.lerp(.00015,.000075,overhead);
+      : THREE.MathUtils.lerp(.00031,.00009,overhead);
     // Snap the light frustum in chunks. No shadow redraws on stationary frames.
-    const radius=night || camera.position.y>106 ? 540 : camera.position.y>28 ? 246 : 106;
+    const radius=night || camera.position.y>106 ? 540 : camera.position.y>28 ? 246 : camera.position.y>12 ? 122 : 80;
     const step=radius*.42;
     camera.getWorldDirection(focus).multiplyScalar(radius*.31).add(camera.position);
     const x=radius===540?0:Math.round(focus.x/step)*step;
@@ -83,7 +83,7 @@ export function addDaylight(scene, sun, renderer) {
     previous=key;
     sun.target.position.set(x,0,z);
     if(!night)sun.position.copy(offset).add(sun.target.position);
-    sun.shadow.normalBias=Math.max(.019,.43*2*radius/res);
+    sun.shadow.normalBias=Math.max(.012,.43*2*radius/res);
     sun.shadow.bias=-.000009-radius*.000000073;
     Object.assign(sun.shadow.camera,{ left:-radius,right:radius,top:radius,bottom:-radius,near:2,far:1560 });
     sun.shadow.camera.updateProjectionMatrix();

@@ -1,4 +1,8 @@
 // Daylight materials shared by the full model and the high-resolution mobile tiles.
+import { constructionType, normalFinish, relief, specularFinish, stoneTexture } from './survey-surfaces.mjs';
+import { hillsideGLSL } from './survey-hills.mjs';
+import { facadeReflection } from './survey-reflection.mjs';
+import { createOcclusion, occlusionGLSL } from './survey-occlusion.mjs';
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 import { groundPoint } from './campus-landscape.mjs';
@@ -43,6 +47,7 @@ function heightAtlas(trees) {
 }
 
 const helpers = `
+${occlusionGLSL}
 varying vec3 surveyPoint;
 uniform float qsDay;
 float grainHash(vec2 p) {
@@ -80,10 +85,15 @@ varying vec4 paneCentre;
 uniform sampler2D qsMap;
 uniform float qsReflect;
 uniform vec3 qsTint;
+uniform vec3 qsSun;
+uniform vec4 qsPlane;
+uniform sampler2D qsMirror;
+uniform mat4 qsProjection;
 vec3 skyAndBuildings(vec3 origin,vec3 dir,float blur){
-  vec3 sky=mix(vec3(.68,.827,.96),vec3(.084,.325,.742),sqrt(clamp(dir.y*1.63,0.,1.)));
-  sky=mix(sky,vec3(1.02,1.04,1.1),.65*fairClouds(dir));
-  sky+=vec3(1.,.91,.73)*4.*pow(clamp(dot(dir,normalize(vec3(.68,.91,.54))),0.,1.),165.);
+  vec3 sky=mix(vec3(.66,.81,.94),vec3(.048,.22,.59),pow(clamp(dir.y,0.,1.),.63));
+  sky=mix(sky,vec3(1.12,1.11,1.08),.78*fairClouds(dir));
+  float cosine=clamp(dot(dir,qsSun),0.,1.);
+  sky+=vec3(1.,.91,.73)*(.19*pow(cosine,34.)+3.1*pow(cosine,520.));
   bool clearWall=false;
   float dist=2.;
   for(int i=0;i<20;i++){
@@ -100,7 +110,7 @@ vec3 skyAndBuildings(vec3 origin,vec3 dir,float blur){
       vec2 cell=vec2((p.x+p.z)/3.9,p.y/3.58);
       vec2 uv=abs(fract(cell)-.5);
       float win=1.-smoothstep(.228-blur,.267+blur,max(uv.x,uv.y));
-      return mix(mix(vec3(.368,.349,.315),vec3(.057,.093,.121),win),sky,.0017*dist);
+      return mix(mix(vec3(.48,.46,.425),vec3(.057,.093,.121),win),sky,.0017*dist);
     }
     if(p.y<cover.g*63.75*(.78+.32*grain(p.xz*1.66)) && p.y>cover.g*16.){
       return mix(vec3(.023,.061,.031),vec3(.123,.191,.089),grain(p.xz*1.32));
@@ -129,21 +139,40 @@ if(qsDay>.01){
   vec3 reflected=reflect(incident,worldNormal);
   reflected.y+=(seed-.5)*.011;
   reflected.xz+=tangent*.009*(tint-.5);
+  // Blend the real, clipped campus reflection across coplanar panes.
+  // A tiny bow in each glass sheet distorts reflected silhouettes.
   vec3 outside=skyAndBuildings(surveyPoint,reflected,.025+.056*seed);
+  float weight=abs(dot(worldNormal,qsPlane.xyz));
+  float offset=abs(dot(qsPlane,vec4(surveyPoint,1.)));
+  if(weight>.989 && offset<1.48) {
+    vec4 projected=qsProjection*vec4(surveyPoint,1.);
+    vec2 uv=projected.xy/max(projected.w,.01);
+    vec2 bend=sin((wall-vec2(dot(centre.xz,tangent),centre.y))*2.15);
+    uv+=.0017*bend+.0046*(vec2(seed,tint)-.5);
+    float border=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));
+    float coverage=smoothstep(.0,.055,border)*(1.-smoothstep(.25,1.48,offset));
+    vec3 mirror=texture2D(qsMirror,uv).rgb;
+    outside=mix(outside,mirror,.96*coverage);
+  }
   vec2 back=wall+vec2(dot(tangent,incident.xz),incident.y)*(1.61/max(.22,facing));
-  float transmittance=.12+.75*seed;
-  float blinds=smoothstep(.683,.76,tint)*step(fract(wall.y/3.55),.79);
-  vec3 interior=mix(vec3(.019,.035,.049),vec3(.17,.142,.102),tint*tint);
-  interior*=.58+.44*grain(floor(back*vec2(.61,.33)));
-  interior+=blinds*vec3(.111,.097,.071)*(.73+.27*cos(back.y*61.)*fade);
-  vec3 tone=mix(qsTint,vec3(.98,.924,.851),.34*tint);
-  tone*=mix(vec3(.87,1.01,.95),vec3(1.11,1.,1.05),seed);
-  float reflectivity=mix(qsReflect*(.52+.64*tint),.88,fresnel);
-  // Allow a small amount of real background to show through glazed openings.
-  // Backed window inserts also have a recessed, parallax-shifted interior.
-  diffuseColor.a*=1.-transmittance*(1.-fresnel)*(.20-.13*blinds);
-  vec3 filtered=mix(outgoingLight*.44,interior*transmittance,.68);
-  outgoingLight=mix(filtered,outside*tone,reflectivity)+.22*outgoingLight;
+  float transmittance=.24+.57*seed;
+  // Vary curtain height per bay and project the recess behind the facade.
+  float blinds=smoothstep(.65,.76,tint)*step(fract((wall.y+.05)/3.55),.43+.47*seed);
+  float soft=1.-smoothstep(.004,.072,length(fwidth(back)));
+  float slats=cos(back.y*71.)*soft;
+  float folds=sin(back.x*17.+.7*sin(back.x*6.))*soft;
+  float room=grain(floor(back*vec2(.52,.295)));
+  vec3 interior=mix(vec3(.021,.035,.044),vec3(.155,.132,.111),tint*tint);
+  interior*=.52+.53*room;
+  interior+=blinds*mix(vec3(.154,.15,.143),vec3(.227,.198,.152),seed)
+      *(.76+(.12*slats+.13*folds)*fade);
+  vec3 tone=mix(qsTint,vec3(.97,.955,.925),.26*tint);
+  tone*=mix(vec3(.83,1.02,.91),vec3(1.095,.995,1.075),seed);
+  float reflectivity=mix(qsReflect*(.76+.46*tint),.91,fresnel);
+  diffuseColor.a*=1.-transmittance*(1.-fresnel)*(.24-.18*blinds);
+  // Keep glazing darker than the sky even where direct sun hits the facade.
+  vec3 filtered=mix(diffuseColor.rgb*.21,interior*transmittance,.68);
+  outgoingLight=mix(filtered,outside*tone,reflectivity)+.11*outgoingLight;
 }
 `;
 
@@ -156,7 +185,7 @@ if(qsDay>.01){
   float detail=1.-smoothstep(25.,112.,range);
   float speck=grain(uv*38.)-.5;
   float wash=grain(uv*.62)-.5;
-  float contact=smoothstep(.01,1.85,pt.y);
+
   #ifdef QS_LEAF
     float cluster=grain(uv*3.78+pt.y)+.57*grain(uv*16.9);
     outgoingLight*=vec3(.98,1.03,.95)*(.35+.73*cluster+.32*detail*speck);
@@ -172,29 +201,23 @@ if(qsDay>.01){
     outgoingLight*=(.66+.35*stratum+.37*wash+.21*speck+.31*mineral)
         *mix(vec3(.64,.72,.59),vec3(1.),smoothstep(.07,.48,pt.y));
   #elif defined(QS_HILL)
-    float forest=grain(uv*.086)*.73+grain(uv*.42)*.31+.24*grain(uv*.92);
-    float ridges=grain((pt.xz+pt.y*.63)*.018);
-    vec3 canopy=outgoingLight*(.45+.98*forest+.26*ridges);
-    // Retain intermediate ridges under a blue aerial perspective.
-    float aerial=.19+.39*smoothstep(270.,1580.,range);
-    outgoingLight=mix(canopy,vec3(.19,.315,.454),aerial)*(.86+.23*forest+.065*ridges);
+    ${hillsideGLSL}
   #elif defined(QS_PAVEMENT)
     // Grey binder, warm aggregate and finer stone flecks at pedestrian range.
     vec3 binder=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.23,.63,.14))),.53);
     float wear=grain(uv*.175)+.59*grain(uv*1.87);
     float aggregate=grain(uv*84.1)-.5;
     float closeUp=1.-smoothstep(.002,.049,length(fwidth(uv)));
-    outgoingLight=binder*vec3(1.27,1.13,1.04)*(.91+.15*wear+.25*detail*speck+.49*closeUp*aggregate)
+    outgoingLight=binder*vec3(1.32,1.19,1.115)*(.91+.15*wear+.174*detail*speck+.402*closeUp*aggregate)
         +vec3(.004,.003,.002)*wear;
   #elif defined(QS_GROUND)
     outgoingLight*=(.97+.18*wash+.17*detail*speck);
   #else
-    outgoingLight*=(.986+.07*wash+.093*detail*speck)*(.764+.236*contact);
-    #ifdef QS_TILE
-      vec2 grid=abs(fract(uv*vec2(11.8,13.5))-.5);
-      float mortar=smoothstep(.434,.498,max(grid.x,grid.y));
-      outgoingLight*=1.-.173*mortar*(1.-smoothstep(.011,.083,length(fwidth(uv))));
-    #endif
+    outgoingLight*=(.986+.07*wash+.093*detail*speck);
+    ${specularFinish}
+  #endif
+  #if !defined(QS_LEAF) && !defined(QS_HILL)
+    outgoingLight*=contactLight(pt,inverseTransformDirection(normal,viewMatrix),range);
   #endif
 }
 `;
@@ -257,7 +280,11 @@ export function identifyPanes(mesh){
   geometry.setAttribute('qsPanel',anchor);
 }
 
-export function surveyMaterials(renderer,trees) {
+export function surveyMaterials(renderer,trees,sun) {
+  const mirror=facadeReflection(renderer);
+  const qsMineral={value:stoneTexture(renderer)};
+  const qsOcclusion={value:createOcclusion(renderer)};
+  const qsSun={value:sun.position.clone().normalize()};
   const day={value:1};
   const atlas={value:heightAtlas(trees)};
   const done=new WeakSet();
@@ -270,15 +297,15 @@ export function surveyMaterials(renderer,trees) {
       const name=mat.name;
       const glass=glazing.test(name);
       const leaf=/^leaf|_leaf|canopy_leaf|grove_foliage/.test(name)&&!glass;
-      const lawn=/^qs_turf|grass|_lawn|lawn_far|^green_[abc]/.test(name);
+      const lawn=/^qs_turf|grass|_lawn|^green_[abc]/.test(name);
       const rock=/rock|qs_stone/.test(name);
-      const hills=/^hills|^forest/.test(name);
+      const hills=/^hills|^forest|^lawn_far/.test(name);
       const ground=/^qs_(asphalt|slab|turf|curb)|pavers?|grass_bank|^grass$|sidewalk/.test(name);
-      const tile=/mosaic|tile_[0-5]|lab_tile|aerial_wall|dorm_wall/.test(name);
+      const surface=constructionType(name);
       const shop=name==='care_merlot'||name==='care_glass';
-      if(!shop&&!glass&&!leaf&&!ground&&!lawn&&!rock&&!tile&&!hills&&!/stone|granite|ashlar|porch|base|wall|trim|roof|survey_brick|qs_band/.test(name))continue;
+      if(!shop&&!glass&&!leaf&&!ground&&!lawn&&!rock&&!surface&&!hills&&!/stone|granite|ashlar|porch|base|wall|trim|roof|survey_brick|qs_band/.test(name))continue;
       const cool=/survey_blue|pond_glass|entry_glass|lab_glass/.test(name);
-      const tint=cool ? 0xb8defa : /green|dorm|ls_pane/.test(name)?0xabdad5:0xc1d6ed;
+      const tint=cool ? 0xcce3ee : /green|dorm|ls_pane/.test(name)?0xb5d7ce:0xcadceb;
       if(glass){
         mat.roughness=cool ? .129 : .213;
         mat.metalness=.18;
@@ -287,12 +314,12 @@ export function surveyMaterials(renderer,trees) {
       }
       const prior=mat.onBeforeCompile;
       const token=mat.customProgramCacheKey();
-      const kind=shop&&!glass?'SIGN':glass?'PANE':leaf?'LEAF':lawn?'GRASS':rock?'ROCK':hills?'HILL':name.startsWith('qs_asphalt')?'PAVEMENT':ground?'GROUND':tile?'TILE':'WALL';
+      const kind=shop&&!glass?'SIGN':glass?'PANE':leaf?'LEAF':lawn?'GRASS':rock?'ROCK':hills?'HILL':name.startsWith('qs_asphalt')?'PAVEMENT':surface||(ground?'GROUND':'WALL');
       mat.customProgramCacheKey=()=>token+'-survey-'+kind+(shop?'-market':'');
       mat.onBeforeCompile=(shader,gl)=>{
         prior.call(mat,shader,gl);
-        Object.assign(shader.uniforms,{qsMap:atlas,qsDay:day,
-          qsReflect:{value:cool ? .465 : /hy_glass|shade/.test(name) ? .245 : .303},
+        Object.assign(shader.uniforms,mirror.uniforms,{qsMap:atlas,qsDay:day,qsOcclusion,qsSun,qsMineral,
+          qsReflect:{value:cool ? .56 : /hy_glass|shade/.test(name) ? .315 : .405},
           qsTint:{value:new THREE.Color(tint)}});
         shader.vertexShader='varying vec3 surveyPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
           #include <project_vertex>
@@ -312,11 +339,13 @@ export function surveyMaterials(renderer,trees) {
               paneCentre=vec4((modelMatrix*centre).xyz,qsPanel.w);
             `);
         }
+        if(surface)shader.fragmentShader=relief+shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+normalFinish);
         shader.fragmentShader='#define QS_'+kind+'\n'+helpers+(glass?clouds+reflectGlass:'')+'\n'+
           shader.fragmentShader.replace('#include <opaque_fragment>',(glass?pane:finish)+(shop?market:'')+'\n#include <opaque_fragment>');
       };
       mat.needsUpdate=true;
     }
   }
-  return {register,night(enabled){day.value=enabled?0:1;}};
+  return {register,update:mirror.update,night(enabled){day.value=enabled?0:1;}};
 }

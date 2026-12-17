@@ -1,5 +1,7 @@
 import { archQingyun } from './survey-qingyun.mjs';
 import {alignTrack} from './survey-align.mjs';
+import { alignHongyi } from './survey-hongyi.mjs';
+import { alignWestRoad } from './survey-west-road.mjs';
 import {alignSports} from './survey-sports.mjs';
 import { identifyPanes } from './survey-light.mjs';
 import * as THREE from 'three';
@@ -142,7 +144,8 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       });
       await Promise.all(assignments);
       if(item.campusId==='S01') alignTrack(group);
-      if(item.campusId==='P06') alignSports(group);
+      if(item.campusId==='P06') { alignSports(group); alignHongyi(group); }
+      if(item.campusId==='P06' || item.campusId==='L09') alignWestRoad(group,item.campusId);
       if(item.campusId==='B03') archQingyun(group);
       for(const m of defaults) m.dispose();
       if (!wanted.includes(item) || controller.signal.aborted) return;
