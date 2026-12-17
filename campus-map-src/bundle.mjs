@@ -21,6 +21,7 @@ const [template, startup, css, catalogFile, model, poster, portrait, bundle] = a
   build({
     entryPoints: [path.join(source, 'campus.mjs')],
     bundle: true,
+    loader: { '.jpg': 'dataurl' },
     format: 'iife',
     target: 'es2019',
     minify: true,

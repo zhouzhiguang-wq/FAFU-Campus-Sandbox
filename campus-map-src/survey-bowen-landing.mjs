@@ -93,15 +93,15 @@ export function addLanding(kit,f){
   const {box,tube}=f,{lamp,metal}=kit;
   const granite=kit.material('entry_granite_lantern',{roughness:.69});
   const steel=0xb9baba,ink=0x303034;
-  function lantern(u,v,north){
+  function lantern(u,v,north,turn=0){
     if(north){
       box(0x918e89,u,v,.8,.458,.428,1.098,granite);
       box(0xa19e99,u,v,1.327,.502,.521,.096,granite);
       box(0x424144,u,v,1.48,.314,.314,.222,metal);
     }
     for(const s of [-1,1]){
-      box(ink,u,v+s*.232,.763,.229,.022,.647,metal);
-      box(0x706f6b,u,v+s*.245,.763,.189,.014,.599,granite);
+      box(ink,u-s*.232*Math.sin(turn),v+s*.232*Math.cos(turn),.763,.229,.022,.647,metal,turn);
+      box(0x706f6b,u-s*.245*Math.sin(turn),v+s*.245*Math.cos(turn),.763,.189,.014,.599,granite,turn);
     }
     box(ink,u,v,1.596,.382,.378,.048,metal);
     box(ink,u,v,1.389,.369,.37,.041,metal);
@@ -124,19 +124,53 @@ export function addLanding(kit,f){
     for(let k=0;k<6;k++)tube(steel,[x,z,.42+.12*k],[u,v,.42+.12*k],.019);
     if(braces)for(const t of [.30,.70]){
       const p=x+(u-x)*t,q=z+(v-z)*t;
-      tube(steel,[p,q,.304],[p,q-.063,.666],.036);
-      tube(steel,[p,q-.063,.666],[p,q+.12,1.118],.036);
+      const dx=(v-z)/l,dz=(x-u)/l;
+      const mid=[p+.063*dx,q+.063*dz,.666];
+      tube(steel,[p,q,.284],mid,.036);
+      tube(steel,mid,[p,q,1.118],.036);
     }
   }
-  for(let j=0;j<6;j++)lantern(6.28+3.021*j,-22.72,false);
-  panel(5.58,-21.76,6.28,-22.72,false);
-  const first=-6.99,depth=-23.68,step=2.965;
-  box(0x83817c,-13.04,-23.41,-.18,12.53,1.08,.926,granite);
-  panel(-6.68,-21.95,first,depth,false);
+  for(let j=0;j<6;j++)lantern(6.28+3.021*j,-24.41,false);
+  panel(5.69,-24.25,6.28,-24.41,false);
+  const first=-7.34,depth=-24.69,step=2.965;
+  box(0x83817c,-13.15,-24.34,-.18,13.04,1.21,.926,granite);
+  for(let j=0;j<18;j++)box(j%2?0xb4b1a9:0xb2ada5,-7.02-.721*j,-24.42,.291,.713,.958,.036,granite);
+  panel(-6.68,-24.44,first,depth,false);
   for(let j=0;j<5;j++){
     const x=first-j*step;
     lantern(x,depth,true);
     if(j<4)panel(x,depth,x-step,depth,true);
+  }
+  // From the stair the near lamp pillars frame an open centre. At the
+  // far end the two rails turn *away* from each other across the water.
+  // The access strip between the inner posts stays open to the island.
+  for(const sign of [-1,1]){
+    const start=sign<0?24.44:24.25,x=sign<0?-6.68:5.69;
+    const d=sign<0?38.65:38.46;
+    const edge=x+.0155*(d-start),outer=edge+sign*3.67,inner=edge-sign*2.03;
+    const l=Math.hypot(edge-x,d-start);
+    box(0x908f8b,(edge+x)/2,-(d+start)/2,.307,.36,l+.32,.082,granite,.0155);
+    for(let i=0;i<=4;i++){
+      const a=x+(edge-x)*i/4,b=-start-(d-start)*i/4;
+      lantern(a,b,true,Math.PI/2);
+      if(i)panel(a-(edge-x)/4,b+(d-start)/4,a,b,true);
+    }
+    // Coped stone abutments and the low, unlit cross rails, with no
+    // planter running alongside the clear span (1CEC5190 and 130103).
+    const mid=(inner+outer)/2;
+    box(0x87817a,mid,-d-2.84,-.14,6.18,6.11,.761,granite);
+    box(0x9f9d95,mid,-d,.265,6.19,.43,.103,granite);
+    box(0x878782,inner,-d-1.92,.32,.303,4.16,.161,granite);
+    for(const x0 of [inner,outer]){
+      box(0x94918c,x0,-d,.776,.307,.317,1.022,granite);
+      box(0xb5b2ad,x0,-d,1.308,.351,.355,.064,granite);
+    }
+    for(let i=0;i<7;i++)
+      tube(steel,[inner,-d,.42+.129*i],[outer,-d,.42+.129*i],i===6?.045:.022);
+    for(const t of [.215,.64,.835]){
+      const a=inner+(outer-inner)*t;
+      tube(steel,[a,-d,.31],[a,-d,1.21],.035);
+    }
   }
   // Upper edges of the thirty actual granite treads. Retain the existing
   // riser joints and break up the uniform plane with the twin nosing cuts.

@@ -41,8 +41,8 @@ export function addPlaza(scene,materials,trees,heads,moped){
     f.shape(body,white,u,v,y+.371,1,1,1,stripe,a);
     f.shape(handle,pink,u,v,y+.696,1,1,1,solid,a);
   }
-  const positions=[[10.15,19.32],[12.26,19.56],[14.3,20.03],[16.09,20.64],
-    [17.64,21.04],[19.43,21.17],[20.53,20.37]];
+  const positions=[[6.31,19.57],[8.54,19.91],[10.63,20.06],[12.68,20.45],
+    [14.83,20.84],[17.34,21.04],[19.94,20.8]];
   // At the landing the old grass bank rose 6 cm above the apron.
   // Extend the stone paving to the rail before setting the cones on top.
   const stone=kit.material('bowen_apron_granite',{roughness:.65});
@@ -75,7 +75,7 @@ export function addPlaza(scene,materials,trees,heads,moped){
   for(let j=0;j<33;j++)box(j%4===0?0xb2aaa2:0xaba396,23.32+j*1.03,-23.27,.224,1.02,.38,.09);
   // Granite balusters carry dark framed lanterns and a polished wood cap.
   for(let j=0;j<=5;j++){
-    const u=6.28+j*3.021,v=-22.72;
+    const u=6.28+j*3.021,v=-24.41;
     box(0x9c9c99,u,v,.779,.453,.42,1.093);
     box(0x565758,u,v+.213,.73,.215,.027,.6,metal);
     box(0x9e9b94,u,v,1.327,.502,.521,.096);
@@ -87,16 +87,23 @@ export function addPlaza(scene,materials,trees,heads,moped){
     for(let k=0;k<6;k++)tube(steel,[u,v,.42+.12*k],[u+3.02,v,.42+.12*k],.019);
     for(const s of [.89,2.1])tube(steel,[u+s,v,.251],[u+s,v+.132,1.13],.037);
   }
+  // Extend the southern paving with the cross rail, including the short
+  // return at the road. The curb continues into the original shore wall.
+  box(0x8a8680,13.866,-23.54,.004,16.166,2.22,.574,stone);
+  for(let i=0;i<16;i++)for(let j=0;j<2;j++){
+    const tone=i===7?0x757576:[0xb2aea8,0xbab8b3,0xb6b4ae][(i+j)%3];
+    box(tone,6.294+1.01*i,-23.05-1.038*j,.302,.997,1.029,.046,stone);
+  }
   // Twin waste bin and stone bench at the south end of the waterside rail.
   for(let i=0;i<2;i++){
-    const v=-21.8+.49*i;
+    const v=-23.46+.49*i;
     box(steel,20.71,v,.677,.342,.47,.805,metal);
     box(ink,20.514,v,.947,.028,.355,.192);
     box(i?0x414d51:0x4176a2,20.515,v,.63,.019,.236,.254);
   }
-  box(ink,20.7,-21.566,1.13,.543,1.081,.068);
-  box(0xa4a09a,17.91,-22.15,.671,2.21,.43,.127);
-  for(const u of [17.14,18.67])box(0x928f87,u,-22.15,.449,.21,.378,.369);
+  box(ink,20.7,-23.226,1.13,.543,1.081,.068);
+  box(0xa4a09a,17.91,-23.81,.671,2.21,.43,.127);
+  for(const u of [17.14,18.67])box(0x928f87,u,-23.81,.449,.21,.378,.369);
 
   function barrier(u,v,a,len){
     const at=(x,h)=>[u+x*Math.cos(a),v+x*Math.sin(a),h];

@@ -71,8 +71,7 @@ export function addQingyun(scene,materials){
   // of grade so it stays on the bridge deck and the level approach.
   const paint=kit.material('qingyun_paint',{roughness:.87,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const mark=[];
-  const band=(a,h1,w1,b,h2,w2)=>{
-    const z=-3.71;
+  const band=(a,h1,w1,b,h2,w2,z=-3.71)=>{
     for(const [u,y,w] of [[a,h1,-w1],[a,h1,w1],[b,h2,-w2],[b,h2,-w2],[a,h1,w1],[b,h2,w2]]){
       mark.push(u,y+.008,z+w);
     }
@@ -80,6 +79,22 @@ export function addQingyun(scene,materials){
   band(27.42,.301,.013,28.56,.27,.372);
   band(28.56,.27,.372,28.73,.258,.425);
   band(28.73,.258,.107,31.87,.258,.107);
+  // Looking out from the library, there are two opposing arrows on
+  // the first slope. Use its actual grade breaks so the paint lies flat.
+  const grade=[-28.56,-26.08,-23.60,-21.11];
+  function paintedRun(z,a,b,w0,w1){
+    const width=x=>w0+(w1-w0)*(x-a)/(b-a);
+    for(let i=1;i<grade.length;i++){
+      const lo=grade[i-1],hi=grade[i];
+      const h=x=>THREE.MathUtils.lerp(deck(lo),deck(hi),(x-lo)/(hi-lo))+.006;
+      const l=Math.max(lo,a),r=Math.min(hi,b);
+      if(r>l)band(l,h(l),width(l),r,h(r),width(r),z);
+    }
+  }
+  paintedRun(-3.71,-27.91,-26.62,.015,.443);
+  paintedRun(-3.71,-26.62,-23.78,.108,.108);
+  paintedRun(3.71,-27.91,-25.07,.108,.108);
+  paintedRun(3.71,-25.07,-23.78,.443,.015);
   const stroke=new THREE.BufferGeometry();
   stroke.setAttribute('position',new THREE.Float32BufferAttribute(mark,3));
   stroke.computeVertexNormals();
@@ -194,16 +209,18 @@ export function addQingyun(scene,materials){
   const stoneGeo=new THREE.DodecahedronGeometry(.5,1);
   const crown=new THREE.IcosahedronGeometry(.5,1);
   const leaf=kit.material('waterfront_leaf');
-  // Keep the low red hedge behind the granite edge of the waterside path.
+  // The crescent is a public stair, not a planted divider. Keep the
+  // open upper tread clear up to the short bed at the bridge abutment.
   for(let j=0;j<=53;j++){
-    const a=.49+1.848*j/53;
-    island.shape(crown,j%3?0x642639:0x7e3747,2.55+10.36*Math.cos(a),-1.85-9.93*Math.sin(a),
-      .823,1.12,1.03,.68+rnd()*.16,leaf,a);
+    const a=.49+1.848*j/53,variation=rnd();
+    if(a>1.15)continue;
+    island.shape(crown,j%3?0x304b25:0x42602b,2.55+10.36*Math.cos(a),-1.85-9.93*Math.sin(a),
+      .74,1.08,.99,.62+variation*.13,leaf,a);
   }
-  for(const a of [.84,1.29,1.84]){
+  for(const a of [.65,.86,1.08]){
     const x=2.55+10.09*Math.cos(a),z=-1.85-9.66*Math.sin(a);
-    island.tube(0x634836,[x,z,.36],[x,z,2.06],.081,kit.solid);
-    shrub(x,z,1.46,1.22,1.06);
+    island.tube(0x634836,[x,z,.36],[x,z,1.52],.069,kit.solid);
+    shrub(x,z,1.11,.92,.91);
   }
   function shrub(x,z,w,h,base=.085){
     for(let k=0;k<8;k++){

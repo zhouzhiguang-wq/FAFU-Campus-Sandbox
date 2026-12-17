@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+// Official artwork from https://www.fafu.edu.cn/5250/list.htm
+// https://www.fafu.edu.cn/_upload/article/images/1a/ee/495ddc7942ee920d0a9a58e23346/480a06c0-12a8-4a9c-9c93-90890d3baee3.jpg
+import fafuEmblem from './fafu-emblem.jpg';
 import { parts } from './survey-parts.mjs';
 import { identifyPanes } from './survey-light.mjs';
 
@@ -100,11 +103,11 @@ function elevation(scene,materials,name,angle){
     for(const mesh of kit.root.children)if(mesh.material===pane||mesh.material===darkPane)identifyPanes(mesh);
   }
   return {box,face,tube,stone,band,curtain,grille,sash,granite,frame,
-    grout,iron,shadow,sand,pale,muted,finish,kit};
+    grout,iron,shadow,sand,pale,muted,finish,kit,shape:f.shape};
 }
 
 export function addRendeFront(scene,materials){
-  const {kit,box,face,tube,stone,band,curtain,grille,sash,granite,frame,
+  const {kit,box,face,tube,shape,stone,band,curtain,grille,sash,granite,frame,
     grout,iron,sand,pale,muted,finish}=elevation(scene,materials,
       '仁德楼 · 西侧幕墙、石材与入口',Math.PI/15+Math.PI/2);
   const gridBase=9.95,gridStep=2.974;
@@ -202,26 +205,15 @@ export function addRendeFront(scene,materials){
     box(0x9b2232,x,18.376,2.168,.936,.019,.22);
     for(const h of [2.024,2.31])box(0xe6e3df,x,18.378,h,.936,.019,.041);
   }
-  // Ring and central relief only. The small print cannot be read in 105109.
-  const medallion=kit.texture('rende_door_relief',256,256,g=>{
-    function circle(r,fill){
-      g.fillStyle=fill;g.beginPath();g.arc(128,128,r,0,Math.PI*2);g.fill();
-    }
-    circle(127,'#23403a');circle(119,'#e5e7d5');
-    g.strokeStyle='#254f48';g.lineWidth=8;g.beginPath();
-    g.arc(128,128,97,-.42,3.74);g.stroke();
-    g.lineWidth=17;g.beginPath();g.moveTo(181,69);
-    g.bezierCurveTo(196,166,91,193,103,116);
-    g.bezierCurveTo(109,76,151,77,138,123);g.stroke();
-    g.lineWidth=7;g.strokeStyle='#9a6759';g.beginPath();
-    g.arc(128,128,78,-.24,3.31);g.stroke();
-    for(let i=0;i<7;i++){
-      const a=3.74+i*.304;
-      g.fillStyle='#23403a';g.beginPath();
-      g.arc(128+96*Math.cos(a),128+96*Math.sin(a),6,0,Math.PI*2);g.fill();
-    }
-  },{alphaTest:.5});
-  face(medallion,0,18.323,4.478,.794,.794);
+  // The round seal sits on the central transom. The source has uneven
+  // white margins; the square UV region encloses the whole green ring.
+  const seal=new THREE.TextureLoader().load(fafuEmblem);
+  seal.colorSpace=THREE.SRGBColorSpace;
+  seal.repeat.set(448/500,448/491);seal.offset.set(23/500,21/491);
+  seal.anisotropy=8;
+  const medallion=kit.material('rende_door_relief',{map:seal,roughness:.49});
+  shape(new THREE.CylinderGeometry(.397,.397,.025,80),0xc0bfb3,0,18.326,4.478,1,1,1,frame,0,Math.PI/2);
+  shape(new THREE.CircleGeometry(.395,80),0xffffff,0,18.34,4.478,1,1,1,medallion);
   box(0xb16f33,6.035,18.272,2.92,.375,.055,.164,frame);
 
   // Short run of steps, with solid side cheeks continuing into the landing.
