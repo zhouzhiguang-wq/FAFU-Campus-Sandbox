@@ -196,6 +196,28 @@ body.night {
 }
 #moon-view[hidden] { display: none; }
 #moon-view svg { color: #ffe4a6; }
+#night-loading {
+  position:absolute; z-index:3; left:50%; top:clamp(76px, 12%, 112px); transform:translateX(-50%);
+  width:min(318px, calc(100% - 32px)); padding:13px 17px 16px; pointer-events:none;
+  background:linear-gradient(115deg,#192d48fa,#0f1c31fa); color:#f5f8ff;
+  border:1px solid #b2d5ed54; border-radius:12px; box-shadow:0 6px 24px #06132642;
+}
+.night-heading { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; }
+.night-heading svg { color:#ffe4a6; }
+#night-percent { margin-left:auto; color:#b1ede2; font-variant-numeric:tabular-nums; }
+.night-track { position:relative; overflow:hidden; margin-top:11px; height:6px; border-radius:6px; }
+#night-progress { display:block; appearance:none; width:100%; height:100%; border:0; background:#41516b; color:#92decd; }
+#night-progress::-webkit-progress-bar { background:#41516b; }
+#night-progress::-webkit-progress-value { background:#92decd; border-radius:6px; }
+#night-progress::-moz-progress-bar { background:#92decd; border-radius:6px; }
+@media (prefers-reduced-motion:no-preference) {
+  .night-track:has(progress:not([value="100"]))::after {
+    content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent 30%,#ffffff46,transparent 70%);
+    animation:night-sweep 1.4s linear infinite;
+  }
+  @keyframes night-sweep { from { transform:translateX(-75%); } to { transform:translateX(75%); } }
+}
+@media (forced-colors:active) { #night-progress { appearance:auto; } }
 #moon-view[aria-pressed="true"] { border-color: #a4c6ef85; }
 @media (max-width: 700px) {
   #moon-view { right: 8px; top: 9px; font-size: 12px; }
