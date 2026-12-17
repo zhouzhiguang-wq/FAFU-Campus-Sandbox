@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
+import { eastLights } from './survey-east-lights.mjs';
 
 // Move the screen and its two rows together, from the lawn across RD26
 // to the river verge. Offsets use the GLB's world axes, in metres.
@@ -8,23 +9,26 @@ const bank = new THREE.Vector3(45.75,0,9.49);
 const endTree = bank.clone().add(new THREE.Vector3(1.53,0,.27));
 const aligned = new WeakSet();
 const frameX=250.531+bank.x,frameZ=21.913+bank.z,angle=.174533;
-const c=Math.cos(angle),s=Math.sin(angle);
-
-// Preserve the procedural planting and its seed, but keep saplings out
-// of the sight line between the pavement and the anniversary lettering.
-export function clearBannerSightline(base){
-  const x=base.x-frameX,z=base.z-frameZ;
-  const u=z*c-x*s,v=x*c+z*s;
-  if(u< -17 || u>4 || v<21 || v>33.4)return;
-  base.x+=(44-v)*c;
-  base.z+=(44-v)*s;
-}
 
 export function alignMeadow(root){
   root.updateWorldMatrix(true,true);
   root.traverse(node=>{
     if(aligned.has(node))return;
     const {trees,box,campusId,source}=node.userData;
+    // In 112729 both lawns are clear up to the side paths. The banyan
+    // behind the statue belongs to a different object and stays in place.
+    if(/^滨水广场 · 乔木(?:\.00[1-6])?$/.test(source)){
+      if(trees)trees.length=0;
+      return;
+    }
+    if(node.name.includes('孔子像对面的草坪') && node.material?.name==='survey_rock'){
+      node.visible=false;
+      return;
+    }
+    if(node.isMesh && /滨水广场.*乔木/.test(node.name) && !node.name.endsWith('007')){
+      node.visible=false;
+      return;
+    }
     if(trees?.length && (campusId==='L06'||source==='滨水广场 · 乔木.007')){
       // Overview stems are in decimetres. L06 also includes the plaza,
       // so its tile must still cover the original paths and the rocks.
@@ -73,16 +77,41 @@ export function addMeadow(scene,materials,trees,heads){
     for(let k=-5;k<=5;k++)pole.box(0x448167,u+.16*k,-32.247,1.08,.031,.033,2.09,metal);
   }
   pole.face(red,-6.71,-32.194,1.28,16.21,1.382);
-  // A high screen of evergreens between the hoarding and the water.
-  for(let j=-9;j<=9;j+=2) {
-    const base=pole.at(j*1.87,-36.65,0);
-    trees.push({base,h:12.74+rand()*4});
+  // The 106 mm view (112733) and the wider 112729 share a station.
+  // Measure image abscissas relative to the ends of the banner. Depth
+  // and crown height cannot be recovered from a single view.
+  const highStems=[
+    [132,37.9,19.7],[171,39.7,21.6],[214,36.9,18.9],[266,39.3,22.4],
+    [318,37.2,20.4],[352,39.6,23.0],[404,36.7,20.4],[469,38.4,22.3],
+    [590,37.6,18.8],[749,39.2,21.2]
+  ];
+  for(const [pixel,d,h] of highStems){
+    const u=-6.71+(pixel-336)*16.21/314;
+    trees.push({base:pole.at(u,-d,0),h,stemRadius:.156,crownRadius:3.35});
   }
-  const rock=frame(250.53,21.91,.17453);
-  for(let i=0;i<8;i++){
-    rock.oval([0x997362,0xb39882,0x74554a][i%3],-6+.87*i,-7.37+Math.sin(i)*.71,.365,
-      1.12,.69,.31+rand()*.41,.12+.37*rand());
+  // Stones back-projected from the common camera in 112729 and 112733.
+  // A long flat stone rests on the central stone, with three small ones around it.
+  const rock=frame(250.531,21.913,angle,.217);
+  const block=new THREE.DodecahedronGeometry(1,1);
+  const vertices=block.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+    const k=1+.08*Math.sin(17*x-11*y+27*z);
+    vertices.setXYZ(i,x*k,Math.max(-.73,Math.min(.84,y*k)),z*k);
   }
+  block.computeVertexNormals();
+  for(const [x,z,y,w,d,h,a,col] of [
+    [-32.78,-10.47,.17,.49,.76,.22,.08,0x867264],
+    [-32.79,-10.49,.455,.48,.95,.245,-.17,0x996952],
+    [-32.86,-11.57,.13,.295,.28,.243,.25,0xc4a386],
+    [-33.57,-10.71,.11,.33,.46,.192,-.24,0xc7a483],
+    [-32.37,-9.09,.145,.296,.287,.215,.31,0xd7b998],
+    [8.21,-15.26,.12,.26,.27,.167,.25,0xd8bda1],
+    [8.48,-13.79,.14,.32,.706,.221,-.21,0xbfa183],
+    [8.91,-12.08,.11,.24,.31,.16,.45,0xd6b393]
+  ])rock.shape(block,col,x,z,y,w,d,h,p.solid,a);
+  // Preserve the previous reed and grass sampling sequence.
+  for(let i=0;i<26;i++)rand();
   // Interleaved, curved blades and two-tone dry seed heads along the bank.
   function tufts(name,count,source,n){
     const points=[],rgb=[],indices=[];
@@ -138,7 +167,9 @@ export function addMeadow(scene,materials,trees,heads){
     const z=17+11*rand(),x=210.33-(z-22)*.162+rand()**1.5*5;
     return [x,.213,z,.026+rand()**3*.137,meadow];
   },6);
-  const walk=frame(210.147,22,.162);
+  // The close-ups record a passing flock, not a permanent landmark.
+  const flock=parts(scene,materials,'东广场 · 鹅群近景');
+  const walk=flock.frame(210.147,22,.162);
   // A broken edge to the paving and patches of earth along the grass.
   for(let i=0;i<39;i++){
     const v=(i-19)*.243;
@@ -147,7 +178,7 @@ export function addMeadow(scene,materials,trees,heads){
   }
   function goose(u,v,a,white,pose,scale){
     const base=walk.at(u,v,u<.13 ? .277 : .218);
-    const f=frame(base.x,base.z,a,base.y);
+    const f=flock.frame(base.x,base.z,a,base.y);
     const belly=white?0xf8f6ed:0xe0c5a1;
     const wing=white?0xe9e7da:0x856955;
     const stripe=white?0xe5d3b7:0x54362a;
@@ -198,21 +229,9 @@ export function addMeadow(scene,materials,trees,heads){
   goose(.546,.145,-2,false,'walk',.95);
   goose(.042,.723,-1.54,false,'rest',.83);
   goose(.828,1.48,-1.24,false,'rest',1.03);
-  // Curved white luminaires on both sides of the lawn, seen from
-  // Qingyun Bridge. Stations follow RD119/47 and RD162/48.
-  function light(x,z,a){
-    const f=frame(x,z,a);
-    f.tube(0x686d73,[0,0,.04],[0,0,.42],.125);
-    f.tube(0xc9cfd3,[0,0,.28],[0,0,5.61],.075);
-    function arc(i){return [0,.97*(1-Math.cos(i*.18)),5.6+Math.sin(i*.18)]}
-    for(let i=0;i<8;i++)f.tube(0xc9cfd3,arc(i),arc(i+1),.061);
-    f.box(0x7b838e,0,1.15,6.601,.26,.746,.106,metal);
-    f.box(0xedfbff,0,1.15,6.537,.218,.681,.046,p.lamp);
-    heads.push(f.at(0,1.15,6.499));
-  }
-  for(const [x,z] of [[180,-17.9],[198.86,-16.28],[219.92,-14.35],[239.2,-12.22],
-      [259.43,-10.4],[278.35,-8.26],[296.13,-6.29]])light(x,z,.099);
-  for(const [x,z] of [[180.22,37.61],[198.52,40.53],[217.83,42.53],[236.64,45.73],
-      [255.82,48.87],[274.83,52.12]])light(x,z,Math.PI+.163);
+  flock.finish();
+  flock.root.visible=false;
+  eastLights(p,heads);
   p.finish();
+  return flock.root;
 }

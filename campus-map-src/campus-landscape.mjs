@@ -1,5 +1,4 @@
 import { makeFoliage } from './survey-trees.mjs';
-import { clearBannerSightline } from './survey-meadow.mjs';
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 
@@ -171,6 +170,16 @@ export function addLandscape(model,materials,createSurvey) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
+    // Exclude automatic planting only inside the photographed strips.
+    // The fixed street trees, pond and lawn are supplied by the survey.
+    const east=.984808*(x-250.531)+.173648*(z-21.913);
+    const south=.984808*(z-21.913)-.173648*(x-250.531);
+    if((east> -43 && east<49 && south> -77.9 && south<37) ||
+       (east>57 && east<81 && south> -18.6 && south<21.2) ||
+       (east> -78 && east<= -43 && south> -60 && south<36)){
+      trees.splice(i,1);
+      continue;
+    }
     // Leave the marked brick apron beside Luming 7 clear of generated trees.
     const u=.98585*(x-190.705)+.16761*(z-202.774);
     const v=.98585*(z-202.774)-.16761*(x-190.705);
@@ -179,10 +188,9 @@ export function addLandscape(model,materials,createSurvey) {
         (x>69 && x<97 && z>-207 && z<-179) ||
         (x>-205 && x<-161 && z>22 && z<48)) trees.splice(i,1);
   }
-  const {trees:observed,heads}=createSurvey();
+  const {trees:observed,heads,flock}=createSurvey();
   for(let i=trees.length-1;i>=0;i--){
     if(observed.some(t=>t.base.distanceToSquared(trees[i].base)<25))trees.splice(i,1);
-    else clearBannerSightline(trees[i].base);
   }
   trees.push(...observed);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.68,1,1,6),
@@ -207,10 +215,10 @@ export function addLandscape(model,materials,createSurvey) {
     new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(ctx.canvas),transparent:true,depthWrite:false}),trees.length);
   const proxy = new THREE.Object3D(), tint = new THREE.Color();
   const shades = [0x416331,0x658742,0x375a39,0x6e893d,0x456736,0x596e32,0x304f30];
-  trees.forEach(({base,h},i)=>{
-    const r = h*(h>10 ? .185 : .292);
+  trees.forEach(({base,h,crownRadius,stemRadius=h*.022},i)=>{
+    const r = crownRadius ?? h*(h>10 ? .185 : .292);
     proxy.position.copy(base).y = h*.31;
-    proxy.scale.set(h*.022,h*.62,h*.022);
+    proxy.scale.set(stemRadius,h*.62,stemRadius);
     proxy.updateMatrix();
     trunk.setMatrixAt(i,proxy.matrix);
     proxy.position.y=.055;
@@ -266,5 +274,5 @@ export function addLandscape(model,materials,createSurvey) {
   const foliage=makeFoliage();
   foliage.grove(model,trees);
   foliage.dress(model);
-  return {trees,heads,foliage};
+  return {trees,heads,foliage,turf,flock};
 }

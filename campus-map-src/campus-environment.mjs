@@ -403,12 +403,26 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   });
   // A single additive draw call for surveyed lamp lenses.
   if(extraHeads.length){
-    const geometry=new THREE.BufferGeometry().setFromPoints(extraHeads);
+    const geometry=new THREE.BufferGeometry().setFromPoints(extraHeads.filter(p=>!p.plazaLight));
     const points=new THREE.Points(geometry,new THREE.PointsMaterial({
       map:glowMap, color:0xd3e9ff, size:3.15, transparent:true, opacity:.72,
       blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false
     }));
     fixtures.add(points);
+    // Keep a visible lens at the far end of the two walks. Depth testing
+    // allows the actual crowns to obscure it from the bridge.
+    for(const tone of ['white','amber']){
+      const row=extraHeads.filter(p=>p.plazaLight===tone);
+      if(!row.length)continue;
+      const halo=new THREE.SpriteMaterial({map:glowMap,color:tone==='amber'?0xffbd61:0xd4efff,
+        transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+      for(const point of row){
+        const bulb=new THREE.Sprite(halo);
+        bulb.position.copy(point);
+        bulb.scale.set(4.1,4.1,1);
+        fixtures.add(bulb);
+      }
+    }
   }
   const palette = new Map([
     ['night_red_sign', [0xff2212, 3.5]],

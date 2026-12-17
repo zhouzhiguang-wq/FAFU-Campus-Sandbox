@@ -2,73 +2,67 @@ import * as THREE from 'three';
 import {parts} from './survey-parts.mjs';
 import {identifyPanes} from './survey-light.mjs';
 
-// T11 south colonnade. Local x follows the wall eastward and v faces the pond.
+import {rampPlanting} from './survey-t11-bank.mjs';
+import {eastBanks} from './survey-east-banks.mjs';
+
+// South wall of Minxue 5. The two 13 mm views 112657 and 112707
+// look in opposite directions from the same Tianyan Road crossing.
 const X=226.58794,Z=-61.38341,angle=.21127,c=Math.cos(angle),s=Math.sin(angle);
 const changed=new WeakSet();
-// Older full and streamed exports contain eleven bicycles beside the ramp.
-// The steel batch also carries the Tianyan Road signpost further down the bank.
-function clearRampVerge(mesh){
-  const geom=mesh.geometry,points=geom.attributes.position,idx=geom.index;
-  const p=new THREE.Vector3(),row=new Uint8Array(points.count);
-  for(let i=0;i<points.count;i++){
-    p.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
-    const dx=p.x-X,dz=p.z-Z,u=dx*c+dz*s,v=dz*c-dx*s;
-    if(u>9.4 && u<24.6 && v>4 && v<6 && p.y>.1 && p.y<1.35)row[i]=1;
-  }
-  const keep=[],count=idx?idx.count:points.count;
-  for(let i=0;i<count;i+=3){
-    const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,d=idx?idx.getX(i+2):i+2;
-    if(!row[a] || !row[b] || !row[d])keep.push(a,b,d);
-  }
-  if(keep.length!==count)geom.setIndex(keep);
-  changed.add(geom);
-}
 export function alignRamp(root){
   const p=new THREE.Vector3();
   root.updateWorldMatrix(true,true);
   root.traverse(mesh=>{
-    if(mesh.userData.trees){
-      const coords=mesh.userData.trees;
-      for(let i=0;i<coords.length;i+=2){
-        const dx=coords[i]/10-X,dz=coords[i+1]/10-Z;
-        if(Math.hypot(c*dx+s*dz-2.41,c*dz-s*dx-1.35)<.5){
-          coords[i]-=Math.round(59.9*s);coords[i+1]+=Math.round(59.9*c);
-        }
+    const {trees,source,campusId}=mesh.userData;
+    if(trees?.length && (campusId==='T11'||/天演路街景|岸石与支撑树阵/.test(source))){
+      // Drop only the overview stems that are replaced below, leaving the
+      // internal courts and both other banks untouched.
+      for(let i=trees.length-2;i>=0;i-=2){
+        const dx=trees[i]/10-X,dz=trees[i+1]/10-Z;
+        const u=dx*c+dz*s,v=dz*c-dx*s;
+        if((campusId==='T11'&&u>8&&u<79&&v>16&&v<25)||
+            Math.hypot(u-2.4,v-1.35)<1 || Math.hypot(u+2.62,v-8.34)<1)trees.splice(i,2);
       }
     }
-    if(!mesh.isMesh||mesh.isInstancedMesh||changed.has(mesh.geometry))return;
-    const name=mesh.material?.name??'';
-    if(mesh.name.includes('天演路与池岸') && /^(court_metal|dorm_recess|hy_glass|hy_shade|hy_steel)$/.test(name)){
-      clearRampVerge(mesh);
+    // The old group contained the row of bicycles, eight regularly spaced
+    // trees, 52 stones and a sign facing the wrong bank. Replace it as a unit.
+    if(mesh.name.includes('天演路与池岸')){
+      mesh.visible=false;
       return;
     }
-    const tree=name==='trunk'||/^leaf_[0-6]$/.test(name);
-    if(!tree)return;
-    // The single small tree in the old lawn lies on the new access lane.
-    // Move the complete crown, branches and trunk together, before dress().
-    const geom=mesh.geometry,attr=geom.attributes.position;
-    if(!geom.boundingBox)geom.computeBoundingBox();
-    const bounds=geom.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-    if(bounds.max.x<X-3||bounds.min.x>X+6||bounds.max.z<Z-3||bounds.min.z>Z+6)return;
-    const inv=mesh.matrixWorld.clone().invert();
-    let moved=false;
+    if(!mesh.isMesh || mesh.isInstancedMesh || changed.has(mesh.geometry))return;
+    const geom=mesh.geometry;
+    if(mesh.name.includes('题字') && /Tianyan|天_?演_?路|[南北]$/.test(mesh.name)){
+      if(!geom.boundingBox)geom.computeBoundingBox();
+      geom.boundingBox.getCenter(p).applyMatrix4(mesh.matrixWorld);
+      if(Math.hypot(p.x-219.17,p.z+42.67)<3.1)mesh.visible=false;
+      return;
+    }
+    // The original street tree and the one by the driveway are part of
+    // shared batches. Suppress those two crowns before the foliage pass.
+    const street=mesh.name.includes('天演路街景'),bank=mesh.name.includes('岸石与支撑树阵');
+    if(!(street||bank)||!/^(trunk|leaf_)/.test(mesh.material?.name))return;
+    const inv=mesh.matrixWorld.clone().invert(),attr=geom.attributes.position;
+    let hidden=false;
     for(let i=0;i<attr.count;i++){
       p.fromBufferAttribute(attr,i).applyMatrix4(mesh.matrixWorld);
-      const dx=p.x-X,dz=p.z-Z,x=dx*c+dz*s,v=dz*c-dx*s;
-      if(x<-.1||x>4.7||v< -1.18||v>3.94||p.y>3.87)continue;
-      p.x-=s*5.99;p.z+=c*5.99;
-      p.applyMatrix4(inv);attr.setXYZ(i,p.x,p.y,p.z);moved=true;
+      const dx=p.x-X,dz=p.z-Z,u=dx*c+dz*s,v=dz*c-dx*s;
+      if(street ? Math.hypot(u-2.4,v-1.35)>4.6 : Math.hypot(u+2.62,v-8.34)>6.55)continue;
+      p.set(X,-2,Z).applyMatrix4(inv);
+      attr.setXYZ(i,p.x,p.y,p.z);
+      hidden=true;
     }
-    if(moved){
-      attr.needsUpdate=true;geom.computeBoundingBox();geom.computeBoundingSphere();changed.add(geom);
+    if(hidden){
+      attr.needsUpdate=true;geom.computeBoundingBox();geom.computeBoundingSphere();
     }
+    changed.add(geom);
   });
 }
 
 export function addRamp(scene,materials,trees,heads){
   const kit=parts(scene,materials,'敏学园⑤ · 临水地下通道外口');
   const {solid,metal,texture,material}=kit;
-  const {box,tube,face,at}=kit.frame(X,Z,angle);
+  const {box,tube,face}=kit.frame(X,Z,angle);
   const stone=material('minxue_ramp_granite',{roughness:.8});
   const asphalt=material('qs_asphalt_ramp',{roughness:.86});
   const steel=0x999c9b,dark=0x424443,black=0x212123,ivory=0xe0dfd7;
@@ -191,14 +185,7 @@ export function addRamp(scene,materials,trees,heads){
       box(ivory,px,-.841,y-1.407,1.51,.35,.107,stone);
     }
   }
-  // The two light crowns in the photos stand back by the water.
-  for(const [x,z,h] of [[15.47,12.32,3.86],[21.62,12.644,4.01]]){
-    trees.push({base:at(x,z,0),h});
-    for(let i=0;i<3;i++){
-      const t=i*Math.PI*2/3;
-      tube(0x494130,[x+.68*Math.cos(t),z+.68*Math.sin(t),.029],[x,z,1.532],.033,solid);
-    }
-  }
+  rampPlanting(kit,eastBanks);
   kit.finish();
   for(const mesh of kit.root.children)if(mesh.material.name==='minxue_ramp_glass')identifyPanes(mesh);
 }

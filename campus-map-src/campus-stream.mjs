@@ -151,7 +151,7 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       if(item.campusId==='B03') archQingyun(group);
       alignRamp(group);
       alignWaterfront(group);
-      if(item.campusId==='L06'||item.source==='滨水广场 · 乔木.007')alignMeadow(group);
+      if(item.campusId==='L06'||item.source?.startsWith('滨水广场 · 乔木'))alignMeadow(group);
       for(const m of defaults) m.dispose();
       if (!wanted.includes(item) || controller.signal.aborted) return;
       for(const m of batch) {

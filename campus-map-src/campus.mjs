@@ -2,6 +2,7 @@ import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
 import { alignMeadow } from './survey-meadow.mjs';
+import { pondEdges } from './survey-east-banks.mjs';
 import {alignTrack} from './survey-align.mjs';
 import { alignHongyi } from './survey-hongyi.mjs';
 import { alignWestRoad } from './survey-west-road.mjs';
@@ -308,7 +309,9 @@ function flightFov(viewpoint) {
   return Math.min(103, THREE.MathUtils.radToDeg(2*Math.atan(slope)));
 }
 
+let meadowFlock;
 function startFlight(viewpoint, capture = true) {
+  if(meadowFlock)meadowFlock.visible=!!viewpoint && active?.id==='L06' && viewpoint===active.panoramaView;
   transition = null;
   const canvas = renderer.domElement;
   // On portrait screens keep a side-mounted landmark in frame without a very wide lens.
@@ -350,6 +353,7 @@ function startFlight(viewpoint, capture = true) {
 }
 
 function stopFlight(returnFocus = false) {
+  if(meadowFlock)meadowFlock.visible=false;
   if (!flight) return;
   const canvas = renderer.domElement;
   const { look, drag } = flight;
@@ -832,8 +836,10 @@ async function init() {
       element.receiveShadow = true;
     }
   });
-  const {trees,heads,foliage}=addLandscape(overview ?? model.scene,materials,
+  const {trees,heads,foliage,turf,flock}=addLandscape(overview ?? model.scene,materials,
     () => surveyDetail(scene,materials));
+  meadowFlock=flock;
+  pondEdges(scene,waterSurfaces,materials,turf);
   const finish=surveyMaterials(renderer,trees,sun);
   updateGlazing=finish.update;
   addLabels();

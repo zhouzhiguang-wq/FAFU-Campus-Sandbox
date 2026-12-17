@@ -69,8 +69,8 @@ export function makeFoliage(){
     const forks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,1,1,6),
       new THREE.MeshStandardMaterial({color:0x534536,roughness:1}),trees.length*5);
     const up=new THREE.Vector3(0,1,0);
-    trees.forEach(({base,h},i)=>{
-      const r=h*(h>10 ? .205 : .29);
+    trees.forEach(({base,h,crownRadius,stemRadius},i)=>{
+      const r=crownRadius ?? h*(h>10 ? .205 : .29);
       const start=base.clone();start.y+=.32*h;
       const phase=rand()*6;
       for(let j=0;j<5;j++){
@@ -78,7 +78,8 @@ export function makeFoliage(){
         const d=r*(.42+.24*rand());
         const end=base.clone().add(new THREE.Vector3(d*Math.cos(a),(.54+rand()*.22)*h,d*Math.sin(a)));
         proxy.position.lerpVectors(start,end,.5);
-        proxy.scale.set(.014*h,start.distanceTo(end),.014*h);
+        const radius=stemRadius ? .53*stemRadius : .014*h;
+        proxy.scale.set(radius,start.distanceTo(end),radius);
         proxy.quaternion.setFromUnitVectors(up,end.sub(start).normalize());
         proxy.updateMatrix();forks.setMatrixAt(5*i+j,proxy.matrix);
       }
