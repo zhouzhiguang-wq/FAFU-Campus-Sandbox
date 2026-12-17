@@ -252,8 +252,17 @@ function renderLabel() {
 
 function frame(time) {
   pending = false;
+  if (nightPass?.prepare) {
+    // Paint the loader before the first night draw can block on shaders.
+    syncNightDetails();
+    nightPass.prepare = false;
+    reportNight(50);
+    scheduleFrame();
+    return;
+  }
+  let fraction = 1;
   if (transition) {
-    const fraction = Math.min(1, (time-transition.start)/transition.duration);
+    fraction = THREE.MathUtils.clamp((time-transition.start)/transition.duration,0,1);
     const mix = THREE.MathUtils.smootherstep(fraction,0,1);
     camera.position.lerpVectors(transition.from, transition.to, mix);
     camera.position.y += 4*mix*(1-mix)*transition.clearance;
@@ -274,6 +283,20 @@ function frame(time) {
   syncNightDetails();
   updateGlazing?.(scene,camera,night,time);
   renderer.render(scene, camera);
+  if (nightPass) {
+    if (topView === 'moon' && transition) {
+      reportNight(75 + Math.floor(25 * fraction), '正在切换赏月视角');
+    } else {
+      // The next animation frame follows presentation of the night view.
+      if (nightBar.value < 75) reportNight(75);
+      nightPass = null;
+      nightPaint = requestAnimationFrame(() => {
+        reportNight(100, '夜景已就绪');
+        viewport.setAttribute('aria-busy','false');
+        nightDismiss = setTimeout(clearNightProgress, 650);
+      });
+    }
+  }
   if (transition || moving) scheduleFrame();
   else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
   else if (animateSky && !pending) sceneTick = setTimeout(scheduleFrame,120);
@@ -745,6 +768,30 @@ function zoom(scale) {
   scheduleFrame();
 }
 
+// Lighting, the visible scene, the first draw and presentation each
+// account for a quarter. Nearby HD downloads have their own indicator.
+const nightLoading = byId('night-loading');
+const nightBar = byId('night-progress');
+const nightPercent = byId('night-percent');
+const nightMessage = byId('night-message');
+let nightPass = null;
+let nightPaint, nightDismiss;
+
+function reportNight(value, message = '正在加载夜景') {
+  if (nightMessage.textContent !== message) nightMessage.textContent = message;
+  if (nightBar.value === value) return;
+  nightBar.value = value;
+  nightPercent.textContent = value + '%';
+}
+
+function clearNightProgress() {
+  nightPass = null;
+  cancelAnimationFrame(nightPaint);
+  clearTimeout(nightDismiss);
+  nightLoading.hidden = true;
+  viewport.setAttribute('aria-busy','false');
+}
+
 function setNight(enabled) {
   if (night === enabled) return;
   night = enabled;
@@ -754,6 +801,14 @@ function setNight(enabled) {
   document.body.classList.toggle('night', enabled);
   moonView.hidden = !enabled;
   nightToggle.setAttribute('aria-pressed', String(enabled));
+  clearNightProgress();
+  // URL presets are rendered as part of the existing startup loader.
+  if (enabled && map.classList.contains('ready')) {
+    nightPass = {prepare:true};
+    viewport.setAttribute('aria-busy','true');
+    reportNight(25);
+    nightLoading.hidden = false;
+  }
   scheduleFrame();
 }
 
@@ -773,6 +828,7 @@ async function init() {
   renderer.toneMappingExposure = 1.075;
   renderer.domElement.setAttribute('aria-label', '福建农林大学福州大学城校区三维沙盘');
   viewport.append(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost',clearNightProgress);
   scene = new THREE.Scene();
   const hemi = new THREE.HemisphereLight(0xe5efff,0xd6c6ae,1.9);
   const sun = new THREE.DirectionalLight(0xfff4e7,2.88);

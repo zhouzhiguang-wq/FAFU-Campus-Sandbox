@@ -31,6 +31,17 @@
         <img id="poster" src="./assets/campus-poster.jpg" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
+      <div id="night-loading" hidden>
+        <div class="night-heading">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M21 14.7A9.6 9.6 0 0 1 9.3 3a9.6 9.6 0 1 0 11.7 11.7Z"/>
+            <path d="m17.5 1 1.1 3.4L22 5.5l-3.4 1.1L17.5 10l-1.1-3.4L13 5.5l3.4-1.1Z"/>
+          </svg>
+          <span id="night-message" role="status">正在加载夜景</span>
+          <span id="night-percent" aria-hidden="true"></span>
+        </div>
+        <div class="night-track"><progress id="night-progress" max="100" value="0" aria-label="夜景加载进度"></progress></div>
+      </div>
       <div id="place-labels" aria-label="校园地名" hidden></div>
       <button id="moon-view" type="button" aria-pressed="false" hidden>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
