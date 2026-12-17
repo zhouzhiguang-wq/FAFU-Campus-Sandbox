@@ -1,3 +1,4 @@
+import { makeFoliage } from './survey-trees.mjs';
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 
@@ -55,7 +56,7 @@ function plantingMask(model) {
   for (const {name,outline} of plan.greens) {
     if (name.includes('草坪') || name==='鹤鸣苑环岛') shape(outline,2);
   }
-  for (const [x,y,w,h] of [[881,380,73,81],[839,474,192,100],[969,563,257,78],
+  for (const [x,y,w,h] of [[685,532,36,26],[881,380,73,81],[839,474,192,100],[969,563,257,78],
     [1060,806,133,102],[1080,359,158,202],[590,569,164,62],[681,654,46,38]]) ctx.fillRect(x,y,w,h);
   // Keep random trees off the west gallery, return stair and court sign.
   shape([[765,690],[799,686],[792,709],[764,784],[746,784]],2);
@@ -119,7 +120,7 @@ export function projectSurface(mesh, repeat) {
   mesh.geometry.setAttribute('uv',uv);
 }
 
-export function addLandscape(model) {
+export function addLandscape(model,materials,createSurvey) {
   let state = 71851;
   const random = () => (state = Math.imul(state,1664525)+1013904223 >>> 0)/4294967296;
   const turf = grassMap(random);
@@ -145,7 +146,7 @@ export function addLandscape(model) {
     trees.push({base:groundPoint([x,y]),h:(5.3+random()*4.6)*scale});
   }
   for (const road of plan.roads) {
-    if (road.kind==='walk'||road.width<4) continue;
+    if (road.id==='RD170'||road.kind==='walk'||road.width<4) continue;
     const line = [plan.nodes[road.from],...road.via,plan.nodes[road.to]];
     for (let i=1;i<line.length;i++) {
       const [x,y] = line[i-1], dx=line[i][0]-x, dy=line[i][1]-y;
@@ -169,9 +170,19 @@ export function addLandscape(model) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
-    if ((x>69 && x<97 && z>-207 && z<-179) ||
+    // Leave the marked brick apron beside Luming 7 clear of generated trees.
+    const u=.98585*(x-190.705)+.16761*(z-202.774);
+    const v=.98585*(z-202.774)-.16761*(x-190.705);
+    if ((u>7.6 && u<16.7 && v>4.6 && v<14.2) ||
+        (z < -166 && z > -237 && Math.abs(x-245.3+.162*(z+237))<5.9) ||
+        (x>69 && x<97 && z>-207 && z<-179) ||
         (x>-205 && x<-161 && z>22 && z<48)) trees.splice(i,1);
   }
+  const {trees:observed,heads}=createSurvey();
+  for(let i=trees.length-1;i>=0;i--){
+    if(observed.some(t=>t.base.distanceToSquared(trees[i].base)<25))trees.splice(i,1);
+  }
+  trees.push(...observed);
   const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.68,1,1,6),
     new THREE.MeshStandardMaterial({color:0x615140,roughness:1}),trees.length);
   const crown = new THREE.IcosahedronGeometry(1,1);
@@ -195,9 +206,9 @@ export function addLandscape(model) {
   const proxy = new THREE.Object3D(), tint = new THREE.Color();
   const shades = [0x416331,0x658742,0x375a39,0x6e893d,0x456736,0x596e32,0x304f30];
   trees.forEach(({base,h},i)=>{
-    const r = h*(h>10 ? .21 : .32);
+    const r = h*(h>10 ? .185 : .292);
     proxy.position.copy(base).y = h*.31;
-    proxy.scale.set(h*.025,h*.62,h*.025);
+    proxy.scale.set(h*.022,h*.62,h*.022);
     proxy.updateMatrix();
     trunk.setMatrixAt(i,proxy.matrix);
     proxy.position.y=.055;
@@ -215,7 +226,7 @@ export function addLandscape(model) {
         proxy.position.z+=r*.57*Math.cos(angle);
       }
       proxy.rotation.y=angle;
-      proxy.scale.set(width*r,h*(h>10 ? .285 : .222),width*r);
+      proxy.scale.set(width*r*.65,h*(h>10 ? .182 : .158),width*r*.65);
       proxy.updateMatrix();
       leaves.setMatrixAt(i*4+k,proxy.matrix);
       leaves.setColorAt(i*4+k,tint.set(color).multiplyScalar(k===3 ? 1.17 : .78+.25*random()));
@@ -246,5 +257,12 @@ export function addLandscape(model) {
     batch.castShadow = true;
     root.add(stems,batch);
   }
+  trunk.castShadow=trunk.receiveShadow=true;
+  leaves.material.name='grove_foliage';
+  materials.add(leaves.material);
   model.add(trunk,leaves,shadows);
+  const foliage=makeFoliage();
+  foliage.grove(model,trees);
+  foliage.dress(model);
+  return {trees,heads,foliage};
 }

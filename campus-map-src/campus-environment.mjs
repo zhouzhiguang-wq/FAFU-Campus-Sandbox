@@ -1,3 +1,4 @@
+import { clouds } from './survey-light.mjs';
 import * as THREE from 'three';
 import { createNightSky, moonDirection, nightShader } from './campus-sky.mjs';
 
@@ -10,8 +11,8 @@ export function addDaylight(scene, sun, renderer) {
     toneMapped: false,
     uniforms: {
       ...uniforms,
-      horizon: { value: new THREE.Color(0xd6e9f4) },
-      zenith: { value: new THREE.Color(0x4f99d4) },
+      horizon: { value: new THREE.Color(0xc7e4fa) },
+      zenith: { value: new THREE.Color(0x236ec0) },
       sunDirection: { value: sun.position.clone().normalize() },
       nightSky: { value: false },
     },
@@ -29,6 +30,7 @@ export function addDaylight(scene, sun, renderer) {
       uniform bool nightSky;
       varying vec3 skyDirection;
       ${nightShader}
+      ${clouds}
       void main() {
         vec3 direction = normalize(skyDirection);
         float altitude = pow(clamp(direction.y, 0.0, 1.0), 0.63);
@@ -36,6 +38,7 @@ export function addDaylight(scene, sun, renderer) {
         vec3 color = mix(horizon, zenith, altitude);
         color = mix(color, vec3(1.0, 0.91, 0.77), 0.33 * pow(sunAngle, 34.0));
         color += vec3(1.0, 0.94, 0.79) * smoothstep(0.99991, 0.99996, sunAngle);
+        color = mix(color,vec3(1.,.992,.978),.79*fairClouds(direction));
         if (nightSky) {
           color = moonlitSky(direction);
         }
@@ -53,18 +56,41 @@ export function addDaylight(scene, sun, renderer) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.intensity = .77;
-  sun.shadow.normalBias = .17;
-  sun.shadow.bias = -.00015;
-  Object.assign(sun.shadow.camera,{ left:-440, right:440, top:435, bottom:-435, near:2, far:1560 });
-  sun.shadow.camera.updateProjectionMatrix();
+  const mobile=matchMedia('(pointer:coarse),(max-width:700px)').matches;
+  const res=Math.min(renderer.capabilities.maxTextureSize,mobile?2048:4096);
+  renderer.shadowMap.type=THREE.PCFShadowMap;
+  sun.shadow.mapSize.set(res,res);
+  sun.shadow.intensity=.92;
+  sun.shadow.radius=1.56;
+  sun.shadow.bias=-.000022;
+  const offset=sun.position.clone(), focus=new THREE.Vector3();
+  scene.add(sun.target);
+  let previous='';
   const update = (camera, seconds) => {
     stars.material.uniforms.seconds.value = seconds;
     const overhead = THREE.MathUtils.smoothstep(camera.position.y, 12, 245);
-    scene.fog.density = THREE.MathUtils.lerp(.00038, .00017, overhead);
+    const night=skyMaterial.uniforms.nightSky.value;
+    scene.fog.density=night ? THREE.MathUtils.lerp(.00038,.00017,overhead)
+      : THREE.MathUtils.lerp(.00015,.000075,overhead);
+    // Snap the light frustum in chunks. No shadow redraws on stationary frames.
+    const radius=night || camera.position.y>106 ? 540 : camera.position.y>28 ? 246 : 106;
+    const step=radius*.42;
+    camera.getWorldDirection(focus).multiplyScalar(radius*.31).add(camera.position);
+    const x=radius===540?0:Math.round(focus.x/step)*step;
+    const z=radius===540?0:Math.round(focus.z/step)*step;
+    const key=[x,z,radius].join('/');
+    if(key===previous)return;
+    previous=key;
+    sun.target.position.set(x,0,z);
+    if(!night)sun.position.copy(offset).add(sun.target.position);
+    sun.shadow.normalBias=Math.max(.019,.43*2*radius/res);
+    sun.shadow.bias=-.000009-radius*.000000073;
+    Object.assign(sun.shadow.camera,{ left:-radius,right:radius,top:radius,bottom:-radius,near:2,far:1560 });
+    sun.shadow.camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate=true;
   };
   function setNight(enabled) {
+    previous='';
     stars.visible = enabled;
     skyMaterial.uniforms.nightSky.value = enabled;
   }
@@ -301,13 +327,13 @@ function streetLightMap(heads, materials) {
   const power = {value:0};
   function register(materials) {
     for (const material of materials) {
-      if (!['qs_asphalt','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk'].includes(material.name)) continue;
+      if (!['qs_asphalt','qs_asphalt_lane','qs_slab','qs_curb','qs_gold','qs_white','qs_turf','sidewalk','bowen_pavers','qingyun_tread','aerial_paver'].includes(material.name)) continue;
       material.onBeforeCompile = shader => {
         shader.uniforms.lampPools = {value:pools};
         shader.uniforms.lampPower = power;
         shader.vertexShader = 'varying vec2 lampUV;\n' + shader.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\nlampUV = (modelMatrix * vec4(transformed,1.)).xz/1024. + .5;');
+          '#include <project_vertex>\nvec4 lampPosition=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nlampPosition=instanceMatrix*lampPosition;\n#endif\nlampUV = (modelMatrix*lampPosition).xz/1024. + .5;');
         shader.fragmentShader = `
           varying vec2 lampUV;
           uniform sampler2D lampPools;
@@ -320,10 +346,10 @@ function streetLightMap(heads, materials) {
     }
   }
   register(materials);
-  return { register, set(enabled) { power.value = enabled ? .62 : 0; } };
+  return { register, set(enabled) { power.value = enabled ? .97 : 0; } };
 }
 
-export function addNightLighting(scene, model, materials, { sun, hemi, daylight, renderer }) {
+export function addNightLighting(scene, model, materials, { sun, hemi, daylight, renderer, finish, heads: extraHeads }) {
   const fixtures = new THREE.Group();
   fixtures.visible = false;
   scene.add(fixtures);
@@ -339,7 +365,7 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   canvas.fillRect(0, 0, 128, 128);
   const glowMap = new THREE.CanvasTexture(glow);
   glowMap.colorSpace = THREE.SRGBColorSpace;
-  const heads = lampCentres(model);
+  const heads = lampCentres(model).concat(extraHeads);
   const setStreetLights = streetLightMap(heads,materials);
   const floodlights = heads.filter(p => p.y > 16);
   const location = new THREE.Vector3();
@@ -375,6 +401,15 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
       fixtures.add(halo);
     }
   });
+  // A single additive draw call for surveyed lamp lenses.
+  if(extraHeads.length){
+    const geometry=new THREE.BufferGeometry().setFromPoints(extraHeads);
+    const points=new THREE.Points(geometry,new THREE.PointsMaterial({
+      map:glowMap, color:0xd3e9ff, size:3.15, transparent:true, opacity:.72,
+      blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false
+    }));
+    fixtures.add(points);
+  }
   const palette = new Map([
     ['night_red_sign', [0xff2212, 3.5]],
     ['hy_led', [0xff1508, 2.3]],
@@ -428,6 +463,7 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
     }));
   }
   register(materials);
+  finish.register(materials);
   const day = {
     sun: sun.intensity,
     sunPosition: sun.position.clone(),
@@ -445,6 +481,8 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
   function set(enabled) {
     fixtures.visible = enabled;
     setStreetLights.set(enabled);
+    finish.night(enabled);
+    renderer.toneMapping=enabled ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
     daylight.setNight(enabled);
     sun.position.copy(enabled ? moonPosition : day.sunPosition);
     sun.color.set(enabled ? 0xadcaff : day.sunColor);
@@ -473,6 +511,7 @@ export function addNightLighting(scene, model, materials, { sun, hemi, daylight,
     }
     setStreetLights.register(batch);
     register(batch);
+    finish.register(batch);
     set(fixtures.visible);
   };
   return set;

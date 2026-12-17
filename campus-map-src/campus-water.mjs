@@ -147,7 +147,7 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
           vec3 waveNormal = normalize(vec3(-slope.x, 1.0, -slope.y));
           normal = normalize(mat3(viewMatrix) * waveNormal) * faceDirection;
           roughnessFactor = mix(roughnessFactor, .31, waterNight);
-          diffuseColor.rgb *= mix(vec3(1.), vec3(.78, .54, .70), waterNight);
+          diffuseColor.rgb *= mix(vec3(.47,.385,.433), vec3(.78, .54, .70), waterNight);
           diffuseColor.rgb *= .99 + .18 * eddies.x + .047 * sin(crossPhase) * crossDetail;
         `)
         .replace('#include <opaque_fragment>', `
@@ -157,7 +157,7 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
           float patches = smoothstep(.48, .81, waterNoise(p * vec2(1.3, .64) + flow));
           float glints = crest * patches * crossDetail;
           vec3 skyTint = mix(vec3(.52, .79, .76), vec3(.12, .25, .29), waterNight);
-          outgoingLight += skyTint * (.021 + .11 * grazing + (.12 + .23 * grazing) * glints);
+          outgoingLight += skyTint * (.012 + .235 * grazing + (.073 + .16 * grazing) * glints);
           #include <opaque_fragment>
         `);
     };

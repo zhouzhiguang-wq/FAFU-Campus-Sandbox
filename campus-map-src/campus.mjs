@@ -1,3 +1,8 @@
+import { archQingyun } from './survey-qingyun.mjs';
+import {alignTrack} from './survey-align.mjs';
+import {alignSports} from './survey-sports.mjs';
+import { surveyMaterials, identifyPanes } from './survey-light.mjs';
+import { surveyDetail } from './survey-details.mjs';
 import * as THREE from 'three';
 import { addLandscape } from './campus-landscape.mjs';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -299,7 +304,9 @@ function flightFov(viewpoint) {
 function startFlight(viewpoint, capture = true) {
   transition = null;
   const canvas = renderer.domElement;
-  const target = viewpoint ? new THREE.Vector3().fromArray(viewpoint.target) : controls.target.clone();
+  // On portrait screens keep a side-mounted landmark in frame without a very wide lens.
+  const aim = camera.aspect < .8 && viewpoint?.portraitTarget || viewpoint?.target;
+  const target = aim ? new THREE.Vector3().fromArray(aim) : controls.target.clone();
   const position = viewpoint ? new THREE.Vector3().fromArray(viewpoint.position) : camera.position.clone();
   // Clear orbit inertia before transferring control of the camera.
   controls.enableDamping = false;
@@ -527,8 +534,18 @@ function clearFeatureHighlight() {
   selectedMeshes.length = 0;
 }
 
-const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panorama', 'south', 'exit', 'night']
+const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panorama', 'south', 'exit', 'lane', 'night']
   .map(key => [byId(key + '-view'), key + 'View']);
+
+// Register the additional survey viewpoints without creating an empty
+// button for every building in the directory.
+for(const key of ['forecourt','west','north','canopy','turn','terrace']){
+  const button=document.createElement('button');
+  button.id=key+'-view';button.className='viewpoint';
+  button.type='button';button.hidden=true;
+  byId('night-view').before(button);
+  viewpointButtons.push([button,key+'View']);
+}
 
 function selectFeature(feature, focus) {
   if (focus) leaveMoonView();
@@ -638,7 +655,7 @@ function qualityControls() {
   quality.hidden=false;
   if (full) detailState.textContent='全校高清';
   const link = byId('quality-switch');
-  link.textContent = full ? '切换到自动高清' : '加载全校高清 · 84 MB';
+  link.textContent = full ? '切换到自动高清' : '加载全校高清 · 94.5 MiB';
   byId('quality-info').textContent=full ? '所有区域均使用原模型。' : '拉近或选中地点，自动加载原始模型与贴图。';
   function destination() {
     const url=new URL(location.href);
@@ -698,20 +715,21 @@ async function init() {
     antialias:true, powerPreference:'high-performance', logarithmicDepthBuffer:true,
   });
   failureMessage = '三维场景初始化失败。';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactScreen.matches ? 2 : 1.65));
+  renderer.setPixelRatio(Math.min(2, Math.max(window.devicePixelRatio || 1,
+    !touchFlight.matches && innerWidth*innerHeight < 1900000 ? 1.25 : 1)));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.19;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.08;
   renderer.domElement.setAttribute('aria-label', '福建农林大学福州大学城校区三维沙盘');
   viewport.append(renderer.domElement);
   scene = new THREE.Scene();
-  const hemi = new THREE.HemisphereLight(0xe5f1ff,0x8d9381,1.30);
-  const sun = new THREE.DirectionalLight(0xfff3df,2.43);
+  const hemi = new THREE.HemisphereLight(0xe4f0ff,0xbab39a,1.75);
+  const sun = new THREE.DirectionalLight(0xfff4e4,3.08);
   sun.position.set(455,620,360);
   scene.add(hemi,sun);
   const daylight = addDaylight(scene,sun,renderer);
   updateDaylight = daylight.update;
-  camera = new THREE.PerspectiveCamera(49,1,.7,9800);
+  camera = new THREE.PerspectiveCamera(49,1,.14,9800);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.minDistance = 4.8;
   controls.maxDistance = 3000;
@@ -759,6 +777,9 @@ async function init() {
   const waterSurfaces = [];
   model.scene.traverse((element) => {
     const record = records.get(element.userData.campusId);
+    if (record?.id==='S01') alignTrack(element);
+    if (record?.id==='P06') alignSports(element);
+    if (record?.id==='B03') archQingyun(element);
     if (record) addFeatureEntry(record,element);
     if (record?.id === 'P04' || record?.id === 'P06' || record?.id === 'P09') {
       element.traverse(part => {
@@ -783,6 +804,7 @@ async function init() {
         if (map) map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       }
     }
+    identifyPanes(element);
     materials.add(element.material);
     if (element.material.name === 'water') waterSurfaces.push(element);
     if (lawns.has(element.material.name) || element.material.name === 'sidewalk') {
@@ -793,13 +815,15 @@ async function init() {
       element.receiveShadow = true;
     }
   });
-  addLandscape(overview ?? model.scene);
+  const {trees,heads,foliage}=addLandscape(overview ?? model.scene,materials,
+    () => surveyDetail(scene,materials));
+  const finish=surveyMaterials(renderer,trees);
   addLabels();
   textureFieldSurfaces(materials,renderer);
   updateWater = addWaterSurfaces(waterSurfaces,reducedMotion);
-  applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, daylight, renderer });
+  applyNight = addNightLighting(scene, model.scene, materials, { sun, hemi, daylight, renderer, finish, heads });
   if (overview) updateDetails=await streamDetails(overview,{
-    renderer,lighting:applyNight,swap:exchange,notify:showQuality
+    renderer,lighting:applyNight,foliage,swap:exchange,notify:showQuality
   });
   qualityControls();
   nightToggle.addEventListener('click', () => {

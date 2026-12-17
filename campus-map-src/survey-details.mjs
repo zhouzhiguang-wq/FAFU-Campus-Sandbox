@@ -1,0 +1,27 @@
+import { addPlaza } from './survey-plaza.mjs';
+import { addZijin } from './survey-zijin.mjs';
+import { addQingyun } from './survey-qingyun.mjs';
+import { addSports } from './survey-sports.mjs';
+import { addRende } from './survey-rende.mjs';
+import { streetFurniture } from './survey-street.mjs';
+import { addMeadow } from './survey-meadow.mjs';
+import { addMinxue } from './survey-minxue.mjs';
+import { addAvenue } from './survey-avenue.mjs';
+import { addCourts } from './survey-courts.mjs';
+import { addLettering } from './survey-lettering.mjs';
+
+export function surveyDetail(scene,materials) {
+  const trees=[],heads=[];
+  streetFurniture(scene,materials,trees,heads);
+  addMeadow(scene,materials,trees,heads);
+  addZijin(scene,materials,trees,heads);
+  addPlaza(scene,materials,trees,heads);
+  addMinxue(scene,materials,heads);
+  addAvenue(scene,materials,trees,heads);
+  addCourts(scene,materials,trees,heads);
+  addLettering(scene,materials);
+  addRende(scene,materials,trees);
+  addSports(scene,materials);
+  addQingyun(scene,materials);
+  return {trees,heads};
+}

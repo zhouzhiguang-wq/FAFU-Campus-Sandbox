@@ -268,6 +268,7 @@
     {"id":"RD109","name":"敏学园④西侧路","kind":"local","width":5.5,"approx":false,"from":"TW","to":"T4W","via":[]},
     {"id":"RD110","name":"敏学园④北侧路","kind":"local","width":5,"approx":false,"from":"T4W","to":"T4E","via":[]},
     {"id":"RD111","name":"敏学园楼间车道","kind":"main","width":7,"approx":false,"from":"Q2","to":"T4E","via":[]},
+    {"id":"RD170","name":"敏学园②③楼间车道","kind":"local","width":6,"from":"NTeach","to":"Q2","via":[[1156,388],[1152,414]],"approx":true},
     {"id":"RD112","name":"敏学园北侧横路","kind":"local","width":4.6,"approx":false,"from":"T12N","to":"NTeach","via":[]},
     {"id":"RD113","name":"敏学园北侧横路","kind":"local","width":6,"approx":false,"from":"NErow","to":"NTeach","via":[[1184.6,352],[1181.9,358.8],[1175,362.8]]},
     {"id":"RD114","name":"工程训练中心北支路","kind":"local","width":4.6,"approx":false,"from":"NErow","to":"NEspur","via":[[1183.7,320.2]]},

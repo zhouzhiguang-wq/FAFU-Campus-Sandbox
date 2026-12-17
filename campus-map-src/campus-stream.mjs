@@ -1,3 +1,7 @@
+import { archQingyun } from './survey-qingyun.mjs';
+import {alignTrack} from './survey-align.mjs';
+import {alignSports} from './survey-sports.mjs';
+import { identifyPanes } from './survey-light.mjs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -50,7 +54,7 @@ export async function loadGLB(url, onProgress, signal, embedded) {
 
 // The overview remains visible during transfer. Only exchange the meshes after
 // every material used by the original Blender node has resolved.
-export async function streamDetails(model,{renderer,lighting,swap,notify}) {
+export async function streamDetails(model,{renderer,lighting,foliage,swap,notify}) {
   const library=model.userData.library;
   for (const image of library.images) image.uri=detailURL(image.uri);
   const lawn = name => name==='grass' || name==='grass_bank';
@@ -125,6 +129,7 @@ export async function streamDetails(model,{renderer,lighting,swap,notify}) {
             if (lawn(material.name)) projectSurface(mesh,37);
             defaults.add(mesh.material);
             mesh.material=material;
+            identifyPanes(mesh);
             if (material.name==='water') mesh.visible=false;
             if (!prepared.has(material)) batch.add(material);
             if (mesh.visible) {
@@ -136,6 +141,9 @@ export async function streamDetails(model,{renderer,lighting,swap,notify}) {
         });
       });
       await Promise.all(assignments);
+      if(item.campusId==='S01') alignTrack(group);
+      if(item.campusId==='P06') alignSports(group);
+      if(item.campusId==='B03') archQingyun(group);
       for(const m of defaults) m.dispose();
       if (!wanted.includes(item) || controller.signal.aborted) return;
       for(const m of batch) {
@@ -155,6 +163,7 @@ export async function streamDetails(model,{renderer,lighting,swap,notify}) {
       item.root.updateMatrixWorld(true);
       loaded+=item.decoded;
       item.tries=0;
+      foliage.dress(item.detail);
       swap(item.root,item.detail);
       trim();
     } catch(error) {
