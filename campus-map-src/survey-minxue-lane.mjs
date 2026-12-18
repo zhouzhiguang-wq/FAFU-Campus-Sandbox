@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {trimSurface} from './survey-cut.mjs';
 import {alignMinxuePorch} from './survey-minxue-porch.mjs';
 import {alignMinxueEntrance} from './survey-minxue-fire.mjs';
 
@@ -45,6 +46,19 @@ export function alignMinxueLane(root){
     if(!m.isMesh||!m.geometry||done.has(m.geometry))return;
     const mat=m.material.name,geo=m.geometry;
     const name=m.parent?.userData.source||m.name;
+    // In the third-floor view the grass touches the inside radius of
+    // the drive. These strips can span two intersections in one face.
+    if(['qs_slab','qs_curb','qs_white','qs_border'].includes(mat)){
+      const isLine=mat==='qs_white',attr=geo.attributes.position;
+      const cut=mat==='qs_slab'?[3.99,5.81,17.65,36.23]:
+        isLine?[3.32,3.72,13.27,23.32]:[3.69,4.08,13.38,23.29];
+      if(!geo.boundingBox)geo.computeBoundingBox();
+      const {min,max}=geo.boundingBox;
+      if(min.x<224&&max.x>215&&min.z< -40&&max.z> -68){
+        const points=Array.from({length:attr.count},(_,i)=>local(attr.getX(i),attr.getZ(i)));
+        trimSurface(geo,points,[cut]);
+      }
+    }
     if(/天演路街景|岸石与支撑树阵/.test(name)){
       if(/^(leaf_|trunk)/.test(mat)){
         // The foliage pass reads raw vertices, including unindexed ones.
@@ -59,7 +73,7 @@ export function alignMinxueLane(root){
       if((mat==='lab_metal'||mat==='facade')&&name.includes('天演路街景'))
         removeTriangles(geo,(u,v)=>(Math.abs(u)<11&&v> -8&&v<27)||
           Math.hypot(u+7.97,v+39.3)<.75||Math.hypot(u-8.47,v+34.11)<.75);
-    }else if(mat==='qs_white'){
+    }else if(mat==='qs_white'){ // Both road edges have independent returns.
       // The long edge stripe used to protrude through the new fillet at
       // the southern junction. Terminate it at the tangent of the bend.
       const p=geo.attributes.position;

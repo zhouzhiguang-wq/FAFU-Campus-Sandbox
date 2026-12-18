@@ -5,8 +5,8 @@ import * as THREE from 'three';
 // in metres are estimated from the ramp corners and the shoreline.
 // [along the south wall, out toward the pond, height, crown radius]
 const grove=[
-  [1.13,19.27,7.9,2.71],[3.08,18.90,7.28,2.48],
-  [5.2,18.54,7.65,2.59],[7.32,18.15,6.85,2.38]
+  [-.44,13.32,7.48,3.17],[1.62,16.15,6.72,2.46],
+  [4.79,17.76,7.03,2.72],[7.32,18.15,6.85,2.38]
 ];
 const yellow=[
   [13.7,15.86,3.1,1.44],[20.2,14.32,3.3,1.51],
@@ -123,4 +123,7 @@ export function rampPlanting(kit,addBanks){
   // The spreading tree at the far end of the pond, in front of the bridge.
   tree([72,10.18,12.8,6.95],deep);
   addBanks(kit,tree,{deep,red});
+  // The two low spreading clumps and a supported young tree below 301.
+  for(const shrub of [[.06,10.94,1.37,1.21],[3.07,11.39,1.57,1.51]])tree(shrub,[0x456332,0x779143,0x789649,0x5e8031]);
+  tree([8.21,9.61,3.75,1.37],deep,true);
 }

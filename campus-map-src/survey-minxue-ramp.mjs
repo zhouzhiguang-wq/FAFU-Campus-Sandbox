@@ -80,8 +80,9 @@ export function addRamp(scene,materials,trees,heads){
   span(asphalt,0x49494f,laneStart-.91,laneStart+.018,1.69,4.42,.108,
     x=>.232+(x-laneStart)*.126);
   span(asphalt,0x49494f,laneStart,lip,1.69,4.42,.224,grade);
-  for(const z of [-.253,3.619])span(solid,0xece8db,laneStart+.14,lip,z,.107,.009,grade,.009);
-  span(stone,0x84817b,laneStart,lip,3.981,.152,.224,grade,.126);
+  for(const z of [-.253,3.619])span(solid,0xece8db,z>0?-1.21:laneStart+.14,lip,z,.107,.009,grade,.009);
+  span(stone,0x66615b,-1.21,lip,3.981,.152,.224,grade,.126);
+  driveway(kit,grade);
   span(stone,0xb2aaa2,laneStart,lip,-.742,.568,.246,grade,.012);
   // Long cast iron trench drain and transverse grate before the rubber hump.
   span(metal,black,-.76,lip,-.51,.43,.055,grade,.019);
@@ -173,10 +174,17 @@ export function addRamp(scene,materials,trees,heads){
   const glass=kit.material('minxue_ramp_glass',{color:0x384655,roughness:.26});
   for(let j=0;j<5;j++){
     const u=5.08+j*6.558;
-    box(0x544f46,u,-.849,11.124,.64,.133,14.324);
-    for(let k=0;k<87;k++)box(0x9e998c,u,-.761,4.166+k*.161,.62,.067,.044,metal);
-    for(const dx of [-.36,.36])box(ivory,u+dx,-.817,11.16,.081,.224,14.42,stone);
+    // The first stack is interrupted by the open third-floor casement.
+    for(const [a,b] of j===0?[[3.962,7.47],[10.94,18.286]]:[[3.962,18.286]]){
+      box(0x544f46,u,-.849,(a+b)/2,.64,.133,b-a);
+      for(const dx of [-.36,.36])box(ivory,u+dx,-.817,(a+b)/2,.081,.224,b-a,stone);
+      for(let k=0;k<87;k++){
+        const h=4.166+k*.161;
+        if(h>a&&h<b)box(0x9e998c,u,-.761,h,.62,.067,.044,metal);
+      }
+    }
     for(let k=0;k<4;k++){
+      if(!j&&k===1)continue;
       const y=5.636+3.76*k;
       const px=u-1.82;
       box(0x2d3032,px,-.872,y,1.35,.101,2.76,metal);
@@ -188,4 +196,73 @@ export function addRamp(scene,materials,trees,heads){
   rampPlanting(kit,eastBanks);
   kit.finish();
   for(const mesh of kit.root.children)if(mesh.material.name==='minxue_ramp_glass')identifyPanes(mesh);
+}
+
+// Seen looking down from the stair casement at 36–39 seconds.
+// One radius joins the level road to the inclined access lane.
+function driveway(kit,grade){
+  const {box,shape}=kit.frame(X,Z,angle);
+  const road=kit.frame(219.80216,-78.11622,.15670738);
+  const arrow=kit.texture('mx5_entry_direction',512,160,g=>{
+    g.beginPath();g.moveTo(0,62);g.lineTo(322,62);g.lineTo(304,5);g.lineTo(510,80);
+    g.lineTo(304,155);g.lineTo(322,98);g.lineTo(0,98);g.closePath();g.fillStyle='#f8f6f1';g.fill();
+  },{alphaTest:.46});
+  const slope=Math.atan(.00965);
+  shape(new THREE.PlaneGeometry().rotateX(-Math.PI/2),0xffffff,.06,1.63,grade(.06)+.012,3.86,1.13,1,arrow,0,0,slope);
+  const yellow=kit.texture('mx5_drive_fire',512,680,g=>{
+    g.fillStyle=g.strokeStyle='#f1bf49';g.lineWidth=24;g.strokeRect(13,13,486,654);
+    g.font='bold 84px "Microsoft YaHei",sans-serif';
+    for(const [i,line] of ['消防通道','禁止占用'].entries())g.fillText(line,256,259+i*145,414);
+  },{alphaTest:.39,roughness:.83});
+  road.face(yellow,.12,22.94,.136,3.36,4.38,0,-Math.PI/2);
+  const asphalt=kit.material('qs_asphalt_return',{side:THREE.DoubleSide});
+  const curb=kit.material('mx5_kerb',{side:THREE.DoubleSide});
+  const paint=kit.material('mx5_stripe',{side:THREE.DoubleSide});
+  const corner=(t,d=0)=>{
+    const a=t*(Math.PI/2+.05456)-.05456,r=3.79+d;
+    return [7.681-r*Math.sin(a),23.161-r*Math.cos(a),.12+.159*(1-t*t*(3-2*t))];
+  };
+  function strip(mat,col,lo,hi){
+    const pos=[],indices=[];
+    for(let j=0;j<=28;j++){
+      for(const fn of [lo,hi])pos.push(...road.at(...fn(j/28)).toArray());
+      const k=j*2;
+      if(j)indices.push(k-2,k-1,k,k-1,k+1,k);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.material.color.setHex(col);
+    mesh.receiveShadow=true;kit.root.add(mesh);
+  }
+  strip(asphalt,0x48484f,t=>[3.48,18.93+4.236*t,.119+.108*(1-t)**4],t=>corner(t,-.019));
+  const edge=(t,d,h)=>{
+    const [x,z,y]=corner(t,d);return [x,z,y+h];
+  };
+  strip(curb,0x565755,t=>edge(t,.031,-.11),t=>edge(t,.031,.104));
+  strip(curb,0x565755,t=>edge(t,.031,.104),t=>edge(t,-.176,.104));
+  strip(curb,0x565755,t=>edge(t,-.176,.104),t=>edge(t,-.176,-.29));
+  strip(paint,0xebe8db,t=>edge(t,.304,.012),t=>edge(t,.415,.012));
+  road.box(0x565755,3.89,29.68,.114,.276,13.07,.225);
+  const sewer=new THREE.CylinderGeometry(1,1,1,32);
+  for(const [u,v] of [[3.506,20.767],[3.104,21.57]]){
+    const y=u>3.4?.117:.106;
+    road.shape(sewer,0x423e3a,u,v,y,.272,.272,.029,kit.solid);
+    road.shape(sewer,0x7a6d65,u,v,y+.014,.249,.249,.008,kit.solid);
+  }
+  const sign=kit.texture('mx5_bend',174,300,g=>{
+    g.fillStyle='#1b579a';g.fillRect(0,0,174,300);
+    g.lineWidth=6;g.strokeStyle=g.fillStyle='#f5f5eb';g.strokeRect(6,6,162,288);
+    g.lineWidth=18;g.beginPath();g.moveTo(109,228);g.lineTo(109,95);g.lineTo(49,95);g.stroke();
+    g.beginPath();g.moveTo(24,95);g.lineTo(71,46);g.lineTo(71,144);g.closePath();g.fill();
+  });
+  road.tube(0x777c78,[4.562,25.59,-.025],[4.562,25.59,1.913],.028);
+  road.box(0x575c61,4.562,25.59,1.656,.449,.05,.744,kit.metal,.37);
+  road.face(sign,4.577,25.556,1.656,.445,.741,Math.PI+.37);
+  // The rectangular cover and round access cover sit in the grass.
+  box(0x372e27,.1,6.42,.006,.661,.951,.034,kit.solid);
+  for(let i=-2;i<=2;i++)box(0x342e2b,.1+i*.104,6.42,.026,.021,.79,.011);
+  shape(sewer,0x62564b,8.22,5.29,.014,.275,.275,.052,kit.metal);
+  shape(sewer,0x423936,8.22,5.29,.047,.225,.225,.019,kit.metal);
 }

@@ -32,7 +32,7 @@ function heightAtlas(trees) {
     ctx.fillStyle='rgb(0,'+Math.round(4*h)+',0)';ctx.fill();
   }
   for(const item of plan.buildings) {
-    const h=({P01:19,P05:20,T01:22,T02:24,T03:24})[item.id] ?? item.height;
+    const h=({P01:19,P05:20,T01:22,T02:24,T03:24,T11:23})[item.id] ?? item.height;
     polygon(item.outline);
     ctx.fillStyle='rgb('+Math.round(4*h)+',0,0)';ctx.fill();
     for(const court of item.courts??[]) {
@@ -319,7 +319,7 @@ export function surveyMaterials(renderer,trees,sun) {
       mat.onBeforeCompile=(shader,gl)=>{
         prior.call(mat,shader,gl);
         Object.assign(shader.uniforms,mirror.uniforms,{qsMap:atlas,qsDay:day,qsOcclusion,qsSun,qsMineral,
-          qsReflect:{value:name==='wutong_shade_glass'?.183:cool ? .56 : /hy_glass|shade/.test(name) ? .315 : .405},
+          qsReflect:{value:name==='lab_glass_mx5'?.199:name==='minxue_middle_glass'?.264:name==='wutong_shade_glass'?.183:cool ? .56 : /hy_glass|shade/.test(name) ? .315 : .405},
           qsTint:{value:new THREE.Color(tint)}});
         shader.vertexShader='varying vec3 surveyPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
           #include <project_vertex>

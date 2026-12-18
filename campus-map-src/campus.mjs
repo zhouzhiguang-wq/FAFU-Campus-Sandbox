@@ -3,6 +3,8 @@ import {addZijinShore} from './survey-zijin-shore.mjs';
 import {addLibrarySouth} from './survey-library-south.mjs';
 import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
+import {clearSouthWing} from './survey-minxue-shell.mjs';
+import {addMinxue301} from './survey-minxue-301.mjs';
 import {alignMinxueLane} from './survey-minxue-lane.mjs';
 import {minxueWalk} from './survey-minxue-walk.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
@@ -328,8 +330,10 @@ function updateFlight(time) {
   movement.set(0, up, 0).addScaledVector(forward, along).addScaledVector(right, across).normalize();
   const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const heightMix = THREE.MathUtils.smoothstep(camera.position.y, 4, 46);
-  const horizontal = boost ? 90 : THREE.MathUtils.lerp(6.2,22,heightMix);
-  const vertical = boost ? 42 : THREE.MathUtils.lerp(6.2,19,heightMix);
+  const indoors = flight.viewpoint?.indoor && camera.position.y<24 &&
+    camera.position.x>216 && camera.position.x<315 && camera.position.z>-104 && camera.position.z<-43;
+  const horizontal = indoors ? (boost ? 5.6 : 1.8) : boost ? 90 : THREE.MathUtils.lerp(6.2,22,heightMix);
+  const vertical = indoors ? (boost ? 3.1 : 1.3) : boost ? 42 : THREE.MathUtils.lerp(6.2,19,heightMix);
   movement.multiplyScalar(horizontal);
   movement.y *= vertical/horizontal;
   const response = reducedMotion.matches ? 1 : 1-Math.exp(-(hasInput ? 11 : 25)*dt);
@@ -397,7 +401,7 @@ function startFlight(viewpoint, capture = true) {
   camera.lookAt(target);
   const look = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
   flight = { look, viewpoint, keys: new Set(), velocity: new THREE.Vector3(), lastFrame: null, drag: null, locked: false };
-  camera.near = .18;
+  camera.near = viewpoint?.indoor ? .055 : .18;
   camera.fov = flightFov(viewpoint);
   camera.updateProjectionMatrix();
   topView = null;
@@ -622,7 +626,14 @@ for(const key of ['forecourt','west','north','canopy','turn','terrace','steps','
   viewpointButtons.push([button,key+'View']);
 }
 
+// Show the walk in filming order, before the older street viewpoints.
+const originalOrder=[...byId('details').querySelectorAll('.viewpoint')];
 function selectFeature(feature, focus) {
+  if(active?.id!==feature?.id && (feature?.id==='T11'||active?.id==='T11')){
+    const order=feature?.id==='T11'?['porch','verge','north','canopy','west','apron','steps','bend','forecourt']
+      .map(key=>byId(key+'-view')):[];
+    byId('night-view').before(...order,...originalOrder.filter(b=>b.id!=='night-view'&&!order.includes(b)));
+  }
   if (focus) leaveMoonView();
   clearFeatureHighlight();
   active = feature;
@@ -709,7 +720,7 @@ function exchange(root,detail) {
   if (entry) {
     const highlight = active===entry && selectedMeshes.length;
     if (highlight) clearFeatureHighlight();
-    entry.meshes=[];
+    entry.meshes=[...(entry.additions??[])];
     (detail ?? root).traverseVisible(mesh=>{
       if(!mesh.isMesh) return;
       mesh.userData.campusFeature=entry.id;
@@ -892,6 +903,7 @@ async function init() {
   scene.updateMatrixWorld(true);
   alignRamp(model.scene);
   alignMinxueLane(model.scene);
+  clearSouthWing(model.scene);
   clearZijinShore(model.scene);
   alignRende(model.scene);
   alignLumingSigns(model.scene);
@@ -965,6 +977,11 @@ async function init() {
       addFeatureEntry(records.get('P05'),hall);
       return survey;
     });
+  const fifth=featureIndex.get('T11');
+  const court=addMinxue301(scene,materials);
+  fifth.additions=court.children;
+  fifth.meshes.push(...fifth.additions);
+  fifth.bounds.expandByObject(court);
   meadowFlock=flock;
   rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);
