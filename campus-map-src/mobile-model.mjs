@@ -275,7 +275,7 @@ export async function mobileModel(compressed, catalog, emit) {
   }
   console.log('Verified original HD geometry:',triangles,'triangles,',total,'compressed bytes');
   const result = writeGlb(nodes,groups);
-  // P12 is built from the ground survey after loading either base model.
-  for (const {id} of catalog.features) if (id!=='P12' && !ids.get(id)?.children.length) throw new Error('Lost campus feature '+id);
+  // The depot, bike shelter and sorting station are built from the ground survey after loading either base model.
+  for (const {id} of catalog.features) if (!['P12','P13','P14'].includes(id) && !ids.get(id)?.children.length) throw new Error('Lost campus feature '+id);
   return result;
 }

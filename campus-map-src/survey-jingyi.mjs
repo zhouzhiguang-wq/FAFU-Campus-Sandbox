@@ -143,12 +143,17 @@ function elevations(kit,f,ceramic,granite){
         box(dark,at(x),10.16,h+1.182,width,.07,.065,kit.metal);
         for(let k=0;k<=4;k++)box(0x45514f,at(x+width*(k/4-.5)),10.17,h+.65,.045,.057,1.05);
         if(j===2&&side<0&&x!==16.82){
-          // Two dark arched reveals visible at 28.3s on the west gallery.
+          // At 32 s, both west arches have a trailing floral edge under the reveal.
           box(0xd7d2ca,at(x),10.09,h+2.755,4.23,.56,.145,ceramic);
           for(const d of signs)box(0xd7d2ca,at(x+d*1.84),10.09,h+2.418,.557,.56,.656,ceramic);
           for(let k=0;k<13;k++){
             const a=(k+.5)*Math.PI/13;
             box(0x37342f,at(x+1.51*Math.cos(a)),10.1,h+2.09+.61*Math.sin(a),.42,.39,.17,kit.solid,0,0,-side*Math.cos(a)*.76);
+            for(let i=0;i<4;i++){
+              const u=at(x+1.48*Math.cos(a+.058*i-.09)),y=h+1.96+.574*Math.sin(a)-.078*Math.cos(k*7+4*i);
+              box(0x303827,u,10.239,y,.164,.132,.181,kit.solid,k*.51,0,k*.32);
+              if(i%2===k%2)box(0xdbc3b3,u,10.321,y-.063,.054,.045,.047,kit.solid,i*.73,0,k*.64);
+            }
           }
         }
       }
@@ -189,10 +194,22 @@ function elevations(kit,f,ceramic,granite){
       for(const sign of signs)box(0xad6048,at(x)+sign*.55,10.83,1.55,1.081,.1,2.74);
       box(0xb3b0a9,at(x)+.12,10.917,1.65,.061,.07,.29,kit.metal);
       box(0x252932,at(x)+1.29,10.68,1.63,.137,.09,.24);
+      box(0xf1eee6,at(x)-1.34,10.64,2.291,.294,.037,.158);
+      for(const v of [-.029,.029])box(0x77716f,at(x)-1.34,10.663,2.291+v,.212,.012,.009);
       box(0x435558,at(x),11.28,4.55,3.65,1.38,.087,kit.metal);
       for(const j of [-1.6,-.53,.53,1.6])tube(0x384546,[at(x)+j,10.62,4.16],[at(x)+j,11.86,4.52],.043);
     }
     for(const x of [10.84,14.24,22.77,34.77,40.73])ac(at(x),10.94,x<18?.217:.1);
+    if(side===1){
+      ac(34.77,10.94,.807);
+      for(const x of [22.77,34.77,40.73]){
+        for(const d of signs)box(0x797e7c,x+d*.313,10.955,.065,.069,.417,.126,kit.metal);
+      }
+      for(const x of [19.04,23.78,28.05]){
+        box(0xd5d0c6,x,10.644,.993,.44,.051,.338);
+        for(let j=0;j<7;j++)box(0x747570,x,10.675,.865+j*.043,.383,.017,.016);
+      }
+    }
   }
   glass.finish();
 }
@@ -322,7 +339,15 @@ function memorial(kit,f,rnd){
     }
   },{roughness:.9});
   box(0xeaddca,0,0,.038,5.41,1.84,.074,kit.solid);
-  box(0xffffff,0,0,.079,5.36,1.79,.019,granite);
+  const gravel=kit.texture('jingyi_white_pebbles',768,256,g=>{
+    g.fillStyle='#cfc3ab';g.fillRect(0,0,768,256);
+    for(let i=0;i<11000;i++){
+      const x=rnd()*768,y=rnd()*256,r=1.8+2.02*rnd();
+      g.fillStyle=['#f5ede0','#e5dfcf','#f5efde','#e1d9cc'][i%4];
+      g.beginPath();g.ellipse(x,y,r,r*.698,i,0,2*Math.PI);g.fill();
+    }
+  });
+  box(0xffffff,0,0,.079,5.36,1.79,.019,gravel);
   for(const d of signs){
     box(0xeee6d8,3.105*d,-.44,.035,.26,3.51,.07);
     tube(0x4b4439,[d*2.63,1,.02],[d*2.57,.94,.195],.056);
@@ -456,6 +481,30 @@ function grounds(kit,f,rnd){
     for(const y of [.52,.793])tube(0xa81813,[x,z,y],[x,z,y+.062],.126,kit.solid);
     tube(0xba2520,[x-.172,z,.684],[x+.172,z,.684],.083,kit.solid);
     tube(0x3c3b39,[x,z,.848],[x,z,.92],.046,kit.solid);
+    tube(0x3c3b39,[x,z,.919],[x,z,.953],.151,kit.solid);
+    box(0xf1e8d5,x,z+.095,.262,.088,.012,.16);
+  }
+  // The pale crowned shield on the lawn (36 s) is separate from the
+  // two bronze heads immediately flanking the service door.
+  const crest=f.at(-26.55,11.59,0),shield=kit.frame(crest.x,crest.z,A);
+  const limestone=0xd7c9b7,edge=0xb6a795;
+  shield.box(edge,0,0,.106,1.905,.569,.212);
+  shield.box(limestone,0,0,.751,.809,.344,.995);
+  shield.box(edge,0,.18,.94,.707,.055,.55);
+  shield.box(limestone,0,.21,.941,.637,.035,.495);
+  shield.oval(limestone,0,0,.577,.387,.189,.405);
+  for(let j=0;j<3;j++)shield.box(j===1?edge:limestone,0,0,1.273+j*.047,.61-.054*j,.339,.042);
+  shield.oval(limestone,0,0,1.671,.069,.072,.149);
+  for(const d of signs){
+    shield.oval(limestone,d*.634,0,.78,.176,.154,.367,0,0,d*.248);
+    shield.oval(limestone,d*.701,0,1.195,.189,.173,.21);
+    shield.oval(limestone,d*.562,.049,1.163,.133,.106,.081);
+    shield.tube(limestone,[d*.68,.093,.918],[d*.33,.203,.944],.053,kit.solid);
+    shield.tube(limestone,[d*.697,0,.671],[d*.793,0,.253],.069,kit.solid);
+    for(const [u,v,h,r,t] of [[.178,0,1.501,.166,.135],[.112,.253,.904,.089,.12],[.829,0,.768,.153,.209]]){
+      const point=a=>[d*(u+r*Math.cos(a)),v,h+t*Math.sin(a)];
+      for(let i=0;i<12;i++)shield.tube(limestone,point(i*Math.PI/6),point((i+1)*Math.PI/6),.024,kit.solid);
+    }
   }
   // Two small lion busts on open stands flank the western terracotta door.
   for(const side of signs){

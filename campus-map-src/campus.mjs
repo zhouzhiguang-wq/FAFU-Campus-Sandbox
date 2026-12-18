@@ -48,6 +48,7 @@ import {clearSouthStreet} from './survey-south-clear.mjs';
 import {clearLumingFour,addLumingFour} from './survey-luming-four.mjs';
 import {clearJingyi,addJingyi} from './survey-jingyi.mjs';
 import {addSouthStreet} from './survey-south-street.mjs';
+import {addEastBike} from './survey-east-bike.mjs';
 
 const byId = (id) => document.getElementById(id);
 const map = byId('map');
@@ -992,6 +993,9 @@ async function init() {
       const hall=addWutong(scene,materials,survey.trees,survey.heads);
       addFeatureEntry(records.get('P05'),hall);
       const {gate,depot}=addSouthStreet(scene,materials,survey,turf);
+      const {shelter,waste}=addEastBike(scene,materials,survey.trees,survey.heads);
+      addFeatureEntry(records.get('P13'),shelter);
+      addFeatureEntry(records.get('P14'),waste);
       addFeatureEntry(records.get('G02'),gate);
       addFeatureEntry(records.get('P12'),depot);
       return survey;

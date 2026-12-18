@@ -5,11 +5,18 @@ const c=Math.cos(angle),s=Math.sin(angle);
 export const world=(u,v)=>[ox+c*u-s*v,oz+s*u+c*v];
 export const local=(x,z)=>[(x-ox)*c+(z-oz)*s,(z-oz)*c-(x-ox)*s];
 export const depot={west:65,east:97,front:-3.6,rear:9.1};
+// Local distance along the photographed northbound straight of 海国环路.
+export const bikeAngle=Math.atan2(15.52,71.81);
+export const bikePoint=(side,run)=>[193.55+Math.cos(bikeAngle)*side+Math.sin(bikeAngle)*run,
+  -27+Math.sin(bikeAngle)*side-Math.cos(bikeAngle)*run];
+export const sortingHut=[92.72,-121.5];
 
 export function onSouthStreet(x,z){
   const [u,v]=local(x,z);
   return (u> -44&&u<112&&v> -25.2&&v<21.2+.155*u)
-    ||(u>=95&&u<192&&v> -35.5+.029*(u-104)&&v<1.4);
+    ||(u>=95&&u<192&&v> -35.5+.029*(u-104)&&v<1.4)
+    ||(u>184.7&&u<229&&v> -104&&v< -7)
+    ||(u>81&&u<110&&v> -133&&v< -86);
 }
 
 export function southPlan(plan){
@@ -35,6 +42,15 @@ export function southPlan(plan){
   Object.assign(road('RD74'),{width:10});
   Object.assign(road('RD76'),{width:15});
   Object.assign(road('RD125'),{name:'景艺楼西南路口',via:[],width:10});
-  Object.assign(road('RD30'),{name:'景艺楼南路',width:9,via:[pixel(191,-14.1),pixel(181,-15.5)]});
+  plan.nodes.EXEND=pixel(192.15,-19.2);
+  Object.assign(road('RD30'),{name:'景艺楼南路',width:10,via:[pixel(189.4,-16.48),pixel(185,-15.5)]});
+  Object.assign(road('RD124'),{name:'海国环路',width:9.6,via:[pixel(208.3,-89),pixel(...bikePoint(0,54)),pixel(...bikePoint(0,0))]});
+  plan.buildings.push(
+    {id:'P13',name:'海国环路非机动车棚',aliases:['电动车棚','自行车棚'],zone:'公共服务',height:3.06,
+      outline:[[7,31],[13,31],[13,67],[7,67]].map(q=>pixel(...bikePoint(...q))),courts:[],
+      note:'景艺楼东侧，沿海国环路设置。棚顶与停放区据实拍估位。'},
+    {id:'P14',name:'福州大学城校区2#垃圾分类屋',aliases:['2号垃圾分类屋'],zone:'公共服务',height:2.91,
+      outline:[[-1.14,-2.52],[1.14,-2.52],[1.14,2.52],[-1.14,2.52]].map(([u,v])=>pixel(sortingHut[0]+u,sortingHut[1]+v)),courts:[],
+      note:'鹿鸣苑②东侧，朝向路口。位置与轮廓按地面实拍估算。'});
   return plan;
 }

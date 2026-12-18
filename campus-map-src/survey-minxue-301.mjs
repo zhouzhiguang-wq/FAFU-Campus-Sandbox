@@ -273,23 +273,51 @@ function southRooms(kit,f,mat){
   }
   face(signs.blue,8.824,-2.585,deck+1.69,.388,.161,-PI/2);
   for(const x of [13.87,34,54.08])face(signs.exit,x,-.052,deck+.31,.369,.131,PI);
-  // Loose umbrellas appear in small groups around the filmed doorway.
-  const canopy=new THREE.CylinderGeometry(.049,.192,.26,22,2);
-  const p=canopy.attributes.position;
-  for(let i=0;i<p.count;i++){
-    const r=i%23%2===0?1.06:.688;
-    p.setXYZ(i,p.getX(i)*r,p.getY(i),p.getZ(i)*r);
-  }
-  canopy.computeVertexNormals();
-  for(const [x,z,count] of [[6.2,-2.25,4],[10.4,-2.42,3],[16.47,-2.41,3],[16.94,-.396,4],[18.42,-.39,3],
-    [20.6,-2.41,2],[24.18,-.29,3],[27.41,-2.39,1],[31.29,-.32,2],[33.4,-2.41,2],[39,-.35,2]]){
-    for(let i=0;i<count;i++){
-      const u=x+i*.36,v=z+.052*Math.sin(i*2+x),h=.27+.05*Math.sin(u*13);
-      const tint=(Math.round(10*x)+i)%6===0?0x7a9cc3:[0x16212d,0x25242b,0x182025][i%3];
-      shape(canopy,tint,u,v,deck+h*.5,.96,.96,h/.26,kit.solid,i);
-      tube(dark,[u,v,deck+h-.04],[u+.051,v,deck+h+.146],.012);
-      box(dark,u+.058,v,deck+h+.143,.04,.045,.086,kit.metal,0,0,-.29);
+  // 00:00–00:02 and 00:20. Gathered wet fabric, with the short handles
+  // pointing up. Leave a continuous walking line and the doors open.
+  const xyz=[],indices=[],cols=[];
+  const levels=[[0,1],[.22,.94],[.61,.75],[.88,.46],[1,.11]];
+  for(let j=0;j<levels.length;j++){
+    const [y,r]=levels[j];
+    for(let i=0;i<24;i++){
+      const fold=i%3,a=i*PI/12+(1-y)*.22;
+      const d=r*[1,.52,.8][fold]*(1+.077*Math.cos(4*a));
+      const c=[.98,.49,.78][fold];
+      xyz.push(d*Math.cos(a),y+(1-y)*(.027+.026*Math.cos(a*8)),d*Math.sin(a));
+      cols.push(c,c,c);
+      if(j){
+        const k=j*24+i,b=j*24+(i+1)%24;
+        indices.push(k-24,k,b,b,b-24,k-24);
+      }
     }
+  }
+  const folded=new THREE.BufferGeometry();
+  folded.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  folded.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  folded.setIndex(indices);folded.computeVertexNormals();
+  const cloth=kit.material('mx5_umbrella',{side:THREE.DoubleSide,vertexColors:true,roughness:.49});
+  function umbrella(u,v,y,i,loose=false){
+    const tint=loose?0x82b1e1:[0x121925,0x25242b,0x1c282b,0x0e1b22,0x93a1c6,0x1c1b20,0x3f2b28,0x2a3134,0xdcdedd][i%9];
+    const h=(loose?.14:.229)+.037*Math.cos(i*2.34),r=(loose?.204:.156)+.033*Math.cos(i*1.897);
+    const axis=.09*Math.sin(i);
+    shape(folded,tint,u,v,y+.002,r,r*.955,h,cloth,i*.73,0,axis);
+    const top=u-h*Math.sin(axis);
+    tube(steel,[top,v,y+h-.043],[top-.042,v,y+h+.119],.008);
+    tube(dark,[top-.042,v,y+h+.088],[top-.064,v,y+h+.177],.019);
+    f.oval(dark,top-.064,v,y+h+.174,.024,.025,.016);
+    f.oval(0x958c7c,u,v,y+.003,r*.904,r*.895,.003);
+  }
+  for(const [x,z,count,n] of [[1.57,-2.417,2,1],[5.69,-2.436,5,2],[7.46,-2.412,2,9],
+    [10.4,-2.42,3,0],[16.47,-2.41,3,2],[16.94,-.331,4,7],[18.42,-.332,3,1],
+    [20.6,-2.41,2,2],[24.18,-.29,3,5],[27.41,-2.39,1,8],[31.29,-.32,2,3],[33.4,-2.41,2,7],[39,-.35,2,0]]){
+    for(let i=0;i<count;i++)umbrella(x+i*.334,z+.054*Math.sin(i*2+x),deck,i+n);
+  }
+  umbrella(16.004,-2.72,deck+1.107,2,true);
+  // Metal saddles at both ends of the glass guard panels.
+  for(let j=0;j<10;j++)for(let k=0;k<3;k++){
+    const u=8.52+j*6.035+2.94+k*1.36;
+    box(steel,u,-2.72,deck+.036,.129,.113,.072,kit.metal);
+    for(const t of [.219,.838])box(steel,u,-2.72,deck+t,.149,.054,.047,kit.metal);
   }
 }
 
@@ -317,6 +345,10 @@ function landing(kit,f,{tile,stone,floor,clear,signs}){
   }
   box(0xadaea2,.914,.219,h+1.239,.038,1.012,1.88,kit.metal);
   box(0x434544,.949,.643,h+1.156,.038,.044,.042);
+  for(const t of [.436,1.169,2.066])tube(steel,[.954,-.281,h+t],[.954,-.281,h+t+.081],.013);
+  box(0xf3f0e6,.901,.93,h+.32,.025,.389,.104);
+  for(const z of [.816,.924,1.032])box(0xcbc7bd,.917,z,h+.318,.014,.081,.068);
+  face(signs.smoke,.899,1.042,h+1.782,.343,.109,-PI/2);
   box(0x393537,.918,2.082,h+1.24,.133,1.635,2.48,kit.metal);
   box(0x1a1e21,.992,2.082,h+1.14,.05,1.33,2.28);
   for(const d of [-1,1])box(0x999996,1.023,2.082+d*.31,h+1.123,.022,.613,2.244,kit.metal);
@@ -353,7 +385,13 @@ function stair(kit,f,{floor,signs,stone,clear}){
   box(0xc7c8be,6.161,4.006,h+1.104,.085,1.057,2.21);
   box(steel,5.048,3.329,h+1.053,.083,.087,.235);
   tube(steel,[4.884,3.255,h+1.1],[5.049,3.255,h+1.1],.018);
-  tube(steel,[6.09,3.823,h+1.08],[6.09,4.039,h+1.08],.018);
+  for(const y of [.195,1.039,1.97]){
+    tube(steel,[6.174,3.551,h+y],[6.174,3.551,h+y+.12],.019);
+    tube(steel,[4.092,3.34,h+y],[4.092,3.34,h+y+.12],.015);
+  }
+  box(0xaca9a1,6.088,4.368,h+1.036,.035,.088,.221,kit.metal);
+  tube(steel,[6.098,4.368,h+1.08],[6.025,4.368,h+1.08],.018);
+  tube(steel,[6.025,4.368,h+1.08],[6.025,4.195,h+1.08],.018);
   face(signs.door,4.578,3.342,h+1.762,.42,.158,PI);
   face(signs.smoke,3.718,3.298,h+1.676,.41,.147,PI);
   face(signs.exit,5.144,3.294,h+2.478,.584,.201,PI);
@@ -389,6 +427,20 @@ function stair(kit,f,{floor,signs,stone,clear}){
     tube(steel,[x,midZ,y],[x,midZ,y+1.039],i%6?.015:.032);
   }
   tube(dark,[start,midZ,h+1.039],[start-12*step,midZ,h+2.919],.054);
+  // Short return across the end of the flight, its foot plates and
+  // the low sloping rail visible at 00:31, distinct from the wall rail.
+  for(let j=0;j<=3;j++){
+    const z=midZ+j*.124;
+    tube(steel,[start,z,h],[start,z,h+1.025],j===3?.029:.014);
+    if(j===0||j===3)box(steel,start,z,h+.018,.106,.096,.036,kit.metal);
+  }
+  box(dark,start,midZ+.193,h+1.047,.108,.511,.088);
+  for(const t of [.117,.921]){
+    tube(steel,[start,midZ,h+t],[start-12*step,midZ,h+t+12*rise],.016);
+    tube(steel,[start,midZ,h+t],[start,midZ+.375,h+t],.016);
+  }
+  box(0x988c7c,start-6*step,12.347,h-.808,3.919,.079,.153,kit.solid,0,0,Math.atan2(rise,step));
+  tube(steel,[start,12.278,h+.866],[start,12.395,h+.866],.051);
   tube(steel,[start,12.278,h+.866],[start-12*step,12.278,h-1.014],.032);
   for(let i=0;i<=4;i++){
     const x=start-3*i*step;
@@ -412,7 +464,14 @@ function stair(kit,f,{floor,signs,stone,clear}){
   for(const v of [1.073,2.354])box(dark,6.405-.352*dx,13.827-.352*dz,h+v,.755,.067,.052,kit.metal,a);
   for(const u of [0,.692])box(dark,6.405-u*dx,13.827-u*dz,h+1.71,.061,.068,1.329,kit.metal,a);
   box(0x9db3bc,6.405-.35*dx,13.827-.35*dz,h+1.713,.658,.018,1.239,clear,a);
-  tube(dark,[6.017,14.377,h+1.77],[6.017,14.377,h+1.577],.018);
+  const endX=6.405-.692*dx,endZ=13.827-.692*dz;
+  box(dark,endX,endZ,h+1.758,.053,.106,.124,kit.metal,a);
+  tube(dark,[endX,endZ,h+1.766],[endX-.087,endZ-.043,h+1.766],.019);
+  tube(dark,[endX-.087,endZ-.043,h+1.766],[endX-.113,endZ-.054,h+1.589],.019);
+  for(const y of [1.19,2.087])tube(steel,[6.417,13.824,h+y],[6.417,13.824,h+y+.147],.014);
+  for(const x of [4.058,6.444])tube(steel,[x,13.395,h+.112],[x,13.395,h+1.188],.027);
+  box(0xa59886,5.263,13.334,h+.08,2.405,.161,.161);
+  box(0xc5bbaa,5.263,13.334,h+.171,2.418,.192,.029);
   for(let i=0;i<=16;i++){
     const x=4.122+i*.142;
     tube(steel,[x,13.395,h+.134],[x,13.395,h+1.182],.013);

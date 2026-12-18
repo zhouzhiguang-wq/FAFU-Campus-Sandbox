@@ -78,7 +78,7 @@ const views={
   P04:{street:[fixed,'P04'],courtyard:[fixed,'P04'],approach:[fixed,'P04'],reverse:[fixed,'P04'],
     panorama:[fixed,'P04'],exit:['P04',fixed],lane:[fixed,'P04'],porch:['P04',fixed],
     west:['P04',fixed],apron:['P04',fixed],steps:['P04',fixed],turn:[fixed,fixed],
-    bend:[fixed,fixed],verge:[fixed,fixed]},
+    bend:[fixed,fixed],verge:[fixed,fixed],canopy:[fixed,fixed],north:[fixed,fixed],terrace:[fixed,fixed],forecourt:[fixed,fixed]},
   R07:{street:[fixed,'R07'],night:[fixed,fixed]},R08:{street:[fixed,'R08'],lane:[fixed,fixed]}
 };
 export function eastCatalog(catalog){

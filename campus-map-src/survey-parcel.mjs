@@ -117,4 +117,63 @@ export function addParcelShop(kit){
   for(let j=0;j<9;j++)box(0xbe4721,73.79,n-.59,.656+.074*j,1.02,.59,.058,kit.metal);
   for(let i=-4;i<=4;i++)box(0xb84a23,73.79+.119*i,n-.343,1.609,.024,.025,.869,kit.metal);
   for(let i=0;i<4;i++)box(0xac3919,73.79,n-.344,1.353+.227*i,1.02,.035,.028,kit.metal);
+  delivery(kit,f);
+}
+
+// IMG_161134 and the opening pan. No readable shipping labels or plate IDs.
+function delivery(kit,f){
+  const q=kit.frame(69.33,-5.027,.014,.431);
+  const {box,tube,oval,shape}=q;
+  const rubber=0x1e2328,alloy=0x878f91,green=0x215455;
+  box(green,-.12,0,.366,2.053,.912,.145,kit.metal);
+  box(0x858583,-.417,0,1.065,1.566,1.023,1.197,kit.metal);
+  for(const j of [-1,1]){
+    const z=.518*j;
+    for(const h of [.49,1.648])box(0xb3b1aa,-.413,z,h,1.598,.037,.045,kit.metal);
+    for(const x of [-1.173,.354])box(0x636765,x,z,1.058,.032,.034,1.147,kit.metal);
+    for(let i=0;i<12;i++)box(0x888983,-1.059+i*.118,z,1.057,.008,.007,1.019,kit.metal);
+    tube(rubber,[.326,z,.413],[.326,z,1.622],.021);
+    tube(rubber,[1.384,z*.784,.476],[1.217,z*.784,1.284],.023);
+    tube(rubber,[1.217,z*.784,1.284],[.934,z*.777,1.6],.021);
+    tube(rubber,[.935,z*.777,1.6],[.346,z*.965,1.642],.021);
+    oval(0xc53224,-1.212,z*.88,.511,.022,.054,.059);
+  }
+  box(0xd9c446,-.952,-.533,1.517,.35,.011,.172);
+  const tyre=new THREE.TorusGeometry(.184,.053,6,18);
+  for(const [x,z] of [[-.585,-.473],[-.585,.473],[1.133,0]]){
+    shape(tyre,rubber,x,z,.237,1,1,1,kit.solid);
+    tube(alloy,[x,z-.062,.237],[x,z+.062,.237],.137);
+    tube(0x393b3c,[x,z-.066,.237],[x,z+.066,.237],.097);
+  }
+  box(green,.567,0,.565,.373,.76,.322);
+  oval(rubber,.599,0,.745,.247,.409,.067);
+  tube(alloy,[1.133,0,.233],[.985,0,.981],.047);
+  tube(rubber,[.988,-.32,.987],[.988,.32,.987],.029);
+  oval(green,1.154,0,.679,.153,.414,.277,0,0,.26);
+  oval(0xdde1d5,1.294,0,.694,.035,.116,.092);
+  box(0x343f44,.658,0,1.635,.716,.94,.063,kit.metal,0,0,-.073);
+  box(0x364044,1.105,0,1.446,.461,.846,.043,kit.metal,0,0,-.847);
+  const screen=kit.material('delivery_screen',{transparent:true,opacity:.34,depthWrite:false,roughness:.27});
+  box(0x7d9fa4,1.295,0,1.013,.022,.801,.618,screen,0,0,.21);
+  // Cartons visible against both openings, lidded trays and the low covered cart.
+  for(const [x,v,w,d,h,b] of [[67.48,-4.03,.47,.43,.29,.431],[67.03,-4.12,.39,.34,.17,.431],
+    [67.41,-4.08,.287,.326,.193,.721],[81.23,-3.84,.34,.36,.21,.431],[81.63,-3.87,.32,.34,.19,.431],
+    [89.79,-4.07,.347,.39,.255,.431],[89.44,-4.017,.29,.37,.18,.431],[96.31,-2.71,.63,.47,.51,1.269]]){
+    f.box(0xb18b66,x,v,b+h/2,w,d,h);
+    f.box(0xd4b687,x,v,b+h+.005,.047,d,.009);
+    f.box(0xddded0,x+w*.159,v-d/2-.004,b+h*.58,w*.398,.008,h*.402);
+  }
+  for(const x of [72.58,84.68]){
+    f.box(rubber,x,-4.13,.551,.824,.422,.115);
+    for(const j of [-1,1])f.box(0x4c5355,x+.401*j,-4.13,.649,.025,.429,.181);
+  }
+  for(const j of [-1,1]){
+    f.oval(rubber,91.46+.392*j,-4.27,.571,.138,.059,.138);
+    f.tube(alloy,[91.46+.423*j,-4.27,.62],[91.46+.286*j,-4.27,1.301],.022);
+  }
+  f.box(0x485255,91.46,-4.27,.699,.967,.478,.107);
+  f.oval(0x999c9f,91.46,-4.27,.973,.435,.273,.369);
+  f.box(0xebebe1,91.209,-3.756,3.587,1.603,.052,.435);
+  f.oval(0x813f43,91.781,-3.794,3.586,.14,.022,.142);
+  for(let j=-1;j<=1;j++)f.box(0x695252,91.025,-3.795,3.577+j*.087,.992,.021,.036);
 }

@@ -57,6 +57,18 @@ function snapshot(scene,materials,name,angle,y){
     const q=local.at(u,v,y);
     return p.frame(q.x,q.z,angle+a,q.y);
   };
+  const {car,contact}=parkedCars(p,frame);
+  function finish(){
+    p.finish();
+    for(const batch of p.root.children)batch.castShadow=false;
+    p.root.visible=false;
+    return p.root;
+  }
+  return {car,frame,solid:p.solid,contact,finish};
+}
+
+// Reuse the same vehicle sections in independent builders and street frames.
+export function parkedCars(p,frame){
   const {solid,metal}=p;
   const paint=p.material('vehicle_paint',{roughness:.31,metalness:.24});
   const panes=p.material('vehicle_tint',{roughness:.19,metalness:.35});
@@ -128,13 +140,7 @@ function snapshot(scene,materials,name,angle,y){
     f.box(plate,spare?-2.606:-2.343,0,spare?.825:belt-.297,.025,.425,.137);
   }
 
-  function finish(){
-    p.finish();
-    for(const batch of p.root.children)batch.castShadow=false;
-    p.root.visible=false;
-    return p.root;
-  }
-  return {car,frame,solid,contact,finish};
+  return {car,contact};
 }
 
 export function addBendCar(scene,materials){

@@ -163,12 +163,14 @@ for (const building of buildings) {
   for (const court of building.courts ?? []) polygon(court, 'court', buildingShapes);
   if(building.trainingRoof)polygon(building.trainingRoof,'training-roof',buildingShapes);
   register(building, unit, building.outline);
-  const service = ['P10', 'P11', 'P12'].includes(building.id);
+  const service = ['P10', 'P11', 'P12', 'P13', 'P14'].includes(building.id);
   const name = building.name.replace('敏学园 ', '').replace('鹿鸣苑 ', '').replace('鹤鸣苑 ', '');
   const size = service ? 9 : 9.3;
   const label = nameAt(name, [x, y + 3], 'name' + (service ? ' service-name' : ''), size, buildingNames);
   if (building.id === 'T11') label.textContent = '教学实验楼';
   if (building.id === 'P12') label.textContent = '快递驿站';
+  if (building.id === 'P13') label.textContent = '车棚';
+  if (building.id === 'P14') label.textContent = '分类屋';
   if (building.id === 'P05') label.setAttribute('y', y - 12);
   if (building.id === 'P09') label.textContent = '配套楼';
   if (building.id === 'P08') label.setAttribute('y', y - 15);

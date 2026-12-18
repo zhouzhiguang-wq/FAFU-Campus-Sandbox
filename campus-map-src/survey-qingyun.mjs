@@ -44,6 +44,14 @@ export function archQingyun(root){
     if(!mesh.isMesh||adjusted.has(mesh.geometry))return;
     const geom=mesh.geometry,pos=geom.attributes.position;
     const point=new THREE.Vector3(),inverse=mesh.matrixWorld.clone().invert();
+    // Leaf dressing adds oversized green sprays to the clipped red median.
+    // Retain the exported colour and the short leaves placed on the bed.
+    if(['leaf_plum','leaf_privet'].includes(mesh.material?.name)){
+      const isPlum=mesh.material.name==='leaf_plum';
+      mesh.material=mesh.material.clone();
+      mesh.material.name=isPlum?'qingyun_clipped_plum':'qingyun_clipped_privet';
+      if(isPlum)mesh.material.color.setHex(0x462b32);
+    }
     const pier=mesh.material?.name==='bridge_stone';
     for(let i=0;i<pos.count;i++){
       point.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
@@ -122,6 +130,43 @@ export function addQingyun(scene,materials){
       const size=.073+.053*next();
       f.shape(blade,tones[Math.floor(next()*tones.length)],u+.029*next(),z,h+.003+.041*next(),
         size,size,size,foliage,6.283*next(),next()-.5,next()-.5);
+    }
+  }
+  // IMG 162109, looking down the south footway. A short cross-bed
+  // sits on the level apron, with a clear break before the sloping median.
+  const stop=-30.174;
+  f.box(0x8d8882,stop,0,.344,1.83,3.37,.175);
+  for(let i=0;i<5;i++)for(const s of [-1,1]){
+    f.box(i%2?0xadaba1:0xaaa59f,stop+.898*s,(i-2)*.668,.345,.066,.661,.189);
+    f.box(i%2?0xaaa59f:0x98958e,stop+(i-2)*.356,1.665*s,.345,.349,.062,.187);
+  }
+  f.box(0x534d4d,stop,0,.448,1.89,3.423,.055);
+  f.box(0x442933,stop,0,.687,1.694,3.181,.437);
+  const plum=[0x502934,0x38232c,0x533437,0x45252d,0x6b3737,0x473636];
+  for(let i=0;i<15;i++)for(let j=0;j<28;j++){
+    const u=stop+(i-7)*.113,z=(j-13.5)*.115;
+    f.oval(plum[Math.floor(next()*6)],u,z,.809+.034*next(),.154,.155,.092);
+    for(let k=0;k<4;k++){
+      const t=.085+.06*next();
+      f.shape(blade,plum[Math.floor(next()*6)],u+.096*next()-.048,z+.099*next()-.05,
+        .901+.023*next(),t,t,t,foliage,next()*6.28,next()-.5,next()-.5);
+    }
+    if(i===0||i===14)for(let k=0;k<4;k++)
+      f.oval(plum[(j+k)%6],u+.088*Math.sign(i-7),z,.538+k*.078,.055,.107,.085);
+  }
+  // West end, in the foreground of the 16:21 photo. Follow the
+  // piecewise linear slopes of the planter rather than a flat box.
+  for(let i=0;i<94;i++){
+    const u=-26.055+.112*i,step=half*2/23;
+    const start=Math.floor((u+half)/step)*step-half;
+    const y=THREE.MathUtils.lerp(deck(start),deck(start+step),(u-start)/step);
+    for(let j=0;j<21;j++){
+      const z=(j-10)*.113;
+      const size=.123+.06*next();
+      f.shape(blade,plum[Math.floor(next()*6)],u,z,y+1.019+.018*next(),size,size,size,foliage,6.28*next(),next()-.5,next()-.5);
+    }
+    for(const s of [-1,1])for(let j=0;j<5;j++){
+      f.shape(blade,plum[Math.floor(next()*6)],u,1.157*s,y+.531+.112*j,.173,.155,.178,foliage,next()*3,1.42*s,.14);
     }
   }
   const xyz=[],colors=[];

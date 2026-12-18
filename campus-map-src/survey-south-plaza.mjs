@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {world} from './survey-south-line.mjs';
+import {serviceSide,outsideVerge} from './survey-south-fixtures.mjs';
 
 const gold=0xe6b83b,white=0xeeeae1,edge=0x4b4744,asphalt=0x49474c;
 const sides=[-1,1],pi=Math.PI;
@@ -87,7 +88,7 @@ function approaches(kit,f,road){
   f.face(stencil,0,5.639,.224,7.48,4.08,0,-pi/2);
 }
 
-function street(kit,road){
+function street(kit,road,trees){
   // Follow the oblique outside road, not the axis of the gate. The crossing
   // is by the name wall on the west; the hatch is opposite the driveway.
   const f=kit.frame(0,28.455,Math.atan(.1578));
@@ -125,6 +126,7 @@ function street(kit,road){
     for(const x of [71,313]){c.beginPath();c.arc(x,161,59,0,pi*2);c.stroke()}
     c.stroke(new Path2D('M71 161 L130 69 H268 L190 161 H71 M190 161 L103 26 H78 H146 M313 161 L252 14 H299 L310 34'));
   },{alphaTest:.35});
+  outsideVerge(kit,f,trees,world);
   f.face(cycle,-12.211,7.082,.153,1.647,1.102,0,-pi/2);
 }
 
@@ -245,7 +247,8 @@ function courtyardTrees(kit,f,trees){
 export function addSouthPlaza(kit,trees){
   const f=kit.frame(0,0);
   approaches(kit,f,kit.material('qs_asphalt_portal',{roughness:.86}));
-  street(kit,kit.material('qs_asphalt_crossing',{roughness:.86}));
+  street(kit,kit.material('qs_asphalt_crossing',{roughness:.86}),trees);
+  serviceSide(kit,f);
   forecourt(kit,f);
   shrubIsland(kit,f);
   courtyardTrees(kit,f,trees);

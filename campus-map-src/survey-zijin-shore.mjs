@@ -4,6 +4,7 @@ import {banner} from './survey-lettering.mjs';
 import {leaves} from './survey-trees.mjs';
 import {libraryBank,diningBank,nearBank,garagePoint,garageEnd,curve,street,walk,inlet} from './survey-zijin-lines.mjs';
 import {addZijinAnnex} from './survey-zijin-annex.mjs';
+import {addZijinCreek} from './survey-zijin-creek.mjs';
 
 // At the balcony, the lane curves away behind the blue-roofed annex.
 // Cross sections use positive offsets to the right in the plan.
@@ -171,6 +172,8 @@ function shoreline(kit,turf,surfaces,random){
   for(const path of [inlet,libraryBank,diningBank,nearBank]){
     const main=path!==inlet;
     strip(kit,main?'图书馆南岸':'临水草坡',path,main?340:192,t=>{
+      if(!main && inlet.getPointAt(t).distanceTo(new THREE.Vector3(56.34,0,108.05))<1.38)
+        return [0,.1,.2,.4,.6,.8].map(d=>[-.8+d,-.015,0x514834]);
       const v=.97+.038*Math.cos(138*t)+.028*Math.cos(213*t);
       const u=Math.sin(t*Math.PI*24)*.03;
       // The large channel is wound in the opposite direction to the pond.
@@ -187,6 +190,7 @@ function shoreline(kit,turf,surfaces,random){
   const noise=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   for(let j=0;j<418;j++){
     const t=(j+noise())/418,point=section(inlet,t);
+    if(point(0,0).distanceTo(new THREE.Vector3(56.34,0,108.05))<1.38)continue;
     if((t>.78&&t<.934)||noise()<.18)continue;
     for(let i=0;i<8;i++){
       const origin=point(-.04-noise()*.18,.035);
@@ -313,7 +317,7 @@ function planting(kit,survey,turf,rand){
     .77,.587,[0x6b7348,0x9c9b66],true);
   tree(57.17,73.91,5.96,1.39,.096);
   for(const [x,z,h,r] of [[32.6,111.6,9,3.31],[41.4,111.9,7.7,2.85],[48.23,111.13,6.44,2.49],
-    [54.72,111.93,7.1,2.31],[59.21,111,6.54,2.26]])tree(x,z,h,r);
+    [54.19,113.82,7.1,2.31],[59.21,114.63,6.54,2.26]])tree(x,z,h,r);
 
   // Bare crowns visible below the library entrance, between the footpath
   // and the near edge of the channel. The short branches leave gaps.
@@ -423,5 +427,6 @@ export function addZijinShore(scene,materials,survey,turf,surfaces){
   shoreline(kit,turf,surfaces,random);
   planting(kit,survey,turf,random);
   lights(kit,survey);
+  addZijinCreek(kit,survey,turf,surfaces,random,{section,mesh,strip});
   kit.finish();
 }

@@ -7,6 +7,7 @@ import {streetlight} from './survey-minxue-fire.mjs';
 import {addSouthPortal} from './survey-south-portal.mjs';
 import {addSouthPlaza} from './survey-south-plaza.mjs';
 import {addParcelShop} from './survey-parcel.mjs';
+import {jingyiStreet} from './survey-jingyi-street.mjs';
 import {ox,oz,angle,world} from './survey-south-line.mjs';
 
 const PI=Math.PI,gold=0xf4c332,white=0xeae9e0,curb=0xe4ad2f;
@@ -89,11 +90,9 @@ function streets(kit,survey,turf){
   const road=(xy,y=.21)=>surface(asphalt,0x47464a,xy,y);
   const lane=(a,b,w=.107,h=.225,col=white)=>strip(a,b,w,h,col);
   const patch=(x,X,z,Z,y=.21)=>rect(asphalt,x,X,z,Z,y,4,0x47464a);
-  // Uninterrupted road from the gate to Jingyi. Match the original .116 m
-  // asphalt at each of the four seams, keeping the drains below the kerbs.
-  patch(-17,182,-20.51,-10.49);
+  // At the eastern seam the full-width lane continues into the bend.
+  patch(-17,183.5,-20.51,-10.49);
   road([[-21,-19.27],[-17,-20.51],[-17,-10.49],[-21,-11.73]],x=>.116+(x+21)*.0235);
-  road([[182,-20.51],[188,-16.262],[188,-10.899],[182,-10.49]],x=>.21-(x-182)*.094/6);
   for(const [u,w] of [[.16,2.898],[93.941,3.225]]){
     road([[u-w,-23.5],[u+w,-23.5],[u+w+1.4,-20.5],[u-w-1.4,-20.5]],
       (x,z)=>.116+(z+23.5)*.094/3);
@@ -117,14 +116,22 @@ function streets(kit,survey,turf){
   for(const [x,d] of [[125.5,-1],[161.3,1]]){
     const arc=bend(x+d*3.5,-24,3.5,PI/2,d===1?PI:0);
     road([...arc,[x,-20.5]],.209);
-    if(d===1)edge([[182,-20.5],...arc]);
+    if(d===1)edge([[183.5,-20.5],...arc]);
+    for(let j=1;j<arc.length;j++){
+      const inset=([u,v])=>[x+d*3.5+(u-x-d*3.5)*1.09,-24+(v+24)*1.09];
+      lane(inset(arc[j-1]),inset(arc[j]));
+    }
+    lane([x-d*.315,-24],[x-d*.315,front(x)]);
     edge([[x,-24],[x,front(x)]]);
   }
   // 161041: crossing on the campus side, perpendicular to the gate axis.
   for(let i=-6;i<=6;i++)box(white,i*1.2,-6.22,.218,.606,3.63,.011);
-  for(const [x,X] of [[10,63],[99,121],[165,180]])lane([x,-20.19],[X,-20.19]);
-  lane([12,-10.83],[99,-10.83]);lane([114,-10.83],[181,-10.83]);
-  for(const x of [91.5,103,110,117,135,142,150,166,173,180])lane([x-1.59,-15.5],[x+1.59,-15.5],.136,.223,gold);
+  for(const [x,X] of [[10,63],[99,122],[164.8,183.5]])lane([x,-20.19],[X,-20.19]);
+  lane([12,-10.83],[99,-10.83]);lane([112.6,-10.83],[196,-10.83]);
+  lane([77.3,-15.5],[98.24,-15.5],.134,.223,gold);
+  for(const x of [135,142,150,166,173])lane([x-1.59,-15.5],[x+1.59,-15.5],.136,.223,gold);
+  lane([110,-15.5],[120,-15.5],.14,.223,gold);
+  lane([110,-15.5],[110,-20.19],.234);
   const noParking=kit.texture('fire_lettering',768,448,c=>{
     c.font='bold 152px "Microsoft YaHei",sans-serif';c.fillStyle='#ffca33';
     c.fillText('消 防 通 道',384,116,705);c.fillText('禁 止 占 用',384,330,705);
@@ -152,6 +159,11 @@ function streets(kit,survey,turf){
     c.fill(new Path2D('M20 300H523V218L748 343L523 462V379H20Z M191 313V134H119L231 10L347 134H270V313Z'));
   },{alphaTest:.55});
   face(arrow,83.5,-13.2,.227,5.24,2.68,0,-PI/2);
+  const straight=kit.texture('jingyi_straight',512,192,c=>{
+    c.fillStyle='white';
+    c.fill(new Path2D('M4 95L157 7V70H508V121H157V184Z'));
+  },{alphaTest:.55});
+  face(straight,115,-17.93,.227,5.24,1.43,0,-PI/2);
   lane([98.24,-15.5],[98.24,-10.54],.234);
 
   // North forecourt: permeable parking bricks, the L of red brick paving,
@@ -185,8 +197,8 @@ function streets(kit,survey,turf){
   rect(concrete,97.04,101.17,-4.2,9.2,.217,9.5);
   rect(brick,96.9,101.17,-5.71,-4.2,.424,3.58);
   edge([[101.17,-5.71],[101.17,-4.2],[97.02,-4.2]],0x726358,.426);
-  edge([[112.6,17],[112.6,-10.5],[181.98,-10.5]]);
-  for(let x=113;x<=170;x+=1.5){
+  edge([[112.6,17],[112.6,-10.5],[161.75,-10.5]]);
+  for(let x=113;x<=161;x+=1.5){
     box(0x1a4837,x,-8.53,1.122,1.506,.114,2.245,kit.metal);
     for(let q=-.68;q<=.68;q+=.158)box(0x26503d,x+q,-8.617,1.12,.059,.079,2.24,kit.metal);
   }
@@ -222,19 +234,34 @@ function streets(kit,survey,turf){
     [95.06,-6.32,1],[89.42,-21.89,-1],[104.59,-21.44,-1,1],[123.64,-21.67,-1,1],
     [164.03,-21.91,-1,1],[181.35,-21.41,-1,1]]){
     const points=[];
-    streetlight(kit,kit.frame(x,z,d*PI/2,z> -7 ? .43 : 0),points,flag?flags:null);
+    streetlight(kit,kit.frame(x,z,d*PI/2,z> -7 ? .212 : 0),points,flag?flags:null);
     for(const p of points){
       const [a,b]=world(p.x,p.z);survey.heads.push(new THREE.Vector3(a,p.y,b));
     }
   }
   const cone=new THREE.CylinderGeometry(.055,.182,.604,12),cap=new THREE.CylinderGeometry(.033,.055,.121,12);
-  for(const [x,z] of [[72.05,-10.2],[72.75,-10.3],[87.73,-10.25],[94.86,-10.18],[101.72,-8.6],[101.71,-6.2],[101.69,-3.79],[101.69,-1.41]]){
+  const warning=kit.texture('parcel_cone_text',128,384,c=>{
+    c.fillStyle='#2e2720';c.font='bold 47px "Microsoft YaHei",sans-serif';
+    for(const [i,word] of [...'平安校园'].entries())c.fillText(word,64,111+i*64);
+    c.strokeStyle='#a2232a';c.lineWidth=6;c.beginPath();c.arc(64,47,32,0,PI*2);c.stroke();
+    c.beginPath();c.moveTo(41,24);c.lineTo(87,70);c.stroke();
+  },{alphaTest:.47});
+  for(const [x,z] of [[70.77,-10.21],[72.05,-10.15],[72.75,-10.22],[87.73,-10.25],[94.86,-10.18],
+    [101.72,-8.6],[101.71,-6.2],[101.69,-3.79],[101.69,-1.41],[101.68,2.1],[101.67,5.34],[108.35,-5.73]]){
     box(0x28262c,x,z,.238,.42,.42,.068);
     shape(cone,0xf7c623,x,z,.571,1,1,1,kit.solid);
     shape(cap,0xb5214d,x,z,.929,1,1,1,kit.solid);
     box(0xa61e47,x,z,.289,.389,.389,.044);
+    for(const a of [0,PI*.5,PI,PI*1.5])face(warning,x-.122*Math.sin(a),z+.122*Math.cos(a),.567,.118,.47,a,-.208);
   }
+  for(const z of [-7.39,-2.36]){
+    box(0x272a2a,101.71,z,.236,.341,.341,.054);
+    shape(cone,0x242528,101.71,z,.461,.79,.79,.705,kit.solid);
+  }
+  box(0x5d574e,98.38,-6.21,.341,.514,.474,.022,kit.metal);
+  for(let j=-4;j<=4;j++)box(0x33312e,98.38+j*.052,-6.21,.356,.019,.379,.012);
   eastBays(kit,f,survey);
+  jingyiStreet(kit,f,rect,grid);
   for(const [mat,{pos,rgb,uv}] of surfaces){
     const geo=new THREE.BufferGeometry();
     for(const [key,array,stride] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])
@@ -282,6 +309,11 @@ function eastBays(kit,f,survey){
     scooter(111.18+.2*Math.sin(3.7*j),z,1.49+.22*Math.cos(j*5),cols[j%cols.length]);
   }
   scooter(86.63,-6.94,-1.88,0xf4f2e9);
+  scooter(109.46,-6.29,-.63,0xd6b6a8);
+  scooter(110.44,-7.94,-.45,0xe3e8bf);
+  scooter(111.68,-8.96,-.67,0xe4ded4);
+  scooter(114.82,-9.26,1.51,0x282728,.284);
+  scooter(83.79,-9.17,.51,0x27262a);
   scooter(80.44,-4.35,-1.43,0x384044,.44);
   scooter(78.86,-4.52,-1.69,0x1e2125,.44);
   // Irregular grass behind the sheet fence (not a row of full-size trees).
@@ -290,7 +322,7 @@ function eastBays(kit,f,survey){
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   for(let i=0;i<1220;i++){
     const side=i%4===0;
-    const x=113.24+rand()*(side?2.91:56.74),z=-7.74+rand()*(side?24.21:3.81),base=2+rand()*.27;
+    const x=113.24+rand()*(side?2.91:48.23),z=-7.74+rand()*(side?24.21:3.81),base=2+rand()*.27;
     const h=.65+rand()*1.53+.32*Math.sin(x*.48);
     for(let q=0;q<6;q++){
       const a=rand()*2*PI,dx=h*.45*Math.cos(a),dz=h*.46*Math.sin(a);
@@ -306,7 +338,7 @@ function eastBays(kit,f,survey){
   blades.computeVertexNormals();
   const leaf=kit.material('parcel_grass_tops',{side:THREE.DoubleSide,vertexColors:true});
   const canopy=new THREE.Mesh(blades,leaf);canopy.receiveShadow=true;kit.root.add(canopy);
-  f.box(0x53672b,141.72,-5.78,1.2,56.69,4.81,2.4);
+  f.box(0x53672b,137.5,-5.78,1.2,48.5,4.81,2.4);
   f.box(0x51662d,114.75,6.5,1.2,3.21,20.9,2.4);
   const [x,z]=world(102.65,23.16);
   survey.trees.push({base:new THREE.Vector3(x,0,z),h:6.25,crownRadius:2.57,stemRadius:.14});

@@ -6,6 +6,8 @@ import {alignZijinAnnex} from './survey-zijin-annex.mjs';
 // Metres in the existing campus frame. The site is the open west forecourt
 // and the two banks beyond it, excluding the path around the library itself.
 export function onZijinShore(x,z){
+  // The trees along Qunji Road are individually spaced around the displays.
+  if(x>48 && x<142 && z>98+.17*(x-80) && z<153.3+.176*(x-102))return true;
   if(x> -40 && x<=4 && z>55.5-.094*x && z<79.2)return true;
   if(x>52 && x<75 && z>28 && z<56.9)return true;
   return x>3 && x<70 && z>Math.max(32,53-.48*x) && z<Math.min(109,89+.35*x);
@@ -63,6 +65,20 @@ export function clearZijinShore(root){
     if(!m.isMesh||m.isInstancedMesh||!g||changed.has(g))return;
     const name=m.parent?.userData.source||m.parent?.name||m.name;
     const mat=m.material.name,p=g.attributes.position,unit=m.scale.x;
+    // Remove the baked straight ditch and its isolated crossing from both
+    // the full model and the combined preview. Leave the doorway apron intact.
+    if(name.includes('子衿餐厅')&&!name.includes('图书馆')){
+      const idx=g.index?.array,keep=[];
+      for(let i=0;i<(idx?.length??p.count);i+=3){
+        const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
+        const x=(p.getX(a)+p.getX(b)+p.getX(c))*unit/3-78.54;
+        const z=(p.getZ(a)+p.getZ(b)+p.getZ(c))*unit/3-96.33;
+        const u=.97846*x+.2064*z,v=.97846*z-.2064*x;
+        if(u>3 && u<46.3 && v>2.5 && v<10.7 && p.getY(a)*unit<1)continue;
+        keep.push(a,b,c);
+      }
+      if(keep.length!==(idx?.length??p.count))g.setIndex(keep);
+    }
     const preview=m.parent?.userData.source==='校园 · 博文图书馆';
     if(name.includes('图书馆南侧车库')||preview){
       // The old long straight is a single box. Rebuild it with real sections.
@@ -103,7 +119,10 @@ export function clearZijinShore(root){
     }else if(name.includes('道路、步道')&&/^qs_(slab|asphalt|border|curb)$/.test(mat)){
       // RD83 was a white footway running diagonally through the new street.
       // RD159's round terminal overlapped the long tail of the small pond.
-      const rects=[[47.1,56.5,94.8,109.1]];
+      // Replace the former T of tarmac on the grass with the transverse
+      // service path and the separate narrow flagstone walk (155518, 01:30).
+      const rects=[[46,56.5,94.8,109.1],[44,61,109,129],[61,104,119,138.5],
+        [61,69,138.5,142.4]];
       if(mat==='qs_slab')rects.push([-3.45,44,61,93.6]);
       else if(mat==='qs_curb'||mat==='qs_border')rects.push([-3.45,4,87.7,93.4]);
       trimSurface(g,asXZ(p,unit),rects);
