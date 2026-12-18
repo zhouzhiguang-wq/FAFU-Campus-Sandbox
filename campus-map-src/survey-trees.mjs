@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Make a spray of distinct leaves on tapering branchlets. The cutout is used
 // by the shadow pass as well as the double-sided leaf surfaces.
-function leaves(random) {
+export function leaves(random) {
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=384;
   const g=canvas.getContext('2d');

@@ -47,8 +47,8 @@ const rippleGLSL = `
 `;
 
 function waterReflection(banks, waterSurfaces) {
-  // Both the channel and pond are at the same elevation. Clip one reflected
-  // pass to the two shorelines, whose bounding boxes overlap near the annex.
+  // The channel and two ponds share a waterline. Clip one reflected
+  // pass to their shorelines for all three locations.
   const vertices = [], point = new THREE.Vector3();
   for (const surface of banks) {
     const {index, attributes:{position}} = surface.geometry;
@@ -137,7 +137,7 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
   // The streamed overview retains the original Blender name in source.
   const banks = surfaces.filter(mesh => {
     const name = mesh.parent?.userData.source ?? mesh.parent?.name ?? '';
-    return name.includes('图书馆至子衿餐厅') || name.includes('配楼小池');
+    return mesh.userData.reflectBank || name.includes('图书馆至子衿餐厅') || name.includes('配楼小池');
   });
   const bankBounds = banks.map(mesh=>new THREE.Box3().setFromObject(mesh));
   const reflect = banks.length ? waterReflection(banks, surfaces) : null;

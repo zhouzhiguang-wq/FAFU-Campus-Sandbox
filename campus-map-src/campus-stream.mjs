@@ -10,6 +10,7 @@ import {clearLibraryExit} from './survey-library-exit.mjs';
 import {clearFarm} from './survey-farm-clear.mjs';
 import {cutWutongRamp} from './survey-wutong-ramp.mjs';
 import { alignHemingRoad } from './survey-heming-road.mjs';
+import {alignMinxueLane} from './survey-minxue-lane.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
 import { alignLumingSigns } from './survey-luming-night.mjs';
 import { alignRende } from './survey-rende-align.mjs';
@@ -163,6 +164,7 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       if(item.campusId==='P06' || item.campusId==='L09') alignWestRoad(group,item.campusId);
       if(item.campusId==='B03') archQingyun(group);
       alignRamp(group);
+      alignMinxueLane(group);
       alignRende(group);
       alignLumingSigns(group);
       alignWaterfront(group);

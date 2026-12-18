@@ -1,5 +1,7 @@
 import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
+import {alignMinxueLane} from './survey-minxue-lane.mjs';
+import {minxueWalk} from './survey-minxue-walk.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
 import { alignLumingSigns, addLumingNight } from './survey-luming-night.mjs';
 import { addShopPath } from './survey-shop-path.mjs';
@@ -886,6 +888,7 @@ async function init() {
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   alignRamp(model.scene);
+  alignMinxueLane(model.scene);
   alignRende(model.scene);
   alignLumingSigns(model.scene);
   alignWaterfront(model.scene);
@@ -950,6 +953,7 @@ async function init() {
   const {trees,heads,foliage,turf,flock,rende}=addLandscape(overview ?? model.scene,materials,
     turf => {
       const survey=surveyDetail(scene,materials);
+      minxueWalk(scene,materials,survey,turf,waterSurfaces);
       addFarm(scene,materials,survey.trees,turf,waterSurfaces);
       const hall=addWutong(scene,materials,survey.trees,survey.heads);
       addFeatureEntry(records.get('P05'),hall);
