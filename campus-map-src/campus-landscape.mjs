@@ -1,3 +1,4 @@
+import {onSouthStreet} from './survey-south-line.mjs';
 import {onZijinShore} from './survey-zijin-bank.mjs';
 import {onMinxueVerge} from './survey-minxue-lane.mjs';
 import {farmPlanting} from './survey-farm-banks.mjs';
@@ -176,7 +177,7 @@ export function addLandscape(model,materials,createSurvey) {
   // changing the seed used to place the rest of the campus groves.
   for (let i=trees.length-1;i>=0;i--) {
     const {x,z} = trees[i].base;
-    if(farmPlanting(x,z)||onMinxueVerge(x,z)||onZijinShore(x,z)){trees.splice(i,1);continue;}
+    if(onSouthStreet(x,z)||farmPlanting(x,z)||onMinxueVerge(x,z)||onZijinShore(x,z)){trees.splice(i,1);continue;}
     const wu=.98327*(x+284.072)+.18217*(z-73.337);
     const wv=.98327*(z-73.337)-.18217*(x+284.072);
     if((wu>-21&&wu<60&&wv>-8&&wv<78)||(wu>=60&&wu<103&&wv>-17&&wv<29)){

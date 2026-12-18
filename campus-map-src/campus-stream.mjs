@@ -27,6 +27,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { projectSurface } from './campus-landscape.mjs';
+import {clearSouthStreet} from './survey-south-clear.mjs';
+import {clearLumingFour} from './survey-luming-four.mjs';
+import {clearJingyi} from './survey-jingyi.mjs';
 
 const version = '__GEOMETRY_VERSION__';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -168,6 +171,9 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       alignRamp(group);
       alignMinxueLane(group);
       if(item.campusId==='T11')clearSouthWing(group,true);
+      clearSouthStreet(group,item.source);
+      if(item.campusId==='R06')clearLumingFour(group,true);
+      if(item.campusId==='R11')clearJingyi(group,true);
       clearZijinShore(group);
       alignRende(group);
       alignLumingSigns(group);

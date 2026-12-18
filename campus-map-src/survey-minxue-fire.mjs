@@ -255,7 +255,7 @@ function entrance(kit){
   }
 }
 
-function streetlight(kit,road,heads,flags){
+export function streetlight(kit,road,heads,flags){
   const {box,tube,face}=road;
   const x=0,z=0,white=0xe3e7e9;
   tube(white,[x,z,-.015],[x,z,5.72],.065);

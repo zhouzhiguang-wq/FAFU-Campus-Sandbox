@@ -272,6 +272,7 @@ export async function mobileModel(compressed, catalog, emit) {
   }
   console.log('Verified original HD geometry:',triangles,'triangles,',total,'compressed bytes');
   const result = writeGlb(nodes,groups);
-  for (const {id} of catalog.features) if (!ids.get(id)?.children.length) throw new Error('Lost campus feature '+id);
+  // P12 is built from the ground survey after loading either base model.
+  for (const {id} of catalog.features) if (id!=='P12' && !ids.get(id)?.children.length) throw new Error('Lost campus feature '+id);
   return result;
 }

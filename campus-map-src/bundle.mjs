@@ -1,3 +1,4 @@
+import { southPlan } from './survey-south-line.mjs';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -38,7 +39,7 @@ const [layoutPage, layoutStyle, baseLayout, layoutScript] = await Promise.all(
   ['layout.html', 'layout.css', 'campus-layout.json', 'layout.mjs']
     .map(file => fs.readFile(path.join(source, file), 'utf8')),
 );
-const layoutData=JSON.stringify(zijinPlan(JSON.parse(baseLayout)));
+const layoutData=JSON.stringify(southPlan(zijinPlan(JSON.parse(baseLayout))));
 function campusPlan(modelLink) {
   return layoutPage
     .replace('./index.html', () => modelLink)

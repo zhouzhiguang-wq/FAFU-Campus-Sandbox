@@ -42,6 +42,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadGLB, streamDetails } from './campus-stream.mjs';
 import { addDaylight, addFieldActivity, addNightLighting, textureFieldSurfaces } from './campus-environment.mjs';
 import { addWaterSurfaces } from './campus-water.mjs';
+import {clearSouthStreet} from './survey-south-clear.mjs';
+import {clearLumingFour,addLumingFour} from './survey-luming-four.mjs';
+import {clearJingyi,addJingyi} from './survey-jingyi.mjs';
+import {addSouthStreet} from './survey-south-street.mjs';
 
 const byId = (id) => document.getElementById(id);
 const map = byId('map');
@@ -894,16 +898,19 @@ async function init() {
     if (root.userData.source?.includes('图书馆至子衿餐厅')) root.name=root.userData.source;
   }
   // Both the offline GLB and the streamed preview contain the previous
-  // south-facing building. Remove its entire tile, including baked signs
+  // south-facing building and the old placeholder gate. Remove its entire tile, including baked signs
   // and planting, before collecting labels, tree proxies and lighting.
   const retired=[];
-  model.scene.traverse(o=>{if(o.userData.campusId==='P05')retired.push(o);});
+  model.scene.traverse(o=>{if(['P05','G02'].includes(o.userData.campusId))retired.push(o);});
   for(const o of retired)o.removeFromParent();
   scene.add(model.scene);
   scene.updateMatrixWorld(true);
   alignRamp(model.scene);
   alignMinxueLane(model.scene);
   clearSouthWing(model.scene);
+  clearSouthStreet(model.scene);
+  clearLumingFour(model.scene);
+  clearJingyi(model.scene);
   clearZijinShore(model.scene);
   alignRende(model.scene);
   alignLumingSigns(model.scene);
@@ -975,8 +982,23 @@ async function init() {
       addFarm(scene,materials,survey.trees,turf,waterSurfaces);
       const hall=addWutong(scene,materials,survey.trees,survey.heads);
       addFeatureEntry(records.get('P05'),hall);
+      const {gate,depot}=addSouthStreet(scene,materials,survey,turf);
+      addFeatureEntry(records.get('G02'),gate);
+      addFeatureEntry(records.get('P12'),depot);
       return survey;
     });
+  for(const [id,root] of [['R06',addLumingFour(scene,materials)],['R11',addJingyi(scene,materials)]]){
+    const entry=featureIndex.get(id);
+    entry.additions=[];
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      identifyPanes(o);
+      o.userData.campusFeature=id;
+      entry.additions.push(o);
+    });
+    entry.meshes.push(...entry.additions);
+    entry.bounds.expandByObject(root);
+  }
   const fifth=featureIndex.get('T11');
   const court=addMinxue301(scene,materials);
   fifth.additions=court.children;

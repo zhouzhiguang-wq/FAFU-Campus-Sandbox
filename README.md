@@ -69,7 +69,13 @@ python -m http.server 8080 --directory dist
 
 从已有的精修前场景和配套目录运行 Blender 脚本 `refine-library-dorms.py` 时，传入同一输出目录。`campus-roads.py` 会校验路网版本，合并路口、铺设路缘和标线，并给道路与已有桥面应用沥青材质。重新导出的模型和目录放入 `assets/` 后，再运行网页构建。只改平面数据并运行 npm 不会重建三维模型。
 
-## 单独更新鹿鸣苑南侧长楼
+## 南门与景艺楼
+
+[南门一带俯视](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P12&angle=northView) · [快递服务中心](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P12&angle=porchView) · [鹿鸣苑④](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R06&angle=southView) · [景艺楼](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R11&angle=southView)
+
+`survey-south-line.mjs` 以南门为原点，沿鹿鸣苑④南面的校内道路定位驿站和南1门通道。平面图与三维场景共用这组基准。门楼和驿站在浏览器中生成，旧门楼随底模加载时移除。驿站后墙、通道外端、浮雕图案及树灯间距按可见影像估算。
+
+## 单独更新景艺楼底模（原鹿鸣苑南侧长楼）
 
 在 Windows 下使用 Blender 4.5、黑体字体和上文的 Python 环境。以下命令从已发布的工程重新生成长楼和配套视角，成品写入另一个目录。
 

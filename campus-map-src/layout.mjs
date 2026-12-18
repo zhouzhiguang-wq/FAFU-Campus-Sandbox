@@ -86,6 +86,10 @@ function highlight(id, focus = false) {
   active = items.get(id);
   const target = new URL(baseLink);
   if (active && active.zone !== '道路与步道' && !['G03','L08'].includes(id)) target.searchParams.set('place',id);
+  if (id === 'G03') {
+    target.searchParams.set('place','P12');
+    target.searchParams.set('angle','laneView');
+  }
   modelLink.href = target.href;
   if (!active) return;
   for (const shape of active.shapes) shape.classList.add('selected');
@@ -158,11 +162,12 @@ for (const building of buildings) {
   unit.dataset.id = building.id;
   for (const court of building.courts ?? []) polygon(court, 'court', buildingShapes);
   register(building, unit, building.outline);
-  const service = ['P10', 'P11'].includes(building.id);
+  const service = ['P10', 'P11', 'P12'].includes(building.id);
   const name = building.name.replace('敏学园 ', '').replace('鹿鸣苑 ', '').replace('鹤鸣苑 ', '');
   const size = service ? 9 : 9.3;
   const label = nameAt(name, [x, y + 3], 'name' + (service ? ' service-name' : ''), size, buildingNames);
   if (building.id === 'T11') label.textContent = '教学实验楼';
+  if (building.id === 'P12') label.textContent = '快递驿站';
   if (building.id === 'P05') label.setAttribute('y', y - 12);
   if (building.id === 'P09') label.textContent = '配套楼';
   if (building.id === 'P08') label.setAttribute('y', y - 15);
