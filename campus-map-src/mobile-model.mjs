@@ -1,4 +1,5 @@
 // Generate the first interactive view and independent lossless detail tiles.
+import {isShopPrint} from './survey-shop-print.mjs';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { MeshoptEncoder } from 'meshoptimizer';
@@ -176,7 +177,7 @@ export async function mobileModel(compressed, catalog, emit) {
     const {min,max}=doc.accessors[primitive.attributes.POSITION];
     bounds.union(new Box3(new Vector3(...min),new Vector3(...max)).applyMatrix4(world));
     const lawn = ['L04','L10'].includes(root.extras.campusId);
-    if (!lawn && /^leaf_|^ls_(leaf|sage|tip|bark)$/.test(name)) return;
+    if (!lawn && !isShopPrint(root.extras.campusId,name) && /^leaf_|^ls_(leaf|sage|tip|bark)$/.test(name)) return;
     const positions = read(primitive.attributes.POSITION);
     if (!lawn && name==='trunk') return treeBases(positions,world,root);
     const pbr = mat.pbrMetallicRoughness;

@@ -1,3 +1,4 @@
+import {shopSurface} from './survey-shop-print.mjs';
 import {clearZijinShore} from './survey-zijin-bank.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { retireClinicShrubs } from './survey-clinic.mjs';
@@ -72,7 +73,13 @@ export async function loadGLB(url, onProgress, signal, embedded) {
       : gunzipSync(bytes).buffer;
   }
   signal?.throwIfAborted?.();
-  return loader.parseAsync(data,'');
+  const gltf=await loader.parseAsync(data,'');
+  // The full GLB contains materials. HD tiles resolve theirs below.
+  const shop=gltf.scene.children.find(o=>o.userData.campusId==='P10');
+  shop?.traverse(o=>{
+    if(o.isMesh)o.material=shopSurface(shop.userData.campusId,o.material);
+  });
+  return gltf;
 }
 
 // The overview remains visible during transfer. Only exchange the meshes after
@@ -148,7 +155,8 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
         if(!node.userData.sourceMaterials) return;
         node.userData.sourceMaterials.forEach((index,i)=>{
           const mesh=node.isMesh ? node : node.children[i];
-          assignments.push(getMaterial(index).then(material=>{
+          assignments.push(getMaterial(index).then(source=>{
+            const material=shopSurface(item.campusId,source);
             if (lawn(material.name)) projectSurface(mesh,37);
             defaults.add(mesh.material);
             mesh.material=material;

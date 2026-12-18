@@ -22,6 +22,7 @@ def materials(teaching):
     for key, color, roughness, metal in (
         (TRIM,"E4DED1",.77,0), (WHITE,"FFFBF8",.64,0), (RED,"C32635",.52,.09),
         (AQUA,"269999",.55,0), (GLASS,"35454C",.28,.26), ("care_curtain","827F7D",.91,0),
+        ("care_poster_green","516F32",.77,0),
         ("care_green","047653",.64,0), ("care_ochre","EBB84C",.78,0),
         ("care_blue","344C9B",.55,0), ("care_grass","636F3F",.95,0),
         ("care_bark","756658",.9,0), ("care_tile","344961",.47,.11),
@@ -282,9 +283,9 @@ def market(f,parent,attach,record):
             west.box(IRON,x+k*.48,-.185,2.786,.044,.04,.678)
         west.box(TRIM,x,-.181,1.709,1.859,.051,1.51)
         for z in (1.019,2.412):
-            west.box(q.HEDGE,x,-.212,z,1.85,.021,.079)
+            west.box("care_poster_green",x,-.212,z,1.85,.021,.079)
         for k in range(5):
-            q.oval(west,(RED,"care_ochre",q.HEDGE,AQUA,"care_merlot")[k],x-.437+.194*cos(k*1.26),
+            q.oval(west,(RED,"care_ochre","care_poster_green",AQUA,"care_merlot")[k],x-.437+.194*cos(k*1.26),
                    -.225,1.668+.211*sin(k*1.26),.149,.025,.164,k,7)
     west.box(IRON,5.44,-.109,1.567,2.45,.27,2.896)
     for i in range(13):
