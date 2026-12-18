@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=a1e45e0fe236">
-  <link rel="preload" as="script" href="./assets/campus.js?v=a1e45e0fe236" fetchpriority="high">
-  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json?v=a1e45e0fe236">
+  <link rel="stylesheet" href="./assets/campus.css?v=d4490097e052">
+  <link rel="preload" as="script" href="./assets/campus.js?v=d4490097e052" fetchpriority="high">
+  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json?v=d4490097e052">
   <script>
     // Decide once, before starting the download. A narrow desktop window
     // still gets the whole campus, and rotating a phone never changes mode.
@@ -24,7 +24,7 @@
     preload.as = 'fetch';
     preload.crossOrigin = 'anonymous';
     preload.href = full
-      ? './assets/campus-model.glb.gz?v=a2bef2d90987' : './assets/campus-overview.glb.gz?v=36088bf83317';
+      ? './assets/campus-model.glb.gz?v=a2bef2d90987' : './assets/campus-overview.glb.gz?v=2d0b6cb56767';
     document.head.append(preload);
   </script>
 </head>
@@ -35,7 +35,7 @@
       <h1>福州大学城校区</h1>
     </div>
     <nav class="views" aria-label="全校视图">
-      <a id="plan-link" href="./plan.html?v=a1e45e0fe236">校园平面</a>
+      <a id="plan-link" href="./plan.html?v=d4490097e052">校园平面</a>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>自由飞行</button>
       <button id="overview" type="button" disabled>全校视角</button>
       <button id="top" type="button" disabled>正北俯视</button>
@@ -47,8 +47,8 @@
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/campus-portrait.jpg?v=a1e45e0fe236">
-        <img id="poster" src="./assets/campus-poster.jpg?v=a1e45e0fe236" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/campus-portrait.jpg?v=d4490097e052">
+        <img id="poster" src="./assets/campus-poster.jpg?v=d4490097e052" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -90,7 +90,7 @@
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=a1e45e0fe236">先看平面图</a>
+        <a href="./plan.html?v=d4490097e052">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -232,6 +232,6 @@
   }, true);
 })();
 </script>
-  <script defer data-campus-viewer src="./assets/campus.js?v=a1e45e0fe236"></script>
+  <script defer data-campus-viewer src="./assets/campus.js?v=d4490097e052"></script>
 </body>
 </html>
