@@ -10,6 +10,7 @@ import {addMinxue301} from './survey-minxue-301.mjs';
 import {alignMinxueLane} from './survey-minxue-lane.mjs';
 import {minxueWalk} from './survey-minxue-walk.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
+import {alignLumingLane,addLumingLane} from './survey-luming-lane.mjs';
 import { alignLumingSigns, addLumingNight } from './survey-luming-night.mjs';
 import { addShopPath } from './survey-shop-path.mjs';
 import { addClinicGarden,retireClinicShrubs } from './survey-clinic.mjs';
@@ -923,6 +924,7 @@ async function init() {
   clearZijinShore(model.scene);
   alignRende(model.scene);
   alignLumingSigns(model.scene);
+  alignLumingLane(model.scene);
   alignWaterfront(model.scene);
   retireClinicShrubs(model.scene);
   retireHemingTrees(model.scene);
@@ -1026,6 +1028,7 @@ async function init() {
   rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);
   addShopPath(scene,materials,turf);
+  addLumingLane(scene,materials);
   addClinicGarden(scene,materials);
   hemingLights=[addHemingEntrance(scene,materials),addHemingFacade(scene,materials),addHemingTrees(scene,materials,heads)];
   wetPaving=hemingPlaza(scene,materials,turf);

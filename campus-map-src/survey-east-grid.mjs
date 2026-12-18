@@ -21,9 +21,13 @@ export const blocks={
 export const eastReturns={E5N:[1217.85,477.5],E5S:[1208.7,527.9]};
 const {matrix:[a,b,c,d],metresPerUnit:k,origin:[x0,z0],worldOrigin:[i,j]}=grid.transform;
 const radians=Math.PI/180;
-function frame([x,z,heading,w,h]){
+// Share the road/building projection without importing the landscape renderer.
+export function groundPoint([x,z],height=0){
   const dx=x-x0,dz=z-z0,r=a*d-b*c;
-  return new Matrix4().makeTranslation(((d*dx-b*dz)/r-i)*k,0,((a*dz-c*dx)/r-j)*k)
+  return new Vector3(((d*dx-b*dz)/r-i)*k,height,((a*dz-c*dx)/r-j)*k);
+}
+function frame([x,z,heading,w,h]){
+  return new Matrix4().setPosition(groundPoint([x,z]))
     .multiply(new Matrix4().makeRotationY(Math.atan2(c,a)-heading*radians))
     .scale(new Vector3(w,1,h));
 }

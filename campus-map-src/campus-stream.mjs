@@ -15,6 +15,7 @@ import { alignHemingRoad } from './survey-heming-road.mjs';
 import {clearSouthWing} from './survey-minxue-shell.mjs';
 import {alignMinxueLane} from './survey-minxue-lane.mjs';
 import { alignRamp } from './survey-minxue-ramp.mjs';
+import {alignLumingLane} from './survey-luming-lane.mjs';
 import { alignLumingSigns } from './survey-luming-night.mjs';
 import { alignRende } from './survey-rende-align.mjs';
 import { alignMeadow } from './survey-meadow.mjs';
@@ -185,6 +186,7 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       clearZijinShore(group);
       alignRende(group);
       alignLumingSigns(group);
+      alignLumingLane(group,item.source);
       alignWaterfront(group);
       retireClinicShrubs(group);
       if(item.campusId==='R01')retireHemingTrees(group);

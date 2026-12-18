@@ -1,4 +1,4 @@
-import {footprint,eastReturns} from './survey-east-grid.mjs';
+import {footprint,eastReturns,groundPoint} from './survey-east-grid.mjs';
 import {onSouthStreet} from './survey-south-line.mjs';
 import {onZijinShore} from './survey-zijin-bank.mjs';
 import {onMinxueVerge} from './survey-minxue-lane.mjs';
@@ -10,12 +10,7 @@ import * as THREE from 'three';
 import plan from './campus-layout.json';
 
 const { origin, matrix:[a,b,c,d], metresPerUnit:s, worldOrigin:[ox,oz] } = plan.transform;
-const det = a*d-b*c;
-
-export function groundPoint([px,py], height=0) {
-  const x = px-origin[0], y = py-origin[1];
-  return new THREE.Vector3(((d*x-b*y)/det-ox)*s, height, ((a*y-c*x)/det-oz)*s);
-}
+export {groundPoint};
 
 function canvas(width,height=width) {
   const element = document.createElement('canvas');
