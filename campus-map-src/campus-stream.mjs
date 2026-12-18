@@ -1,3 +1,4 @@
+import {clearZijinShore} from './survey-zijin-bank.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import { retireClinicShrubs } from './survey-clinic.mjs';
 import { retireHemingTrees } from './survey-heming-trees.mjs';
@@ -165,6 +166,7 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       if(item.campusId==='B03') archQingyun(group);
       alignRamp(group);
       alignMinxueLane(group);
+      clearZijinShore(group);
       alignRende(group);
       alignLumingSigns(group);
       alignWaterfront(group);

@@ -1,3 +1,6 @@
+import {clearZijinShore} from './survey-zijin-bank.mjs';
+import {addZijinShore} from './survey-zijin-shore.mjs';
+import {addLibrarySouth} from './survey-library-south.mjs';
 import { addRidgeTrees } from './survey-hills.mjs';
 import { archQingyun,alignWaterfront } from './survey-qingyun.mjs';
 import {alignMinxueLane} from './survey-minxue-lane.mjs';
@@ -889,6 +892,7 @@ async function init() {
   scene.updateMatrixWorld(true);
   alignRamp(model.scene);
   alignMinxueLane(model.scene);
+  clearZijinShore(model.scene);
   alignRende(model.scene);
   alignLumingSigns(model.scene);
   alignWaterfront(model.scene);
@@ -954,6 +958,8 @@ async function init() {
     turf => {
       const survey=surveyDetail(scene,materials);
       minxueWalk(scene,materials,survey,turf,waterSurfaces);
+      addZijinShore(scene,materials,survey,turf,waterSurfaces);
+      addLibrarySouth(scene,materials);
       addFarm(scene,materials,survey.trees,turf,waterSurfaces);
       const hall=addWutong(scene,materials,survey.trees,survey.heads);
       addFeatureEntry(records.get('P05'),hall);
