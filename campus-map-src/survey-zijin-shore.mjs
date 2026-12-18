@@ -2,21 +2,11 @@ import * as THREE from 'three';
 import {parts} from './survey-parts.mjs';
 import {banner} from './survey-lettering.mjs';
 import {leaves} from './survey-trees.mjs';
-import {channel,nearBank} from './survey-zijin-bank.mjs';
+import {libraryBank,diningBank,nearBank,garagePoint,garageEnd,curve,street,walk,inlet} from './survey-zijin-lines.mjs';
 import {addZijinAnnex} from './survey-zijin-annex.mjs';
 
-const curve=(points,closed=false)=>new THREE.CatmullRomCurve3(
-  points.map(([x,z])=>new THREE.Vector3(x,0,z)),closed);
-const street=curve([[-1.51,93.13],[6,87.9],[15.9,82.1],[23,78.7],[31.7,73.8],
-  [38.6,69.35],[43.3,66.05],[46.45,62.35],[48.45,56.8],[49.2,52.1],[49.63,48.38]]);
-const walk=curve([[60.28,81.97],[54.01,79.31],[50.25,76.54],[47.05,73.85],[44.49,70.18]]);
-const inlet=curve([[43.05,80],[43.53,78.24],[44.72,77.51],[46.68,77.64],[48.74,79.1],
-  [53.16,83.15],[55.07,86.05],[56.42,90.67],[57.48,103.3],[56.65,107.34],
-  [55.5,108.56],[53.79,107.86],[53.18,98.09],[53.4,93.6],[51.17,88.24],
-  [51.1,86.22],[49.04,85.07],[45.43,83.43]],true);
-
 // At the balcony, the lane curves away behind the blue-roofed annex.
-// Its centreline meets the existing south garage road at the last section.
+// Cross sections use positive offsets to the right in the plan.
 function section(path,t){
   const p=path.getPointAt(t),d=path.getTangentAt(t);
   return (s,h)=>new THREE.Vector3(p.x-d.z*s,h,p.z+d.x*s);
@@ -50,7 +40,7 @@ function strip(kit,name,path,n,profile,material,scale=1,range=[0,1]){
   return mesh(kit,name,material,pos,idx,colors,uv);
 }
 
-function paving(kit,random){
+function paving(kit,random,turf){
   const tile=kit.texture('zijin_granite',768,768,ctx=>{
     ctx.fillStyle='#85837f';ctx.fillRect(0,0,768,768);
     for(let j=0;j<8;j++)for(let i=0;i<6;i++){
@@ -77,15 +67,49 @@ function paving(kit,random){
     ctx.putImageData(a,0,0);
   },{roughness:.55,vertexColors:true});
   asphalt.map.wrapS=asphalt.map.wrapT=THREE.RepeatWrapping;
-  const height=t=>.133+.06*THREE.MathUtils.smoothstep(t,.63,1);
-  const width=t=>3.63-.275*THREE.MathUtils.smoothstep(t,.66,1);
-  strip(kit,'图书馆南路 · 两水之间',street,114,t=>{
-    const w=width(t),h=height(t),col=new THREE.Color(0xd4d4d4).lerp(new THREE.Color(0xffffff),THREE.MathUtils.smoothstep(t,.73,1));
+  // The two approaches are independent. At the library the bend starts
+  // after the entrance sign. Its curb and verge stop at the parking area.
+  const span=garageEnd-22.49;
+  const garage=curve(Array.from({length:56},(_,i)=>garagePoint(22.49+span*i/55)));
+  strip(kit,'图书馆南侧车库 · 泊车道',garage,86,()=>[
+    [-3.355,-.02],[-3.355,.193],[3.355,.193],[3.355,-.02]
+  ],asphalt,3.8);
+  for(let u=27;u+1.115<garageEnd;u+=4.6)strip(kit,'车库前黄虚线',garage,8,()=>[
+    [-.068,.202,0xe6b866],[.068,.202,0xe6b866]
+  ],stone,1,[(u-1.115-22.49)/span,(u+1.115-22.49)/span]);
+  const rim=kit.material('bowen_verge',{vertexColors:true,map:turf,roughness:.96});
+  strip(kit,'车库岸侧树池',garage,84,t=>{
+    const w=6.38-2.46*THREE.MathUtils.smoothstep(t,.68,1);
+    return [[-w,.005,0x6b6547],[-w+.21,.115,0x7b8a4e],[-3.56,.203,0x798b48],[-3.56,0,0x705b3d]];
+  },rim,6.4);
+  strip(kit,'车库外侧石缘',garage,84,()=>[
+    [-3.84,0,0x948d81],[-3.84,.255,0xaaa297],[-3.36,.255,0xafa89f],[-3.36,0,0x958e82]
+  ],stone);
+  const endFrame=kit.frame(...garagePoint(garageEnd));
+  endFrame.box(0xa9a393,0,-.2,.129,.16,7.13,.26);
+
+  // IMG_102907 shows a transverse white stripe at the RIGHT edge of the
+  // granite path. Keep the west entrance on the restaurant side of the creek.
+  const height=.133,width=3.63;
+  strip(kit,'子衿西门 · 沿岸车道',street,92,t=>{
+    const join=1-THREE.MathUtils.smoothstep(t,0,.164);
+    const w=width+.52*join,h=height-.008*join;
+    const col=new THREE.Color(0xd8d6d4).lerp(new THREE.Color(0xfff7f0),join);
     return [[-w,-.02,col],[-w,h,col],[w,h,col],[w,-.02,col]];
   },asphalt,3.8);
+  const cap=street.getPointAt(1),dir=street.getTangentAt(1);
+  const stop=kit.frame(cap.x,cap.z,Math.atan2(dir.z,dir.x));
+  stop.box(0xb3afa1,0,0,.106,.18,7.54,.223);
+  stop.box(0xe9e9e0,-.36,0,.138,.123,6.82,.008);
+  // Drain slots and the short grey fixture at the end of the hedge in 102907.
+  stop.box(0x393938,-.38,3.27,.14,.615,.42,.016,kit.metal);
+  for(let j=0;j<10;j++)stop.box(0x77746c,-.65+j*.06,3.27,.152,.024,.4,.018,kit.metal);
+  stop.box(0x515657,.41,2.53,.364,.441,.45,.71,kit.metal);
+  stop.box(0x2a3031,.41,2.53,.715,.384,.395,.155);
+  for(const side of [-1,1])stop.box(0x989c9a,.41+side*.129,2.53,.799,.272,.56,.056,kit.metal,0,0,-side*.206);
   const len=street.getLength();
-  for(let s=5.4;s<len-2;s+=6.8)strip(kit,'黄虚线',street,6,t=>[
-    [-.064,height(t)+.008,0xf3bd43],[.064,height(t)+.008,0xf3bd43]
+  for(let s=5.4;s+2.86<len-1;s+=6.8)strip(kit,'黄虚线',street,6,()=>[
+    [-.064,height+.008,0xf3bd43],[.064,height+.008,0xf3bd43]
   ],stone,1,[s/len,(s+2.86)/len]);
   const end=walk.getPointAt(1);
   const gate=street.getSpacedPoints(300).reduce((r,p,i)=>{
@@ -93,16 +117,16 @@ function paving(kit,random){
     return d<r.d?{d,t:i/300}:r;
   },{d:Infinity}).t;
   for(const side of [-1,1]){
-    strip(kit,'白边线',street,114,t=>{
-      const w=side*(width(t)-.275),h=height(t)+.006;
+    strip(kit,'白边线',street,114,()=>{
+      const w=side*(width-.275),h=height+.006;
       return [[w-.046,h,0xe8e7df],[w+.046,h,0xe8e7df]];
-    },stone,1,[.079,1]);
-    const lip=t=>{
-      const h=height(t)+.084,w=width(t),c=0xa09e94;
+    },stone,1,[.098,1-.36/len]);
+    const lip=()=>{
+      const h=height+.084,w=width,c=0xa09e94;
       const row=[[w-.07,h-.11,c],[w-.07,h,c],[w+.14,h,c],[w+.14,-.01,c]];
       return side>0?row:row.reverse().map(([s,y,col])=>[-s,y,col]);
     };
-    const runs=side===1?[[.109,gate-.028],[gate+.029,1]]:[[.061,1]];
+    const runs=side===1?[[.142,gate-2.07/len]]:[[.085,1]];
     for(const run of runs)strip(kit,'车道路缘',street,Math.ceil((run[1]-run[0])*108),lip,stone,1,run);
   }
   // The stone band around the broad apron is continuous with the footpath.
@@ -144,7 +168,7 @@ function shoreline(kit,turf,surfaces,random){
   const water=mesh(kit,'配楼东侧小池',pool,ring.map(q=>q.setY(.026)),
     THREE.ShapeUtils.triangulateShape(face,[]).flat().reverse());
   water.userData.reflectBank=true;surfaces.push(water);
-  for(const path of [inlet,channel,nearBank]){
+  for(const path of [inlet,libraryBank,diningBank,nearBank]){
     const main=path!==inlet;
     strip(kit,main?'图书馆南岸':'临水草坡',path,main?340:192,t=>{
       const v=.97+.038*Math.cos(138*t)+.028*Math.cos(213*t);
@@ -173,18 +197,27 @@ function shoreline(kit,turf,surfaces,random){
       tones.push(...tone.clone().multiplyScalar(.36).toArray(),...tone.toArray(),...tone.multiplyScalar(1.32).toArray());
     }
   }
-  mesh(kit,'配楼水际短草',grass,blades,null,tones);
-  // The existing garage carriageway has a small earthen verge under the trunks.
-  const shoulder=curve([[48.61,22.75],[47.43,33.1],[46.33,42.28],[45.64,48.58]]);
-  strip(kit,'南侧车库林下缓坡',shoulder,28,t=>{
-    // Ease the filled verge back to the existing waterline at the bend.
-    const w=3.63+.67*Math.sin(t*Math.PI)-3.36*THREE.MathUtils.smoothstep(t,.64,.99);
-    return [[-.66,.08,0x7f9444],[-.21,.139,0x89a55e],[w*.82,.127,0x819459],
-      [w*.93,.079,0x687a42],[w,.014,0x504d34]];
-  },bank,6.4);
+  for(const bank of [libraryBank,diningBank]){
+    const count=Math.ceil(bank.getLength()*4);
+    for(let j=0;j<count;j++){
+      const t=(j+noise())/count;
+      const point=section(bank,t),p=point(0,0);
+      if(p.x>41 || Math.sin(t*52)+Math.sin(t*91)<-.18)continue;
+      for(let i=0;i<6;i++){
+        const base=point(noise()*.31,.045);
+        const root=base.clone().add(at((noise()-.5)*.22,(noise()-.5)*.31,0));
+        const w=at(.023*noise(),.018*noise(),0);
+        const top=root.clone().add(at(.16*(noise()-.5),.13*(noise()-.5),.105+.22*noise()));
+        blades.push(root.clone().sub(w),root.add(w),top);
+        const tone=new THREE.Color(noise()>.47?0x859642:0x687934);
+        tones.push(...tone.clone().multiplyScalar(.49).toArray(),...tone.toArray(),...tone.multiplyScalar(1.35).toArray());
+      }
+    }
+  }
+  mesh(kit,'配楼与河岸水际短草',grass,blades,null,tones);
   const outcrop=new THREE.DodecahedronGeometry(1,0);
   for(const [x,z,r] of [[51.52,89.17,.43],[51.74,87.72,.28],[50.64,85.52,.3],
-    [55.97,91.97,.31],[18,77.09,.63],[23.15,47.01,.74],[25.2,47.05,.53],
+    [55.97,91.97,.31],[18,72.39,.63],[23.15,48.7,.74],[25.2,47.73,.53],
     [68.51,39.48,.514],[68.89,38.6,.322],[69.28,38.96,.218]]){
     const tall=x>65&&z<45;
     if(tall)kit.frame(x,z,random()*3).shape(outcrop,0x574f4b,0,0,r*.84,r*.58,r*.78,
@@ -197,7 +230,7 @@ function shoreline(kit,turf,surfaces,random){
     g.fillStyle='#fff';g.font='bold 94px "Microsoft YaHei",sans-serif';
     g.fillText('水深危险',256,95);g.fillText('请勿靠近',256,219);
   });
-  for(const [x,z,a] of [[53.26,82.66,-2.04],[63.7,38.45,-.54]]){
+  for(const [x,z,a] of [[47.26,66.68,-.72],[53.26,82.66,-2.04],[63.7,38.45,-.54]]){
     const s=kit.frame(x,z,a);
     s.box(0x315683,0,0,.731,.835,.033,.51,kit.metal);
     s.face(plaque,0,.019,.731,.835,.51);
@@ -267,13 +300,17 @@ function planting(kit,survey,turf,rand){
         box(colors[0],p.x,p.z,y*.44,.5,w*.91,y*.9,bush,a);
         tuft(p.x,p.z,y*.79,.39,w*.54,y*.27,colors,16,a);
       }
-      if(red)shape(plane,0xff6257,p.x+.23*(rand()-.5),p.z+.34*(rand()-.5),y*1.03,
-        .31,1,.24,sprays,rand()*5,.54,rand()*1.6);
+      if(red)for(let k=0;k<6;k++){
+        const across=(rand()-.5)*w;
+        shape(plane,[0xc5754b,0xa8362e,0xd16851][k%3],
+          p.x+.33*(rand()-.5)-across*Math.sin(a),p.z+.3*(rand()-.5)+across*Math.cos(a),
+          y*(1.04+.07*rand()),.245,1,.188,sprays,rand()*5,.59,rand()*1.6);
+      }
     }
   }
   hedge(curve([[50.77,108.68],[51.83,102.4],[52.28,95.1]]),1.54,1.09,[0x507639,0x97bf6b]);
   hedge(curve([[59.44,79.29],[55.36,77.6],[52.05,75.36],[49.01,72.67],[46.83,69.28]]),
-    .77,.647,olive,true);
+    .77,.587,[0x6b7348,0x9c9b66],true);
   tree(57.17,73.91,5.96,1.39,.096);
   for(const [x,z,h,r] of [[32.6,111.6,9,3.31],[41.4,111.9,7.7,2.85],[48.23,111.13,6.44,2.49],
     [54.72,111.93,7.1,2.31],[59.21,111,6.54,2.26]])tree(x,z,h,r);
@@ -311,25 +348,34 @@ function planting(kit,survey,turf,rand){
   hedge(curve([[64.11,45.44],[66.24,44.51],[68.97,42.9],[71.52,41.97]]),1.16,.46,[0xb7cd75,0xffffbd],false,true);
   hedge(curve([[70.75,39.77],[72.79,38.41],[74.08,36.21]]),1.36,.324,wine,false,true);
 
-  // The widely spaced, smaller trees on the road side of the water.
-  for(const [t,h,r] of [[.143,5.6,1.97],[.241,5.36,1.96],[.347,5.14,1.78],[.407,5.64,1.84],
-    [.467,5.15,1.54],[.576,5.28,1.63],[.66,5.45,1.66],[.723,5.81,1.74],[.807,5.81,1.93]]){
-    const p=section(street,t)(-4.84,0);
+  // Preserve the measured intervals from the junction when shortening the lane.
+  for(const [s,h,r] of [[10.26,5.6,1.97],[17.29,5.36,1.96],[24.9,5.14,1.78],[29.2,5.64,1.84],
+    [33.51,5.15,1.54],[41.33,5.28,1.63],[47.36,5.45,1.66]]){
+    const p=section(street,s/street.getLength())(-4.84,0);
     tree(p.x,p.z,h,r,.105);
   }
-  const line=[.31,.369,.4,.44,.48,.512].map(t=>{
-    const p=section(street,t)(-5.52,0);return [p.x,p.z];
+  const line=[22.24,26.47,28.7,31.57,34.44,36.74].map(s=>{
+    const p=section(street,s/street.getLength())(-5.52,0);return [p.x,p.z];
   });
   hedge(curve(line),.68,.48,olive);
-  // The screen on the opposite shore runs below the library eaves.
-  for(const [t,h,r,off] of [[.054,9.9,3.7,3.5],[.091,11.5,4.24,3.72],[.125,10.05,3.6,2.28],
-    [.163,11.78,4.12,4.11],[.196,10.9,4,2.43],[.236,12.4,4.48,4.06],[.271,11,4.25,2.41],
-    [.302,11.8,4.21,3.54],[.35,9.98,3.44,2.7],[.393,10.1,3.44,4.54],
-    [.421,8.53,3.52,3.04],[.457,8.1,3.2,3.41]]){
-    const p=section(channel,t*1.119)(off,0);tree(p.x,p.z,h,r);
+  // The aerial shows a continuous, deeper canopy along the library side.
+  // Stations are measured along this bank alone, clear of the parked bikes.
+  for(const [s,h,r,off] of [[40,9.9,3.7,2.4],[44.4,11.5,4.24,4.2],[49.2,10.05,3.6,2.28],
+    [53.3,11.78,4.12,4.11],[57.9,10.9,4,2.43],[62.5,12.4,4.48,4.06],[67,11,4.25,2.41],
+    [71.8,11.8,4.21,3.54],[77.1,9.98,3.44,2.7],[82.6,10.1,3.44,4.04],
+    [87.75,8.53,3.52,2.67],[92.9,8.1,3.2,3.41],[98,8.6,3.1,2.74],[103.1,8.9,3.31,3.23],
+    [108.2,8.3,3.01,2.38],[113,7.4,2.79,2.14]]){
+    const p=section(libraryBank,s/libraryBank.getLength())(off,0);tree(p.x,p.z,h,r);
+  }
+  // The track-side bank is broken into small groups, with grass still
+  // visible between the trunks and the water towards the stone staircase.
+  for(const [x,z,h,r] of [[-40.8,76.68,6.72,2.66],[-34.5,77.24,6.18,2.43],
+    [-29.2,76.47,6.82,2.68],[-21.7,76.02,5.94,2.23],[-16.43,76.79,6.42,2.54],
+    [-11.85,77.03,6.73,2.65],[-4.44,78.7,6.91,2.81],[1.64,79.63,6.35,2.62]]){
+    tree(x,z,h,r);
   }
   // Light chartreuse, drooping foliage breaks up the dark tree line.
-  const willow=at(57.67,28.32,.22);
+  const willow=at(57.42,28.34,.22);
   tube(0x52442d,[willow.x,willow.z,0],[willow.x,willow.z,5.71],.121);
   for(let i=0;i<11;i++){
     const a=i*2.4,d=i?1.22:0;
@@ -345,7 +391,8 @@ function lights(kit,survey){
     const map=new THREE.CanvasTexture(banner(i).canvas);map.colorSpace=THREE.SRGBColorSpace;
     return kit.material('zijin_banner',{map,side:THREE.DoubleSide});
   });
-  for(const [t,flag] of [[.301,true],[.745,false]]){
+  for(const [distance,flag] of [[21.6,true],[street.getLength()-.48,false]]){
+    const t=distance/street.getLength();
     const p=section(street,t)(-4.08,0),d=street.getTangentAt(t);
     const {tube,box,at,face}=kit.frame(p.x,p.z,Math.atan2(d.z,d.x));
     const stem=0xcbcccb;
@@ -372,7 +419,7 @@ export function addZijinShore(scene,materials,survey,turf,surfaces){
   let seed=510472;
   const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   addZijinAnnex(kit,kit.frame(36.652795,97.425327,.16295),20.992646,15.790309);
-  paving(kit,random);
+  paving(kit,random,turf);
   shoreline(kit,turf,surfaces,random);
   planting(kit,survey,turf,random);
   lights(kit,survey);

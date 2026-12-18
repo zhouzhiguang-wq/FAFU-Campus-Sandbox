@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {bridgeX,bridgeNorth,bridgeSouth} from './survey-zijin-lines.mjs';
 import {farmWorld,farmPixel} from './survey-farm-grid.mjs';
 import {stream,wetland,hollows,tracks} from './survey-farm-survey.mjs';
 import {addFarmPlots} from './survey-farm-plots.mjs';
@@ -57,6 +58,42 @@ function marsh(x,y){
   }
   return Math.min(0,waterY+d)*(1-smooth((t+1)/13));
 }
+// The bridge lies inside the separate Rende terrain patch. Ease the last
+// shallow hollow up to the library waterline, under the arch, without
+// raising the water beneath the rest of the reed beds.
+const reach=16.8,bridgeY=.026;
+function archSection(x){
+  const t=clamp((bridgeX-x)/reach),k=smooth(t);
+  const z=(bridgeNorth+bridgeSouth)/2-16.42*k;
+  const half=(bridgeSouth-bridgeNorth)/2-3.87*k;
+  return [z,half,bridgeY+(waterY-bridgeY)*k];
+}
+function riverBed(x,z,h){
+  if(x>bridgeX || x<bridgeX-reach-3 || z<44 || z>77)return h;
+  const [mid,w,level]=archSection(x);
+  const d=Math.abs(z-mid)-w;
+  // Taper into the existing bed outside the open channel.
+  const blend=(1-smooth((d-.56)/2.7))*smooth((x-bridgeX+reach+3)/3);
+  const bank=level+Math.min(.37,Math.max(-.52,.425*d));
+  return h+blend*(Math.min(bank,Math.max(h,level+.107))-h);
+}
+function underBridge(root,materials,surfaces){
+  const points=[],idx=[];
+  for(let i=0;i<=56;i++){
+    const x=bridgeX-reach*i/56,[mid,w,level]=archSection(x);
+    points.push(x,level,mid-w-.43,x,level,mid+w+.43);
+    const k=i*2;
+    if(i)idx.push(k-2,k,k-1,k-1,k,k+1);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  const source=surfaces.find(m=>(m.parent?.userData.source||m.parent?.name||'').includes('图书馆至子衿餐厅'));
+  const mat=source?.material||new THREE.MeshStandardMaterial({name:'lingyun_water',color:0x407268});
+  const span=new THREE.Mesh(g,mat);
+  span.name='凌云桥下 · 湿地与图书馆南岸衔接';
+  root.add(span);materials.add(mat);surfaces.push(span);
+}
 const clips=[[-20,820,394,746],[561,866,766,1080]];
 function bounds(x,y){
   return clips.findIndex(([a,b,c,d])=>x>=a&&x<=b&&y>=c&&y<=d);
@@ -83,8 +120,8 @@ function bank(root,materials,turf,surfaces,zones,i){
   const grass=new THREE.Color(),upper=new THREE.Color(0x879446);
   const wet=new THREE.Color(0x574f32);
   for(let j=0;j<ys.length;j++)for(let k=0;k<n;k++){
-    const x=xs[k],y=ys[j],h=terrain(x,y),d=h-waterY;
-    const [u,v]=farmWorld(x,y);
+    const x=xs[k],y=ys[j],[u,v]=farmWorld(x,y);
+    const h=i?riverBed(u,v,terrain(x,y)):terrain(x,y),d=h-waterY;
     verts.push(u,h,v);uv.push(u/37,v/37);
     const patch=wave(x*1.12,y*.95);
     grass.copy(wet).lerp(mud,smooth((d+.17)*3)).lerp(upper,smooth((d+.08+patch*.18)*2.67));
@@ -92,7 +129,8 @@ function bank(root,materials,turf,surfaces,zones,i){
     colors.push(grass.r,grass.g,grass.b);
     const a=j*n+k;
     if(j&&k)index.push(a-n-1,a-1,a-n,a-n,a-1,a);
-    if((h<-.05 || (i && signed(x,y,wetland)<2))&&d>-.52&&
+    const arch=i && u>bridgeX-reach-2 && u<=bridgeX && Math.abs(v-archSection(u)[0])<archSection(u)[1]+.38;
+    if(!arch && (h<-.05 || (i && signed(x,y,wetland)<2))&&d>-.52&&
         (i||d<1.2)&&x>x0+6&&x<x1-7&&trackClear(x,y)){
       // The highest ground is at the outer lawn. Reserve trees for the
       // interior crests, where the aerial shows clusters of darker crowns.
@@ -182,6 +220,7 @@ export function addFarm(scene,materials,trees,turf,waterSurfaces){
   scene.add(root);
   const zones=['creek','pond','rende'].map(type=>({type,sites:[]}));
   for(const i of [0,1])bank(root,materials,turf,waterSurfaces,zones,i);
+  underBridge(root,materials,waterSurfaces);
   fieldMargins(zones[0].sites);
   farmWays(root,materials);
   addFarmPlots(root,materials);

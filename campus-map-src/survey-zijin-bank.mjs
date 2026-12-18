@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import {libraryBank,diningBank,nearBank,parkingOffset} from './survey-zijin-lines.mjs';
 import {trimSurface} from './survey-cut.mjs';
 import {alignZijinAnnex} from './survey-zijin-annex.mjs';
 
 // Metres in the existing campus frame. The site is the open west forecourt
 // and the two banks beyond it, excluding the path around the library itself.
 export function onZijinShore(x,z){
+  if(x> -40 && x<=4 && z>55.5-.094*x && z<79.2)return true;
   if(x>52 && x<75 && z>28 && z<56.9)return true;
   return x>3 && x<70 && z>Math.max(32,53-.48*x) && z<Math.min(109,89+.35*x);
 }
@@ -12,22 +14,6 @@ export function onZijinShore(x,z){
 const changed=new WeakSet();
 const asXZ=(p,unit=1)=>Array.from({length:p.count},(_,i)=>[p.getX(i)*unit,p.getZ(i)*unit]);
 const avenue=/校区绿化、沿河步道与球场|图书馆至子衿餐厅/;
-
-// Reuse the remainder of the main channel verbatim. Find the ordered outline
-// by matching the exported reach, so another small pond cannot be reshaped.
-const westReach=[
-  [53.14,25.25],[41.3,34.3],[32,39.4],[24.7,46.3],[15.6,55.6],
-  [10.2,64.6],[7.3,71],[7.6,75.6],[10.1,77.5],[13,77],[21,72.2],
-  [30.6,66.8],[38.1,61.7],[42.1,57.6],[44.3,52],[45.4,48.2],
-  [46.6,42],[54.4,42.9]
-];
-export const channel=new THREE.CatmullRomCurve3(westReach.map(([x,z])=>new THREE.Vector3(x,0,z)));
-// The balustrade, return stair and foreground rocks in F278F6D9 constrain
-// the second shore, viewed from the north side of the dining terrace.
-export const nearBank=new THREE.CatmullRomCurve3([
-  [54.4,42.9],[55.25,43.24],[58.45,41.65],[60.5,39.74],[63.2,37.71],
-  [66.61,35.03],[69.63,32.67],[72.36,30.75],[75.62,30.79],[78.22,34.98],[79.88,39.53],[81.19,40.61],[82.38,40.85]
-].map(([x,z])=>new THREE.Vector3(x,0,z)));
 
 function realignWater(m){
   const p=m.geometry.attributes.position;
@@ -47,7 +33,7 @@ function realignWater(m){
     outline.push(points[start]);start=next.get(start);
   }
   if(Math.abs(outline[3][0]-53.14)>.08||Math.abs(outline[10][1]-47.61)>.08)return;
-  const revised=channel.getPoints(90).concat(nearBank.getPoints(37).slice(1));
+  const revised=libraryBank.getPoints(136).concat(diningBank.getPoints(120),nearBank.getPoints(48).slice(1));
   outline.splice(3,9,...revised.map(q=>[q.x,q.z]));
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(outline.flatMap(([x,z])=>[x/unit,p.getY(0),z/unit]),3));
@@ -62,6 +48,13 @@ export function clearZijinShore(root){
   root.traverse(m=>{
     const {source,trees}=m.userData;
     if((source||m.name).includes('配楼小池')){obsolete.push(m);return;}
+    if(trees && source==='校园 · 博文图书馆' && !changed.has(trees)){
+      for(let i=0;i<trees.length;i+=2){
+        const q=parkingOffset(trees[i]/10,trees[i+1]/10);
+        if(q){trees[i]=Math.round(q[0]*10);trees[i+1]=Math.round(q[1]*10);}
+      }
+      changed.add(trees);
+    }
     if(trees && avenue.test(source)){
       for(let i=trees.length-2;i>=0;i-=2)
         if(onZijinShore(trees[i]/10,trees[i+1]/10))trees.splice(i,2);
@@ -70,11 +63,24 @@ export function clearZijinShore(root){
     if(!m.isMesh||m.isInstancedMesh||!g||changed.has(g))return;
     const name=m.parent?.userData.source||m.parent?.name||m.name;
     const mat=m.material.name,p=g.attributes.position,unit=m.scale.x;
-    if(avenue.test(name)){
+    const preview=m.parent?.userData.source==='校园 · 博文图书馆';
+    if(name.includes('图书馆南侧车库')||preview){
+      // The old long straight is a single box. Rebuild it with real sections.
+      if(mat==='qs_asphalt'||mat==='qs_gold'){
+        g.setIndex([]);m.visible=false;
+      }else if(preview?mat==='facade':mat!=='qs_slab'){
+        for(let i=0;i<p.count;i++){
+          const q=parkingOffset(p.getX(i)*unit,p.getZ(i)*unit);
+          if(q)p.setXYZ(i,q[0]/unit,p.getY(i),q[1]/unit);
+        }
+        p.needsUpdate=true;
+        g.computeBoundingBox();g.computeBoundingSphere();
+      }
+    }else if(avenue.test(name)){
       if(mat==='water' && name.includes('图书馆至子衿餐厅'))realignWater(m);
       if(/^(leaf_|trunk)/.test(mat)){
         // Both the triangle renderer and the canopy sampler read this batch.
-        for(let i=0;i<p.count;i++)if(onZijinShore(p.getX(i),p.getZ(i)))p.setY(i,-5);
+        for(let i=0;i<p.count;i++)if(onZijinShore(p.getX(i)*unit,p.getZ(i)*unit))p.setY(i,-5/unit);
         const idx=g.index?.array,kept=[];
         for(let i=0;i<(idx?.length??p.count);i+=3){
           const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;

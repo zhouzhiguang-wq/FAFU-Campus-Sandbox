@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { zijinPlan } from './survey-zijin-plan.mjs';
 import { mobileModel } from './mobile-model.mjs';
 
 const source = path.dirname(fileURLToPath(import.meta.url));
@@ -33,16 +34,17 @@ const [template, startup, css, catalogFile, model, poster, portrait, bundle] = a
 if (model[0] !== 0x1f || model[1] !== 0x8b) {
   throw new Error('assets/campus-model.glb.gz must contain a gzip-compressed glTF model');
 }
-const [layoutPage, layoutStyle, layoutData, layoutScript] = await Promise.all(
+const [layoutPage, layoutStyle, baseLayout, layoutScript] = await Promise.all(
   ['layout.html', 'layout.css', 'campus-layout.json', 'layout.mjs']
     .map(file => fs.readFile(path.join(source, file), 'utf8')),
 );
+const layoutData=JSON.stringify(zijinPlan(JSON.parse(baseLayout)));
 function campusPlan(modelLink) {
   return layoutPage
     .replace('./index.html', () => modelLink)
     .replace('<!-- layout-style -->', () => '<style>' + layoutStyle + '</style>')
     .replace('<!-- layout-data -->', () => '<script type="application/json" id="layout-data">' +
-      JSON.stringify(JSON.parse(layoutData)).replaceAll('<', '\\u003c') + '</script>')
+      layoutData.replaceAll('<', '\\u003c') + '</script>')
     .replace('<!-- layout-script -->', () => '<script type="module">' +
       layoutScript.replaceAll(/<\/script/gi, '<\\/script') + '</script>');
 }

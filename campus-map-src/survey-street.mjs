@@ -1,3 +1,4 @@
+import {garagePoint} from './survey-zijin-lines.mjs';
 import { lumingApron } from './survey-shop-path.mjs';
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
@@ -95,10 +96,9 @@ export function streetFurniture(scene,materials,trees,heads){
     }
   }
   // The embedded garage frame is shared with december-views.py.
-  const lane=frame(36.704,-11.02,1.687);
   for(let j=0;j<10;j++){
-    const c=lane.at(34.26+1.39*j,-16.18,0);
-    moped(c.x,c.z,.195,Math.PI+.21+.138*Math.sin(j*2.74),j);
+    const [x,z,a]=garagePoint(34.26+1.39*j,16.18);
+    moped(x,z,.195,a+Math.PI/2+.094+.138*Math.sin(j*2.74),j);
   }
   const gate=frame(...entry),bush=bowenBush(p,gate);
   const font='px "Microsoft YaHei",sans-serif';

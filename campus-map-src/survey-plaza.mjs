@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {garagePoint} from './survey-zijin-lines.mjs';
 import {shoreSteps} from './survey-bowen-shore.mjs';
 import {addLanding} from './survey-bowen-landing.mjs';
 import {addLibraryExit,libraryFrame} from './survey-library-exit.mjs';
@@ -57,22 +58,18 @@ export function addPlaza(scene,materials,trees,heads,moped){
   for(const [x,d] of [[23.62,22.42],[25.96,22.76],[28.7,22.71],[31.3,22.88],
       [34.2,22.91],[37,22.9],[39.89,22.96],[42.81,22.89]]){
     const groundH=x<24?.184:.195;
-    cone(x,-d,groundH,-.21);
+    const [gx,gz,a]=garagePoint(x,d),dx=gx-libraryFrame[0],dz=gz-libraryFrame[1];
+    const c=Math.cos(libraryFrame[2]),s=Math.sin(libraryFrame[2]);
+    const u=dx*c+dz*s,v=dz*c-dx*s;
+    cone(u,v,groundH,a-libraryFrame[2]-.21);
     if(prev){
-      const mid=[(prev[0]+x)*.5,(-d+prev[1])*.5,.76];
+      const mid=[(prev[0]+u)*.5,(v+prev[1])*.5,.76];
       tube(0xc5b193,prev,mid,.014,solid);
-      tube(0xc5b193,mid,[x,-d,.878],.014,solid);
+      tube(0xc5b193,mid,[u,v,.878],.014,solid);
     }
-    prev=[x,-d,.878];
+    prev=[u,v,.878];
   }
-  // A small strip of masonry supports the south edge of the road at the pond.
-  box(0x958e82,39.83,-23.36,-.06,34.52,.59,.527);
-  // Extend the narrow planting strip down to the channel rather than
-  // leaving the row of staked saplings over the water plane.
-  box(0x635b46,39.86,-24.97,-.274,34.44,2.71,.78);
   const lawn=kit.material('bowen_lawn');
-  box(0x798b48,39.86,-24.97,.143,34.44,2.71,.12,lawn);
-  for(let j=0;j<33;j++)box(j%4===0?0xb2aaa2:0xaba396,23.32+j*1.03,-23.27,.224,1.02,.38,.09);
   // Granite balusters carry dark framed lanterns and a polished wood cap.
   for(let j=0;j<=5;j++){
     const u=6.28+j*3.021,v=-24.41;
@@ -221,10 +218,11 @@ export function addPlaza(scene,materials,trees,heads,moped){
   box(0x727d3f,-30.23,-24.51,.105,3.12,3.47,.202,lawn);
   for(const [x,d,h] of [[-30.39,24.32,10.73],
       [21.76,15.98,9.1],[24.54,15.36,9.61],[29.44,24.86,9.32],[38.11,24.91,9.45]]){
-    trees.push({base:at(x,-d,0),h});
+    const sapling=kit.frame(...garagePoint(x,d));
+    trees.push({base:sapling.at(0,0,0),h});
     for(let i=0;i<3;i++){
       const a=i*Math.PI*2/3;
-      tube(0x605645,[x-.86*Math.cos(a),-d-.86*Math.sin(a),.19],[x,-d,2.241],.039,solid);
+      sapling.tube(0x605645,[-.86*Math.cos(a),-.86*Math.sin(a),.19],[0,0,2.241],.039,solid);
     }
   }
   // Under the south stair return the opening is in deep shadow. Leave
