@@ -161,6 +161,7 @@ for (const building of buildings) {
   unit.dataset.zone = building.zone;
   unit.dataset.id = building.id;
   for (const court of building.courts ?? []) polygon(court, 'court', buildingShapes);
+  if(building.trainingRoof)polygon(building.trainingRoof,'training-roof',buildingShapes);
   register(building, unit, building.outline);
   const service = ['P10', 'P11', 'P12'].includes(building.id);
   const name = building.name.replace('敏学园 ', '').replace('鹿鸣苑 ', '').replace('鹤鸣苑 ', '');
@@ -286,7 +287,8 @@ map.addEventListener('click', event => {
 });
 const query = new URLSearchParams(location.search);
 const initial = query.get('place') ?? query.get('building');
-updateView(areas.all, 'all');
+if(query.get('area')==='east'&&!initial)updateView([943,305,344,434]);
+else updateView(areas.all, 'all');
 updateResults();
 if (initial && items.has(initial)) {
   if (items.get(initial).zone === '待核建筑') {

@@ -1,3 +1,5 @@
+import {alignEast,placeBlock} from './survey-east-grid.mjs';
+import {addTrainingBay,addEastAprons} from './survey-training-bay.mjs';
 import {clearZijinShore} from './survey-zijin-bank.mjs';
 import {addZijinShore} from './survey-zijin-shore.mjs';
 import {addLibrarySouth} from './survey-library-south.mjs';
@@ -37,7 +39,7 @@ import {alignSports} from './survey-sports.mjs';
 import { surveyMaterials, identifyPanes } from './survey-light.mjs';
 import { surveyDetail } from './survey-details.mjs';
 import * as THREE from 'three';
-import { addLandscape } from './campus-landscape.mjs';
+import { addLandscape,groundPoint } from './campus-landscape.mjs';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadGLB, streamDetails } from './campus-stream.mjs';
 import { addDaylight, addFieldActivity, addNightLighting, textureFieldSurfaces } from './campus-environment.mjs';
@@ -223,7 +225,7 @@ function positionLabels() {
   if (placeLabels.hidden) return;
   const width=viewport.clientWidth, height=viewport.clientHeight;
   const boxes = [];
-  const far = distance>440;
+  const far = distance>440 && topView!=='east';
   if (active && !label.hidden) boxes.push([parseFloat(label.style.left)*width/100,
     parseFloat(label.style.top)*height/100,active.name.length*8+26]);
   for (const {id,point,button,name} of markers) {
@@ -555,7 +557,7 @@ function flyTo(fromDirection, target, distance, instant = false) {
 }
 
 function updateViewButtons() {
-  byId('top').setAttribute('aria-pressed', String(topView === 'north'));
+  byId('top').setAttribute('aria-pressed', String(topView === 'north' || topView === 'east'));
   byId('aerial').setAttribute('aria-pressed', String(topView === 'south'));
   moonView.setAttribute('aria-pressed', String(topView === 'moon'));
 }
@@ -590,6 +592,12 @@ function showCampus(view = null, instant = false) {
   topView = view;
   updateViewButtons();
   byId('overview').setAttribute('aria-pressed', String(!view));
+  if(view==='east'){
+    const slope=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+    const distance=30+Math.max(241,175/camera.aspect)/slope;
+    flyTo(new THREE.Vector3(.00002535,1,.0015).normalize(),new THREE.Vector3(197.57,4,-64.11),Math.min(2960,distance),instant);
+    return;
+  }
   const direction = view ? new THREE.Vector3(0, 1, .0015).normalize() : viewDirection;
   if (view === 'south') direction.set(.000312, 1, -.001467).normalize();
   const target = view === 'south' ? new THREE.Vector3(150, 2, -12) : home;
@@ -756,7 +764,7 @@ function qualityControls() {
     url.searchParams.set('quality',full ? 'auto' : 'full');
     url.searchParams.delete('place');
     url.searchParams.delete('view');
-    if (topView==='moon') url.searchParams.set('view','moon');
+    if (topView==='moon'||(!active&&topView==='east')) url.searchParams.set('view',topView);
     else if (active) {
       url.searchParams.set('place',active.id);
       const preset=viewpointButtons.find(([,key])=>flight?.viewpoint && active[key]===flight.viewpoint);
@@ -927,6 +935,7 @@ async function init() {
   clearAuditorium(model.scene);
   alignTwinDetail(model.scene);
   alignMeadow(model.scene);
+  alignEast(model.scene);
   const records = new Map(catalog.features.map((item) => [item.id,item]));
   const lawns = new Set(['grass','grass_bank']);
   const materials = new Set();
@@ -999,11 +1008,16 @@ async function init() {
     entry.meshes.push(...entry.additions);
     entry.bounds.expandByObject(root);
   }
-  const fifth=featureIndex.get('T11');
-  const court=addMinxue301(scene,materials);
-  fifth.additions=court.children;
-  fifth.meshes.push(...fifth.additions);
-  fifth.bounds.expandByObject(court);
+  addEastAprons(scene,materials,groundPoint);
+  // Keep the new east roof and 301 corridor attached when a mobile tile swaps.
+  for(const [id,part] of [['T03',addTrainingBay(scene,materials)],['T11',addMinxue301(scene,materials)]]){
+    placeBlock(part,id);
+    const entry=featureIndex.get(id);
+    for(const mesh of part.children)mesh.userData.campusFeature=id;
+    entry.additions=part.children;
+    entry.meshes.push(...part.children);
+    entry.bounds.expandByObject(part);
+  }
   meadowFlock=flock;
   rendeCars=rende;
   pondEdges(scene,waterSurfaces,materials,turf);
@@ -1098,6 +1112,10 @@ async function init() {
   if (initialView === 'moon') {
     setNight(true);
     showMoon(true);
+  } else if (initialView === 'east') {
+    setDirectory(false);
+    fitSize();
+    showCampus('east',true);
   } else if (initialView === 'heming' || initialView === 'luming-south') {
     const hall = featureIndex.get(initialView === 'heming' ? 'R02' : 'R11');
     const viewpoint = initialView === 'heming' ? hall?.panoramaView : hall?.approachView;

@@ -1,3 +1,4 @@
+import {placements} from './survey-east-grid.mjs';
 import * as THREE from 'three';
 import {leaves as leafSpray} from './survey-trees.mjs';
 import {parts} from './survey-parts.mjs';
@@ -15,8 +16,8 @@ export function minxueWalk(scene,materials,{trees,heads},turf,surfaces){
   const {at,box,shape}=road;
   const {solid}=kit;
   // Connect each staircase to the return drive, keeping the grass island open.
-  const apron=kit.frame(190.1505,-74.626,.2729);
-  for(const [u,v,length] of [[2.47,0,2.77],[3.27,-24.28,4.71]]){
+  const apron=kit.frame(190.1505,-74.626,.2729,0,placements.T04);
+  for(const [u,v,length] of [[3.52,0,4.92],[4.84,-24.28,7.56]]){
     apron.box(0x7d6e62,u,v,.09,length,9.31,.112);
     for(let i=-5;i<=5;i++)apron.box(0x5a524e,u,v+i*.832,.148,length,.016,.006);
   }

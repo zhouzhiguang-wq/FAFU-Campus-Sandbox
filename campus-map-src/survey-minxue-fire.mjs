@@ -1,3 +1,4 @@
+import {placements} from './survey-east-grid.mjs';
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
 import { banner } from './survey-lettering.mjs';
@@ -131,13 +132,13 @@ export function addMinxueFire(scene,materials,heads) {
 }
 
 function entrance(kit){
-  const f=kit.frame(X,Z,YAW);
+  const f=kit.frame(X,Z,YAW,0,placements.T11);
   const {box,tube,shape}=f;
   const stone=kit.material('minxue_porch_granite',{roughness:.73});
   const cream=0xd9d2c9,light=0xe4dfd9,joint=0x93887c,steel=0x9ba3a4;
   // The pavement is at 0.205, the landing at 0.625. Leave a clear path
   // in front of the bottom tread and continue the landing under the eave.
-  box(0xb3aca2,2.45,0,.095,5.9,12.85,.229,stone);
+  box(0xb3aca2,.332,0,.095,10.136,12.85,.229,stone);
   for(let i=0;i<4;i++){
     const h=.313+i*.104,x=.42+i*.31;
     box(0xbcb3a8,x+.16,0,h/2,.32,12.64,h,stone);

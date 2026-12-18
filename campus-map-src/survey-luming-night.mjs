@@ -1,3 +1,4 @@
+import {placements} from './survey-east-grid.mjs';
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
 
@@ -70,7 +71,8 @@ export function addLumingNight(scene,materials){
     ['2368','34578','23468','34','','3578','','','23467','2357','257','2478']
   ];
   blocks.forEach(([x,z,a,west,wing,tower,start,delta,gap,lit,east],k)=>{
-    const f=kit.frame(x,z,a),l=lights.frame(x,z,a);
+    const block=placements[['R07','R08'][k]];
+    const f=kit.frame(x,z,a,0,block),l=lights.frame(x,z,a,0,block);
     const trim=0xafa99f;
     // Thin returns at the transition from the two-storey ashlar base.
     for(const h of [3.03,5.98]){

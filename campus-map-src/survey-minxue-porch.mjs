@@ -1,3 +1,4 @@
+import {placements} from './survey-east-grid.mjs';
 import * as THREE from 'three';
 
 // Local origin at the south entrance. u runs out from the building, v south.
@@ -11,10 +12,12 @@ export function alignMinxuePorch(root){
   root.traverse(mesh=>{
     if(!mesh.isMesh||mesh.isInstancedMesh||aligned.has(mesh.geometry))return;
     const mat=mesh.material?.name;
-    if(!['lab_roof_tiles','lab_tile','facade'].includes(mat))return;
+    if(!['lab_roof_tiles','lab_tile','facade','survey_rock'].includes(mat))return;
     let group=mesh;
     while(group&&group.userData.campusId!=='T04')group=group.parent;
     if(!group)return;
+    // The replacement bank is fixed to the water, not the teaching block.
+    if(mat==='survey_rock'){mesh.visible=false;return;}
     const geo=mesh.geometry,attr=geo.attributes.position;
     inv.copy(mesh.matrixWorld).invert();
     let edited=false;
@@ -50,7 +53,7 @@ export function alignMinxuePorch(root){
 
 export function addMinxuePorch(kit){
   const {metal,solid,lamp}=kit;
-  const {box,shape,face,tube}=kit.frame(X,Z,A);
+  const {box,shape,face,tube}=kit.frame(X,Z,A,0,placements.T04);
   const ashlar=kit.material('hy_granite_minxue',{roughness:.77});
   const tile=kit.material('minxue_mosaic',{roughness:.85});
   const glass=kit.material('lab_glass_porch',{roughness:.16});

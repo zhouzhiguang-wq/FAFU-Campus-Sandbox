@@ -1,3 +1,4 @@
+import {footprint,eastReturns} from './survey-east-grid.mjs';
 import {onSouthStreet} from './survey-south-line.mjs';
 import {onZijinShore} from './survey-zijin-bank.mjs';
 import {onMinxueVerge} from './survey-minxue-lane.mjs';
@@ -54,9 +55,9 @@ function plantingMask(model) {
     const at = i => pixels[index ? index.getX(i) : i];
     for (let i=0;i<(index?.count ?? pixels.length);i+=3) shape([at(i),at(i+1),at(i+2)],3);
   });
-  for (const item of [...plan.buildings,...plan.sports,...plan.planned,...plan.nurseries]) shape(item.outline,4);
+  for (const item of [...plan.buildings.map(footprint),...plan.sports,...plan.planned,...plan.nurseries]) shape(item.outline,4);
   for (const {from,to,via,width} of plan.roads) {
-    shape([plan.nodes[from],...via,plan.nodes[to]],width/(2*plan.metresPerPixel)+3,false);
+    shape([plan.nodes[from],...via,eastReturns[to]??plan.nodes[to]],width/(2*plan.metresPerPixel)+3,false);
   }
   // Retain the lawns, bridge sightlines, dedicated photo plantings and courtyards.
   for (const {name,outline} of plan.greens) {

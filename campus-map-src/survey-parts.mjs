@@ -13,20 +13,24 @@ export function parts(scene,materials,name){
   }
   const solid=material('site_parts'),lamp=material('night_lamp'),metal=material('site_trim',{roughness:.44,metalness:.38});
   const batches=new Map();
-  function make(shape,mat,col){
+  function make(shape,mat,col,placement){
     const id=shape.uuid+mat.uuid;
     if(!batches.has(id))batches.set(id,{shape,mat,items:[]});
     tmp.updateMatrix();
-    batches.get(id).items.push([tmp.matrix.clone(),new THREE.Color(col)]);
+    const matrix=tmp.matrix.clone();
+    if(placement)matrix.premultiply(placement);
+    batches.get(id).items.push([matrix,new THREE.Color(col)]);
   }
-  function frame(x,z,a=0,y=0){
+  // Local geometry can follow a building while road furniture in the
+  // same batch stays in its original surveyed position.
+  function frame(x,z,a=0,y=0,placement=null){
     const c=Math.cos(a),s=Math.sin(a);
     function at(u,v,h){return new THREE.Vector3(x+c*u-s*v,y+h,z+c*v+s*u)}
     function shape(geo,col,u,v,h,w,d,t,mat,angle=0,pitch=0,roll=0){
       tmp.position.copy(at(u,v,h));
       tmp.rotation.set(pitch,-a-angle,roll,'YXZ');
       tmp.scale.set(w,t,d);
-      make(geo,mat,col);
+      make(geo,mat,col,placement);
     }
     function box(col,u,v,h,w,d,t,mat=solid,angle=0,pitch=0,roll=0){
       shape(block,col,u,v,h,w,d,t,mat,angle,pitch,roll);
@@ -39,7 +43,7 @@ export function parts(scene,materials,name){
       tmp.position.lerpVectors(start,end,.5);
       tmp.scale.set(r,axis.length(),r);
       tmp.quaternion.setFromUnitVectors(up,axis.normalize());
-      make(bar,mat,col);
+      make(bar,mat,col,placement);
     }
     function face(mat,u,v,h,w,t,angle=0,pitch=0){
       shape(flat,0xffffff,u,v,h,w,1,t,mat,angle,pitch);

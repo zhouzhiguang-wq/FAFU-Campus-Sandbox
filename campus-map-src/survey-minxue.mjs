@@ -1,3 +1,4 @@
+import {placements} from './survey-east-grid.mjs';
 import * as THREE from 'three';
 import plan from './campus-layout.json';
 import {groundPoint} from './campus-landscape.mjs';
@@ -92,7 +93,7 @@ export function addMinxue(scene,materials,heads) {
     const origin=u.clone().multiplyScalar(e+Math.min(...U)).addScaledVector(v,d+Math.min(...V));
     const a=Math.atan2(u.z,u.x);
     const west=origin.clone().addScaledVector(u,-e);
-    const portal=frame(west.x,west.z,a+half);
+    const portal=frame(west.x,west.z,a+half,0,placements[key]);
     portal.face(gold,(key==='T02'?-1:1)*(d-5.36)-1.68,.213,18.12,.466,6.64);
     for(const x of [-6.05,6.05]){
       portal.box(0xb0a9a0,x,6.285,4.49,4.93,.075,.86);
@@ -102,7 +103,7 @@ export function addMinxue(scene,materials,heads) {
     for(let i=0;i<=6;i++)portal.box(0x1c2529,(i-3)*1.16,key==='T02'?2.09:1.59,2.31,.089,.10,3.09,metal);
     for(const s of [-1,1]){
       const o=origin.clone().addScaledVector(v,-s*(d-10.7));
-      const f=frame(o.x,o.z,a+(s<0?Math.PI:0));
+      const f=frame(o.x,o.z,a+(s<0?Math.PI:0),0,placements[key]);
       for(let k=1;k<=5;k++){
         const y=3.57*k;
         f.box(0x595349,0,-1.76,y+3.252,2*e,.199,.087,metal);
@@ -133,7 +134,7 @@ export function addMinxue(scene,materials,heads) {
   },{roughness:.33,metalness:.067});
   tiles.map.wrapS=tiles.map.wrapT=THREE.RepeatWrapping;
   tiles.map.repeat.set(44,1.5);
-  const upper=frame(190.0734,-210.4976,.16565737);
+  const upper=frame(190.0734,-210.4976,.16565737,0,placements.T02);
   upper.face(tiles,0,-13.92,18.016,71.287,2.396,0,-half);
   p.finish();
 }

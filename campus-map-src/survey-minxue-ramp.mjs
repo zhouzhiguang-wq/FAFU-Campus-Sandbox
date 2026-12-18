@@ -1,3 +1,4 @@
+import {placements} from './survey-east-grid.mjs';
 import * as THREE from 'three';
 import {parts} from './survey-parts.mjs';
 import {identifyPanes} from './survey-light.mjs';
@@ -62,7 +63,7 @@ export function alignRamp(root){
 export function addRamp(scene,materials,trees,heads){
   const kit=parts(scene,materials,'敏学园⑤ · 临水地下通道外口');
   const {solid,metal,texture,material}=kit;
-  const {box,tube,face}=kit.frame(X,Z,angle);
+  const {box,tube,face}=kit.frame(X,Z,angle,0,placements.T11);
   const stone=material('minxue_ramp_granite',{roughness:.8});
   const asphalt=material('qs_asphalt_ramp',{roughness:.86});
   const steel=0x999c9b,dark=0x424443,black=0x212123,ivory=0xe0dfd7;
@@ -71,19 +72,44 @@ export function addRamp(scene,materials,trees,heads){
   const laneStart=-5.81,lip=10.28,turn=22.43;
   const grade=x=>.232+(x-laneStart)*.00965;
   const floor=x=>grade(lip)-.023*(x-lip);
-  function span(mat,col,left,right,z,w,h,elevation,offset=0){
+  const fixed=kit.frame(X,Z,angle);
+  function span(mat,col,left,right,z,w,h,elevation,offset=0,draw=box){
     const a=elevation(left),b=elevation(right);
-    box(col,(left+right)/2,z,(a+b-h)/2+offset,Math.hypot(right-left,b-a),w,h,mat,0,0,
+    draw(col,(left+right)/2,z,(a+b-h)/2+offset,Math.hypot(right-left,b-a),w,h,mat,0,0,
       Math.atan2(b-a,right-left));
   }
   // Short dropped crossing bridges the 0.116 m road and 0.219 m kerb.
   span(asphalt,0x49494f,laneStart-.91,laneStart+.018,1.69,4.42,.108,
-    x=>.232+(x-laneStart)*.126);
-  span(asphalt,0x49494f,laneStart,lip,1.69,4.42,.224,grade);
-  for(const z of [-.253,3.619])span(solid,0xece8db,z>0?-1.21:laneStart+.14,lip,z,.107,.009,grade,.009);
-  span(stone,0x66615b,-1.21,lip,3.981,.152,.224,grade,.126);
+    x=>.232+(x-laneStart)*.126,0,fixed.box);
+  // The curved return is on the surveyed road. Continue from its tangent
+  // to the relocated garage apron, matching the two kerbs exactly.
+  const joint=-1.21;
+  for(const [start,end,draw] of [[laneStart,joint,fixed.box],[joint,lip,box]]){
+    span(asphalt,0x49494f,start,end,1.69,4.42,.224,grade,0,draw);
+    span(solid,0xece8db,start,end,-.253,.107,.009,grade,.009,draw);
+    span(stone,0xb2aaa2,start,end,-.742,.568,.246,grade,.012,draw);
+  }
+  span(solid,0xece8db,joint,lip,3.619,.107,.009,grade,.009);
+  span(stone,0x66615b,joint,lip,3.981,.152,.224,grade,.126);
   driveway(kit,grade);
-  span(stone,0xb2aaa2,laneStart,lip,-.742,.568,.246,grade,.012);
+  function join(col,centre,width,top,bottom){
+    const vertices=[];
+    for(const y of [top,bottom])for(const side of [-1,1]){
+      const p=fixed.at(joint,centre+side*width/2,grade(joint)+y);
+      vertices.push(...p.toArray(),...p.applyMatrix4(placements.T11).toArray());
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.setIndex([0,2,1,2,3,1,0,1,4,4,1,5,2,6,3,3,6,7]);
+    geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,material('mx5_apron_joint',{color:col,side:THREE.DoubleSide}));
+    mesh.receiveShadow=true;
+    kit.root.add(mesh);
+  }
+  join(0x49494f,1.69,4.42,0,-.224);
+  join(0xb2aaa2,-.742,.568,.012,-.234);
+  join(0x66615b,3.981,.152,.126,-.098);
+  for(const edge of [-.253,3.619])join(0xece8db,edge,.107,.009,0);
   // Long cast iron trench drain and transverse grate before the rubber hump.
   span(metal,black,-.76,lip,-.51,.43,.055,grade,.019);
   for(let j=0;j<194;j++){
@@ -201,7 +227,7 @@ export function addRamp(scene,materials,trees,heads){
 // Seen looking down from the stair casement at 36–39 seconds.
 // One radius joins the level road to the inclined access lane.
 function driveway(kit,grade){
-  const {box,shape}=kit.frame(X,Z,angle);
+  const {box,shape}=kit.frame(X,Z,angle,0,placements.T11);
   const road=kit.frame(219.80216,-78.11622,.15670738);
   const arrow=kit.texture('mx5_entry_direction',512,160,g=>{
     g.beginPath();g.moveTo(0,62);g.lineTo(322,62);g.lineTo(304,5);g.lineTo(510,80);

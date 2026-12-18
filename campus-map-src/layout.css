@@ -33,6 +33,7 @@ svg.dragging { cursor: grabbing; }
 .bed-3 { fill:#a3b682; }
 .shelter { fill:#9fafb6; stroke:#536b73; stroke-dasharray:2 2; }
 .field { fill: #abc59a; stroke: #91af82; stroke-width: 1.4; }
+.training-roof { fill: #b0cade; stroke: #627e94; stroke-width: .9; pointer-events: none; }
 .court { fill: #dfe8cb; stroke: #537266; stroke-width: 0.9; pointer-events: none; }
 .plot { fill: #9fbaad; stroke: #557969; stroke-width: 1.2; }
 .plot[data-zone="鹿鸣苑"], .plot[data-zone="鹤鸣苑"] { fill: #b8bdcf; stroke: #687491; }

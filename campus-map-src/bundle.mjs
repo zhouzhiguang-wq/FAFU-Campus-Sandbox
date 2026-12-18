@@ -1,3 +1,4 @@
+import {footprint,eastCatalog,eastReturns} from './survey-east-grid.mjs';
 import { southPlan } from './survey-south-line.mjs';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -39,7 +40,10 @@ const [layoutPage, layoutStyle, baseLayout, layoutScript] = await Promise.all(
   ['layout.html', 'layout.css', 'campus-layout.json', 'layout.mjs']
     .map(file => fs.readFile(path.join(source, file), 'utf8')),
 );
-const layoutData=JSON.stringify(southPlan(zijinPlan(JSON.parse(baseLayout))));
+const plan=southPlan(zijinPlan(JSON.parse(baseLayout)));
+plan.buildings=plan.buildings.map(footprint);
+Object.assign(plan.nodes,eastReturns);
+const layoutData=JSON.stringify(plan);
 function campusPlan(modelLink) {
   return layoutPage
     .replace('./index.html', () => modelLink)
@@ -51,7 +55,7 @@ function campusPlan(modelLink) {
 }
 
 const page = template.replace('<!-- startup -->', () => '<script>'+startup+'</script>');
-const catalog = JSON.stringify(JSON.parse(catalogFile));
+const catalog = JSON.stringify(eastCatalog(JSON.parse(catalogFile)));
 const tiles = new Map();
 const overview = await mobileModel(model, JSON.parse(catalog),(name,data)=>tiles.set(name,data));
 const js = bundle.outputFiles[0].text;

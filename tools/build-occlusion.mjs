@@ -1,3 +1,4 @@
+import {placements} from '../campus-map-src/survey-east-grid.mjs';
 // Rebuild the daylight ground-contact atlas when structural geometry changes.
 // node tools/build-occlusion.mjs   (reads only the local, assembled GLB)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -93,7 +94,8 @@ function visit(i,parent) {
   for(const j of n.children??[])visit(j,world);
 }
 for(const id of gltf.scenes[gltf.scene??0].nodes) {
-  if(/^[PRTG]\d+$/.test(gltf.nodes[id].extras?.campusId))visit(id,new Matrix4());
+  const key=gltf.nodes[id].extras?.campusId;
+  if(/^[PRTG]\d+$/.test(key))visit(id,placements[key]??new Matrix4());
 }
 
 // Integrate the fraction of sky obscured at several radii. Two box passes

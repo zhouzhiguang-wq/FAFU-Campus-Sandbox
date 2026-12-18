@@ -1,3 +1,4 @@
+import {footprint} from './survey-east-grid.mjs';
 // Daylight materials shared by the full model and the high-resolution mobile tiles.
 import { constructionType, normalFinish, relief, specularFinish, stoneTexture } from './survey-surfaces.mjs';
 import { hillsideGLSL } from './survey-hills.mjs';
@@ -31,7 +32,7 @@ function heightAtlas(trees) {
     ctx.beginPath();ctx.arc(base.x,base.z,h*.28,0,Math.PI*2);
     ctx.fillStyle='rgb(0,'+Math.round(4*h)+',0)';ctx.fill();
   }
-  for(const item of plan.buildings) {
+  for(const item of plan.buildings.map(footprint)) {
     const h=({P01:19,P05:20,T01:22,T02:24,T03:24,T11:23})[item.id] ?? item.height;
     polygon(item.outline);
     ctx.fillStyle='rgb('+Math.round(4*h)+',0,0)';ctx.fill();

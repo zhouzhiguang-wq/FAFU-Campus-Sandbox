@@ -172,6 +172,7 @@ export async function mobileModel(compressed, catalog, emit) {
   }
   function addPrimitive(primitive,world,root) {
     const mat = doc.materials[primitive.material], name = mat.name;
+    if(root.extras.campusId==='T04' && name==='survey_rock')return;
     const {min,max}=doc.accessors[primitive.attributes.POSITION];
     bounds.union(new Box3(new Vector3(...min),new Vector3(...max)).applyMatrix4(world));
     const lawn = ['L04','L10'].includes(root.extras.campusId);
@@ -237,6 +238,7 @@ export async function mobileModel(compressed, catalog, emit) {
   }
   function walk(index,parent,root) {
     const node = doc.nodes[index];
+    if(root.extras.campusId==='T11' && node.name?.includes('天演路与池岸'))return;
     const local = node.matrix ? new Matrix4().fromArray(node.matrix) :
       new Matrix4().compose(new Vector3(...(node.translation??[0,0,0])),
         new Quaternion(...(node.rotation??[0,0,0,1])),new Vector3(...(node.scale??[1,1,1])));
