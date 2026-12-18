@@ -7,47 +7,70 @@ import {lane} from './survey-minxue-lane.mjs';
 export function minxuePond(kit,turf,surfaces){
   const {at}=kit.frame(...lane);
   const shore=new THREE.CatmullRomCurve3([
-    [-15.2,9.15],[-13.85,9.63],[-13.2,10.91],[-13.61,13.1],
-    [-14.68,15.83],[-15.46,18.74],[-16.15,21.34],[-17.38,24.54],
-    [-18.87,26.92],[-20.12,27.45],[-21.26,26.5],[-21.51,24.05],
-    [-20.37,20.88],[-19.43,17.51],[-19.35,15.62],[-18.48,12.32],[-17.26,10.14]
+    [-15.30,10.0],[-13.73,10.31],[-13.02,11.28],[-13.20,13.43],
+    [-14.81,16.04],[-16.74,19.36],[-17.38,22.42],[-17.81,25.41],
+    [-19.41,27.94],[-20.72,28.55],[-21.86,27.33],[-21.97,24.57],
+    [-21.13,21.37],[-19.43,18.01],[-18.51,15.36],[-17.39,12.04],[-16.61,10.63]
   ].map(([u,v])=>new THREE.Vector3(u,0,v)),true);
   const bank=kit.material('grass_bank',{map:turf,vertexColors:true,roughness:.98});
-  const water=kit.material('mx_pond_water',{color:0x73938a,roughness:.34});
+  const water=kit.material('mx_pond_water',{color:0x708880,roughness:.31});
   const rush=kit.material('mx_pond_sedges',{vertexColors:true,side:THREE.DoubleSide,roughness:.85});
   let seed=2287;
   const rand=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
-  const n=128,points=[],verts=[],colors=[],uv=[],indices=[],blades=[],tints=[];
-  const rings=[[0,.013,0x463a2a],[.065,.103,0x655335],[.14,.168,0x918058],
-    [.24,.211,0x7c9853],[.55,.225,0x99a562],[1.25,.156,0x99ac66],[2.32,-.009,0x9eb374]];
+  const n=192,points=[],verts=[],colors=[],uv=[],indices=[],blades=[],tints=[];
+  const rings=[[0,.009,0x4a3e2e],[.08,.082,0x6a5237],[.15,.133,0x938057],
+    [.28,.166,0x95a156],[.54,.196,0x9da95f],[.94,.174,0xa5ab64],[1.4,.118,0xa7ae6a],[2.02,-.014,0x9eb374]];
+  // Clustered rosettes in the waist and the south lobe. Give the
+  // blades a folded midrib and let the outer tips dip towards the water.
+  function clump(root,count,size,broad){
+    const palette=broad?[0x4d7633,0x7d9239,0x4b812f,0x729942,0x93a63c]:
+      [0x78813d,0x9f8a54,0x8d8744,0xb79f68,0x586e36];
+    for(let j=0;j<count;j++){
+      const a=j*2.4+rand()*.6,dx=Math.cos(a),dz=Math.sin(a);
+      const h=size*(.52+.55*rand()),w=(broad?.134:.052)*h;
+      const spread=.21+j/count,reach=h*spread;
+      const tint=new THREE.Color(palette[Math.floor(rand()*palette.length)]);
+      const point=(r,y,s)=>[root.x+dx*reach*r-dz*w*s,root.y+y*h,root.z+dz*reach*r+dx*w*s];
+      const base=point(.07,0,0),ridge=point(.43,.69,0);
+      const tip=point(1,1.06-.61*spread*spread,0);
+      for(const side of [-1,1]){
+        const edge=point(.46,.63,side);
+        blades.push(...base,...edge,...ridge,...ridge,...edge,...tip);
+        for(const k of [.38,.77,1.14,1.14,.77,1.24]){
+          const gain=side===1?k:k*.82;
+          tints.push(tint.r*gain,tint.g*gain,tint.b*gain);
+        }
+      }
+    }
+  }
   for(let i=0;i<n;i++){
     const p=shore.getPointAt(i/n),d=shore.getTangentAt(i/n);
-    const off=(r,y)=>at(p.x+d.z*r,p.z-d.x*r,y);
+    const ripple=.037*Math.sin(14*Math.PI*i/n)+.026*Math.cos(38*Math.PI*i/n)+.023*(rand()-.5);
+    const off=(r,y)=>at(p.x+d.z*(r+ripple),p.z-d.x*(r+ripple),y);
     points.push(off(0,.026));
-    const bump=rand()*.043+.029*Math.cos(i*.14);
+    const bump=(rand()-.5)*.031+.016*Math.cos(i*Math.PI/8);
     for(const [j,[r,h,t]] of rings.entries()){
-      const q=off(r+(j>0&&j<4 ? .044*(rand()-.5):0),h+(j>0&&j<6?bump:0));
+      const dist=r+ripple+(j>0&&j<4?.034*(rand()-.5):0);
+      const u=p.x+d.z*dist,v=p.z-d.x*dist;
+      let y=h+(j>0&&j<7?bump:0);
+      // A level seat keeps the iron lid flush across the slight bank slope.
+      const lid=Math.hypot(u+12.2,v-12.46);
+      y=THREE.MathUtils.lerp(y,.176,1-THREE.MathUtils.smoothstep(lid,.46,.77));
+      const q=at(u,v,y);
       verts.push(...q);uv.push(q.x/37,q.z/37);
-      colors.push(...new THREE.Color(t).multiplyScalar(j<4 ? .75+rand()*.4:1).toArray());
+      colors.push(...new THREE.Color(t).multiplyScalar(j<4?.74+rand()*.52:1).toArray());
       if(!j)continue;
       const k=i*rings.length+j,l=((i+1)%n)*rings.length+j;
       indices.push(k-1,l-1,k,k,l-1,l);
     }
-    // Loose patches of broad leaves, leaving the section by the sign open.
-    if((p.x<-18.3 || p.z>17.7) && rand()>.23){
-      const high=p.x>-16.6&&p.z>18;
-      for(let j=0;j<(high?21:12);j++){
-        const a=rand()*6.283,w=.017+rand()*.036,h=(.18+rand()*.31)*(high?1.49:.75);
-        const base=off(.08+rand()*.19,.115);
-        base.x+=.38*(rand()-.5);base.z+=.38*(rand()-.5);
-        const dx=Math.cos(a),dz=Math.sin(a),tip=base.clone().add(new THREE.Vector3(dx*h*.62,h,dz*h*.62));
-        const mid=base.clone().lerp(tip,.53);mid.y+=h*.21;
-        const edge=new THREE.Vector3(-dz*w,0,dx*w);
-        const l=mid.clone().add(edge),r=mid.clone().sub(edge);
-        blades.push(...base,...l,...r,...l,...tip,...r);
-        const tint=new THREE.Color([0x657d37,0x879746,0x4b713a,0x829b43,0xb0a35e][Math.floor(rand()*5)]);
-        for(const m of [.38,.86,1,.86,1.46,1])tints.push(...tint.clone().multiplyScalar(m).toArray());
-      }
+    const east=d.z>0;
+    if(east && p.z>16.92 && p.z<20.05){
+      clump(off(.09+rand()*.12,.071),17,.49+rand()*.34,true);
+      if(rand()<.68)clump(off(.32+rand()*.12,.124),11,.33+rand()*.32,true);
+    }else if((east&&p.z>25.3) || p.z>27.92){
+      if(rand()<.84)clump(off(.12+rand()*.11,.095),14,.38+rand()*.28,true);
+    }else if(!east&&p.z>12.2&&p.z<24.65){
+      if(rand()<.82)clump(off(.09+rand()*.13,.073),12,.17+rand()*.22,false);
     }
   }
   function surface(name,pos,idx,mat,col,tex){
@@ -89,8 +112,8 @@ export function minxuePond(kit,turf,surfaces){
     g.strokeStyle='#ba4736';g.lineWidth=9;g.beginPath();g.arc(148,308,70,0,Math.PI*2);
     g.moveTo(97,257);g.lineTo(199,359);g.stroke();
   },{alphaTest:.4,roughness:.53});
-  const loc=at(-12.85,10.33,0);
-  const sign=kit.frame(loc.x,loc.z,lane[2]-2.15);
+  const loc=at(-12.72,11.10,0);
+  const sign=kit.frame(loc.x,loc.z,lane[2]-2.31);
   sign.face(plaque,0,0,.48,.82,.62);
   sign.box(0x35211d,0,-.02,.456,.745,.03,.414);
   for(const u of [-.254,.254])sign.tube(0x3b2920,[u,0,.02],[u,0,.32],.024);
@@ -100,10 +123,10 @@ export function minxuePond(kit,turf,surfaces){
   const iron=kit.material('mx_iron',{roughness:.68,metalness:.28});
   const cover=at(-12.2,12.46,0);
   const lid=kit.frame(cover.x,cover.z,.17);
-  for(const [r,y,col] of [[.411,.121,0x52514b],[.37,.168,0x333432],[.348,.178,0x6a6760]])
-    lid.shape(disk,col,0,0,y,r,r,r>.4 ? .129 : .042,iron,0,0,-.072);
+  for(const [r,y,col] of [[.411,.126,0x52514b],[.37,.174,0x333432],[.348,.178,0x6a6760]])
+    lid.shape(disk,col,0,0,y,r,r,r>.4 ? .129 : .042,iron);
   for(let i=-5;i<=5;i++){
     const w=2*Math.sqrt(.32**2-(i*.057)**2);
-    lid.box(0x484743,0,i*.057,.2,w,.01,.005,iron,0,0,-.072);
+    lid.box(0x484743,0,i*.057,.2,w,.01,.005,iron);
   }
 }

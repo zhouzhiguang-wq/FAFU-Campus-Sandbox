@@ -4,14 +4,15 @@ import {parts} from './survey-parts.mjs';
 import {identifyPanes} from './survey-light.mjs';
 import {lane} from './survey-minxue-lane.mjs';
 import {minxuePond} from './survey-minxue-pond.mjs';
-import {minxuePalms} from './survey-minxue-palm.mjs';
+import {minxueVerge} from './survey-minxue-verge.mjs';
 import {addMinxuePorch} from './survey-minxue-porch.mjs';
 import {addMinxueFire} from './survey-minxue-fire.mjs';
 
 export function minxueWalk(scene,materials,{trees,heads},turf,surfaces){
   const kit=parts(scene,materials,'敏学园④ · 东侧回车道和池岸');
   addMinxuePorch(kit);
-  const {at,box,shape,tube}=kit.frame(...lane);
+  const road=kit.frame(...lane);
+  const {at,box,shape}=road;
   const {solid}=kit;
   // Connect each staircase to the return drive, keeping the grass island open.
   const apron=kit.frame(190.1505,-74.626,.2729);
@@ -26,50 +27,23 @@ export function minxueWalk(scene,materials,{trees,heads},turf,surfaces){
     }
   }
   const bend=[[-24.92,8.36],[-21.02,9.16],[-6.09,2.27],[-5.44,2.33],
-    [-4.86,2.53],[-4.33,2.91],[-3.94,3.42],[-3.69,4.01],[-3.56,4.64],[-3.56,5.38]];
-  const inner=[[-3.56,-5.35],[-3.56,-4.08],[-3.65,-3.48],[-3.88,-2.92],
+    [-4.86,2.53],[-4.33,2.91],[-3.94,3.42],[-3.69,4.01],[-3.53,4.64],[-3.526,5.34]];
+  const inner=[[-3.525,-5.33],[-3.53,-4.08],[-3.65,-3.48],[-3.88,-2.92],
     [-4.23,-2.41],[-4.71,-2.02],[-5.26,-1.78],[-5.8,-1.7],[-20.47,5.22]];
   const white=0xebe8d9;
   for(const path of [bend,inner])line(path,.122,.126,.005,white);
-  line([[-3.89,4.64],[-3.89,30.82]],.305,.217,.024,0x595756);
-  line([[-3.87,-4.08],[-3.85,-29.39]],.309,.217,.024,0x595756);
-  line([[-3.57,30.88],[-3.65,31.47],[-3.92,32.05],[-4.29,32.56],
-    [-4.84,32.94],[-5.4,33.18],[-6.06,33.24]],.119,.126,.006,white);
+  // Follow both returns with the dark kerb visible from pavement height.
+  line([[-21.02,9.52],[-6.06,2.59],[-5.50,2.64],[-4.98,2.83],[-4.53,3.16],
+    [-4.19,3.59],[-3.96,4.10],[-3.89,4.65],[-3.89,30.84],[-3.96,31.4],
+    [-4.19,31.91],[-4.53,32.34],[-4.98,32.66],[-5.5,32.86],[-6.06,32.90]],.296,.217,.024,0x595756);
+  line([[-3.87,-30.32],[-3.89,-4.06],[-3.96,-3.54],[-4.15,-3.05],[-4.46,-2.63],
+    [-4.86,-2.31],[-5.33,-2.10],[-5.85,-2.00],[-20.47,4.87]],.296,.217,.024,0x595756);
+  line([[-3.53,30.95],[-3.65,31.47],[-3.92,32.05],[-4.29,32.56],
+    [-4.84,32.94],[-5.4,33.18],[-6.06,33.26]],.119,.126,.006,white);
 
-  // The upper-storey view resolves the four palms on the island. Three
-  // more pass the camera between the double white bends, at 8, 14 and 18 s.
-  const palms=[[-6.68,-26.54,10.9],[-6.55,-20.11,10.18],[-6.67,-13.59,10.62],[-6.6,-7.44,11.3],
-    [-5.74,6.4,10.5],[-5.98,17.28,11.73],[-5.92,27.72,11.21]];
-  minxuePalms(kit,palms.map(([u,v,h],j)=>{
-    const p=at(u,v,0);return [p.x,p.z,h,lane[2]+Math.PI+.12*Math.sin(j*3.53)];
-  }));
-  // A shallow crowned verge drops away at the pond. Use the same UV
-  // projection as the campus lawn, right up to the lip of the kerb.
-  const grass=kit.material('grass_bank',{map:turf,color:0x9eb374,roughness:1});
-  const soil=kit.material('mx_palm_soil',{map:turf,color:0x76613f});
-  for(const [start,end] of [[-29.35,-4.12],[4.63,30.87]]){
-    const pos=[],uv=[],index=[];
-    for(let i=0;i<=40;i++){
-      const v=start+(end-start)*i/40;
-      const edge=Math.min(1,i*.49,(40-i)*.49);
-      const swell=palms.reduce((k,[,z])=>k+.16*Math.exp(-(((v-z)/1.52)**2)),0);
-      for(const [j,[u,y]] of [[-4.014,.198],[-4.55,.222+swell*.53],[-5.94,.239+swell],
-          [-7.45,.195+swell*.46],[-9.5,.117],[-11.57,-.02]].entries()){
-        const p=at(u,v,y*edge);
-        pos.push(...p);uv.push(p.x/37,p.z/37);
-        if(i&&j){const k=i*6+j;index.push(k-7,k-6,k-1,k-1,k-6,k);}
-      }
-    }
-    const geo=new THREE.BufferGeometry();
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    geo.setIndex(index);geo.computeVertexNormals();
-    const lawn=new THREE.Mesh(geo,grass);lawn.receiveShadow=true;kit.root.add(lawn);
-  }
-  const mound=new THREE.SphereGeometry(1,24,10);
-  for(const [u,v] of palms)shape(mound,0xffffff,u,v,.242,.96,1.16,.174,soil);
+  minxueVerge(kit,road,turf);
   minxuePond(kit,turf,surfaces);
-  const stone=new THREE.IcosahedronGeometry(1,2);
+  const stone=new THREE.IcosahedronGeometry(1,3);
   const pp=stone.attributes.position;
   for(let i=0;i<pp.count;i++){
     const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i);
@@ -78,9 +52,9 @@ export function minxueWalk(scene,materials,{trees,heads},turf,surfaces){
   }
   stone.computeVertexNormals();
   for(const [u,v,h,w,d,t,rot,col] of [
-    [-8.37,7.83,.21,.96,.64,.52,.21,0x393431],[-7.44,9.41,.13,.51,.39,.27,.66,0x69605a],
-    [-6.99,12.54,.15,.64,.39,.24,-.26,0x6c6663],[-5.38,13.74,.24,.46,.33,.19,.38,0x574e48],
-    [-23.87,18.11,.007,.86,.43,.36,.19,0x383532],[-9.8,-4.34,.22,.58,.49,.72,.21,0x544640]
+    [-7.93,7.58,.157,1.13,.432,.404,-.36,0x3e3834],[-7.04,5.21,.194,.251,.296,.185,.29,0x756b66],
+    [-6.74,11.93,.152,.39,.56,.15,-.26,0x675e56],[-5.58,11.42,.17,.54,.43,.149,.38,0x584e49],
+    [-23.38,20.24,.067,.78,.43,.27,.19,0x383532],[-9.81,-5.33,.425,.49,.407,.585,.21,0x504441]
   ])shape(stone,col,u,v,h,w,d,t,solid,rot);
 
   let seed=657;
@@ -88,33 +62,82 @@ export function minxueWalk(scene,materials,{trees,heads},turf,surfaces){
   const twig=kit.material('summer_sprays',{map:leafSpray(random),side:THREE.DoubleSide,
     alphaTest:.4,roughness:.91});
   const leafPlane=new THREE.PlaneGeometry();
-  // The small trees beside the water have visible forks and open crowns.
-  // Do not fill these sightlines with the generic dense avenue planting.
-  for(const [u,v,h,phase] of [[-12.68,17.36,4.5,.21],[-11.46,22.19,5.3,.64],
-    [-13.84,26.89,4.65,.91],[-8.47,29.76,5.6,.42],[-14.53,-7.25,3.83,.06]]){
-    const bark=0x52453d;
-    for(let j=0;j<4;j++){
-      const a=phase+j*2.4,spread=.69+random()*.53;
-      const reach=h*(.79+random()*.36);
-      const limb=t=>[u+Math.sin(a)*h*t*spread,v+Math.cos(a)*h*t*spread,.11+reach*(t*2.74+.014)];
-      tube(bark,[u+.13*Math.sin(a),v+.13*Math.cos(a),0],limb(.128),.05,solid);
-      tube(bark,limb(.128),limb(.27),.028,solid);
-      for(let k=0;k<5;k++){
-        const b=a+.45+k*1.8,base=limb(.14+.029*k);
-        const fork=[base[0]+h*.124*Math.cos(b),base[1]+h*.124*Math.sin(b),base[2]+h*.168];
-        tube(bark,base,fork,.017,solid);
-        for(const dir of [-1,1]){
-          const tip=[fork[0]+.38*Math.cos(b+dir),fork[1]+.38*Math.sin(b+dir),fork[2]+h*.111];
-          tube(bark,fork,tip,.008,solid);
-          const w=.75+random()*.63;
-          shape(leafPlane,dir>0?0xf5ecaf:0xc4eea3,...tip,w,1,w*.83,twig,b+dir,.28-random(),random()-.5);
+  // Through the fine branches at 0–2 s the opposite bank stays visible.
+  // A short single trunk forks below shoulder level. Only some outer
+  // twigs still carry leaves. Vary the forks independently of the hedge.
+  const shoot=new THREE.CylinderGeometry(.52,1,1,6,1,true);
+  const spray=leafPlane.clone().translate(0,.31,0);
+  const up=new THREE.Vector3(0,1,0);
+  function branch(a,b,r,col){
+    const axis=b.clone().sub(a),length=axis.length();
+    const tilt=Math.acos(THREE.MathUtils.clamp(axis.normalize().dot(up),-1,1));
+    shape(shoot,col,(a.x+b.x)*.5,(a.z+b.z)*.5,(a.y+b.y)*.5,r,r,length+.009,
+      solid,Math.atan2(axis.z,axis.x),0,-tilt);
+  }
+  function tree(u,v,h,spread,density){
+    const wood=0x473d33;
+    const base=new THREE.Vector3(u,-.02,v);
+    const fork=base.clone().add(new THREE.Vector3(.17*random()-.08,.42+.37*random(),-.085));
+    branch(base,fork,.118,wood);
+    const dir=random()*6.28;
+    function grow(start,angle,reach,rise,width,level){
+      const end=start.clone().add(new THREE.Vector3(
+        reach*Math.cos(angle),rise,reach*Math.sin(angle)));
+      const mid=start.clone().lerp(end,.48);
+      mid.x+=.17*rise*(random()-.5);
+      mid.z+=.17*rise*(random()-.5);
+      branch(start,mid,width,wood);
+      branch(mid,end,width*.8,wood);
+      if(!level){
+        const leafy=random()<density;
+        for(let j=0;j<3;j++){
+          const a=angle+j*2.09+.77*random(),r=.11+.24*random();
+          const stem=j===0?end:mid.clone().lerp(end,.2+.44*random());
+          const tip=stem.clone().add(new THREE.Vector3(r*Math.cos(a),.17+random()*.4,r*Math.sin(a)));
+          branch(stem,tip,.009,0x5a4f40);
+          if(leafy){
+            const size=.52+.59*random();
+            shape(spray,random()<.55?0xe1d689:0xe1f2a8,tip.x,tip.z,tip.y,
+              size,1,size*.92,twig,a,.98*random()-.39,random()-.5);
+          }
         }
+        return;
+      }
+      for(const side of [-1,0,1]){
+        const turn=angle+side*(.88+random()*.91)+.57*(random()-.5);
+        const main=side===0;
+        const stem=main?end:start.clone().lerp(end,.54+random()*.44);
+        grow(stem,turn,spread*(.13+.15*random())*level**.26,
+          rise*(main?.73+.23*random():.38+.49*random()),width*(main?.64:.41),level-1);
       }
     }
+    for(let k=0;k<4;k++){
+      grow(fork,dir+k*1.57+.44*random(),spread*(.25+.39*random()),
+        (h-fork.y)*(.265+.116*random()),.066+.019*random(),3);
+    }
   }
-  for(const [u,v,h,radius] of [[-24.87,23.54,4.42,1.64],[-22.72,29.35,4.93,1.78],
-    [-29.16,25.03,4.52,1.36],[-13.94,-19.27,5.07,1.67],[-10.49,-25.58,4.36,1.51]])
-    trees.push({base:at(u,v,0),h,crownRadius:radius,stemRadius:.071});
+  for(const site of [
+    [-14.2,17.91,4.08,1.47,.136],[-12.1,22.16,5.04,1.83,.083],
+    [-14.74,26.54,4.12,1.68,.072],[-9.08,29.82,4.9,1.85,.31],
+    [-24.87,23.54,4.83,1.83,.48],[-22.72,29.35,4.61,1.79,.38],
+    [-29.16,25.03,4.52,1.36,.34],[-12.21,-6.47,3.49,1.31,.28],
+    [-10.84,-13.92,3.92,1.38,.35]
+  ])tree(...site);
+  trees.push({base:at(-10.49,-25.58,0),h:4.36,crownRadius:1.51,stemRadius:.071});
+
+  // Low growth along the depression, visible below the sapling at 4.35 s.
+  road.tube(0x69503f,[-14.31,-5.95,0],[-14.25,-5.91,1.46],.027,solid);
+  for(let j=0;j<15;j++){
+    const a=j*2.4;
+    shape(spray,0xe9ee98,-14.25+.17*Math.sin(a),-5.91+.15*Math.cos(a),
+      .78+random()*.65,.66,1,.76,twig,a,.34);
+  }
+  for(let j=0;j<128;j++){
+    const v=-5.01-random()*13.7,side=j%2?1:-1;
+    const u=-14.12-.36*Math.sin(.43*v)+side*(.63+random()*.85);
+    shape(spray,j%3===1?0xc9c373:0xbfc88c,u,v,.117,.72,1,.27+random()*.36,twig,
+      j*2.4,random()*.8-.12,.41*Math.cos(j));
+  }
 
   // Clipped hedge, a taller upright bush and a spreading cycad against
   // the stone plinth, set back from the low grassy margins of the pool.

@@ -109,13 +109,23 @@ export function addMinxueFire(scene,materials,heads) {
     map.colorSpace=THREE.SRGBColorSpace;
     return kit.material('anniversary_flag',{map});
   });
-  // Poles on opposite verges face the carriageway. The last lamp follows
-  // the cross street, turning the pair of flags through a quarter turn.
-  for(const [u,v,turn,marked] of [[5.86,-.67,0,true],[-4.51,-5.23,Math.PI,true],
-    [-4.46,10.5,Math.PI,false],[-9.6,32.03,-Math.PI/2,true]]){
+  // From the north portico towards Tianyan Road. The second flag pole
+  // on the island is between the two northern palms in the upstairs view.
+  // The plain lamp at 10 s stands just past the first pair of rear braces.
+  const {PI}=Math;
+  const poles=[
+    [-4.49,-46.53,PI,flags],[-4.48,-24.18,PI,flags],[-4.47,-5.15,PI,flags],[-4.57,9.54,PI,null],
+    [5.79,-29.57,0,flags],[5.83,-17.25,0,null],[5.86,-.67,0,flags],
+    [5.98,13.03,-PI/2,null],[-9.07,32.38,-PI/2,[flags[1],flags[0]]]
+  ];
+  for(const [u,v,turn,print] of poles){
     const base=road.at(u,v,0);
-    streetlight(kit,kit.frame(base.x,base.z,.15670738+turn),heads,marked?flags:null);
+    streetlight(kit,kit.frame(base.x,base.z,.15670738+turn),heads,print);
   }
+  // Small green panel below the pair of flags at 4.5 s. The footage
+  // does not resolve the lettering.
+  box(0xa5acab,-4.47,-5.055,2.07,.716,.032,.49,metal);
+  box(0x83bd4d,-4.47,-5.034,2.07,.688,.018,.459,solid);
   kit.finish();
   for(const mesh of kit.root.children)if(mesh.material.name==='lab_glass_west')identifyPanes(mesh);
 }
@@ -248,16 +258,23 @@ function entrance(kit){
 function streetlight(kit,road,heads,flags){
   const {box,tube,face}=road;
   const x=0,z=0,white=0xe3e7e9;
-  tube(white,[x,z,0],[x,z,5.72],.062);
+  tube(white,[x,z,-.015],[x,z,5.72],.065);
+  tube(0xd6d7d3,[x,z,0],[x,z,.458],.074);
+  tube(0xc3c4bf,[x,z,.456],[x,z,.476],.076);
   const arc=i=>[x-.98*(1-Math.cos(i*.184)),z,5.72+.946*Math.sin(i*.184)];
   for(let i=0;i<8;i++)tube(white,arc(i),arc(i+1),.049);
   box(0x65686b,x-1.15,z,6.666,.73,.266,.108,kit.metal);
   box(0xf6f6fc,x-1.15,z,6.603,.634,.223,.033,kit.lamp);
   heads.push(road.at(x-1.15,z,6.581));
   if(!flags)return;
-  box(0xadb1ad,x,z,3.41,1.64,.046,1.18,kit.metal);
+  for(const y of [2.835,3.985])box(0xa9aeae,x,z,y,1.68,.054,.039,kit.metal);
+  for(const s of [-1,1])box(0xadb1ad,x+.81*s,z,3.41,.032,.046,1.18,kit.metal);
   for(let i=0;i<2;i++){
     const flag=flags[i];
-    for(const s of [-1,1])face(flag,x+s*(i-.5)*.846,z+s*.029,3.41,.765,1.126,s>0?0:Math.PI);
+    for(const s of [-1,1]){
+      const side=x+s*(i-.5)*.854;
+      if(s>0)box(0xadb1ad,side,z,3.41,.782,.041,1.139,kit.metal);
+      face(flag,side,z+s*.027,3.41,.757,1.115,s>0?0:Math.PI);
+    }
   }
 }

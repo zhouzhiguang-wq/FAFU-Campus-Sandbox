@@ -9,9 +9,12 @@ const done=new WeakSet();
 const local=(x,z)=>[(x-x0)*c+(z-z0)*s,(z-z0)*c-(x-x0)*s];
 
 export function onMinxueVerge(x,z){
-  if(x<177||x>224||z< -116||z> -42)return false;
+  if(x<177||x>231||z< -145||z> -42)return false;
   const [u,v]=local(x,z);
-  return u<0 && u> -31 && v> -29 && v<33;
+  // North of the return drive only one of the old palms was misplaced.
+  // Retain the small tree behind the row, near the far crossing.
+  return (u<0 && u> -31 && v> -29 && v<33) ||
+    (u> -15.2 && u< -7 && v> -50 && v< -41.6);
 }
 
 function removeTriangles(geo,test){
@@ -20,9 +23,9 @@ function removeTriangles(geo,test){
   for(let i=0;i<n;i+=3){
     const j=index?index.getX(i):i,k=index?index.getX(i+1):i+1,l=index?index.getX(i+2):i+2;
     const x=(p.getX(j)+p.getX(k)+p.getX(l))/3;
-    if(x>177&&x<232){
+    if(x>177&&x<236){
       const z=(p.getZ(j)+p.getZ(k)+p.getZ(l))/3;
-      if(z> -119&&z< -40 && test(...local(x,z)))continue;
+      if(z> -145&&z< -40 && test(...local(x,z)))continue;
     }
     retained.push(j,k,l);
   }
@@ -54,13 +57,30 @@ export function alignMinxueLane(root){
       }
       // The original lamp heads outlived their poles in the survey mesh.
       if((mat==='lab_metal'||mat==='facade')&&name.includes('天演路街景'))
-        removeTriangles(geo,(u,v)=>Math.abs(u)<11&&v> -8&&v<27);
+        removeTriangles(geo,(u,v)=>(Math.abs(u)<11&&v> -8&&v<27)||
+          Math.hypot(u+7.97,v+39.3)<.75||Math.hypot(u-8.47,v+34.11)<.75);
+    }else if(mat==='qs_white'){
+      // The long edge stripe used to protrude through the new fillet at
+      // the southern junction. Terminate it at the tangent of the bend.
+      const p=geo.attributes.position;
+      let moved=false;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i);
+        if(x<205||x>214||z< -49||z> -43)continue;
+        const [u,v]=local(x,z);
+        if(Math.abs(u+5.18)<.09&&Math.abs(v-33.3)<.12){
+          p.setXYZ(i,x-.86*c+.041*s,p.getY(i),z-.86*s-.041*c);
+          moved=true;
+        }
+      }
+      if(moved){p.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();}
     }else if(mat==='qs_gold'){
       // No centre dashes between the yellow fire box and the junction.
       removeTriangles(geo,(u,v)=>Math.abs(u)<.3&&v> -12&&v<31);
     }else if(mat==='qs_slab'){
       // The film shows a narrow dark kerb against grass, not paving.
-      removeTriangles(geo,(u,v)=>u< -4&&u> -5.61&&v> -29&&v<32.72);
+      removeTriangles(geo,(u,v)=>u< -3.97&&u> -5.61&&
+        ((v> -30.47&&v<32.72)||(v> -61.48&&v< -39.62)));
     }else if(['qs_border','qs_asphalt','qs_curb'].includes(mat)){
       // Move the west bend of the baked return lane down to the steps.
       // Keep the main carriageway, its two radii and the north end fixed.

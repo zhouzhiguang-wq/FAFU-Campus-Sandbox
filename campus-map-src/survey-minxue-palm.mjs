@@ -89,8 +89,8 @@ function palmCrown(){
   return geo;
 }
 
-// [world x, world z, overall height in metres, first brace bearing from +x]
-export function minxuePalms(kit,stations){
+// Base coordinates and brace offsets are in the lane frame.
+export function minxuePalms(kit,road,stations){
   if(!stations.length)return;
   const bark=palmBark(kit),crown=palmCrown();
   const leaf=kit.material('minxue_fan_leaf',{side:THREE.DoubleSide,vertexColors:true,roughness:.87});
@@ -101,24 +101,31 @@ export function minxuePalms(kit,stations){
     p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r);
   }
   trunk.computeVertexNormals();
-  stations.forEach(([x,z,height,angle=0],i)=>{
-    const {shape,tube}=kit.frame(x,z,angle);
-    const scale=.94+.09*sin(x+z),width=.99+.072*cos(z);
+  stations.forEach(([u,v,height,feet],i)=>{
+    const {x,z}=road.at(u,v,0);
+    const {shape,tube}=road;
+    const scale=.94+.09*sin(x+z),width=(feet?1.15:1.02)+.064*cos(z);
     const top=height-scale*crown.boundingBox.max.y;
-    shape(trunk,0xffffff,0,0,-.04,width,width,top+.04,bark,i*1.4);
-    shape(crown,i%2?0xf7fbec:0xffffff,0,0,top,scale,scale,scale,leaf,i*2.42);
-    const tie=Math.min(3.75,.41*height),r=radius(tie/top)*width+.015;
-    tube(0x4a4138,[0,0,tie-.07],[0,0,tie+.08],r,kit.solid);
-    for(let j=0;j<3;j++){
-      const a=2*PI*j/3;
+    shape(trunk,0xffffff,u,v,.16,width,width,top-.16,bark,i*1.4);
+    shape(crown,i%2?0xf7fbec:0xffffff,u,v,top,scale,scale,scale,leaf,i*2.42);
+    // At 7.5 and 15.2 seconds the two feet along the kerb and two
+    // towards the pond resolve separately. Keep the island braces as seen
+    // from upstairs, where the rear feet are obscured.
+    const tie=feet?4.36+.07*cos(v):3.83,r=radius((tie-.16)/(top-.16))*width+.02;
+    tube(0x493d30,[u,v,tie-.095],[u,v,tie+.075],r,kit.solid);
+    for(const h of [tie-.067,tie+.042])
+      tube(0x353436,[u,v,h],[u,v,h+.025],r+.009);
+    const supports=feet||[[-1.68,.06],[.77,-1.51],[.91,1.45]];
+    supports.forEach(([du,dv],j)=>{
+      const d=Math.hypot(du,dv);
       const pole=y=>{
-        const d=1.62+(r-1.62)*y/tie;
-        return [d*cos(a),d*sin(a),y];
+        const k=1+(r/d-1)*(y-.22)/(tie-.22);
+        return [u+k*du,v+k*dv,y];
       };
-      tube(j===1?0x656665:0x898987,pole(-.025),pole(tie),.027);
-      tube(0x504c46,pole(.005),pole(.22),.028);
-      const band=.79+.16*cos(i+j*3);
-      tube(0x923f3a,pole(band),pole(band+.075),.029,kit.solid);
-    }
+      tube(j%2?0x676564:0x878683,pole(.01),pole(tie),.032);
+      tube(0x49413a,pole(-.064),pole(.37+.062*cos(i+j)),.033);
+      const band=1.13+.107*cos(i+j*3);
+      tube(0x8f4b42,pole(band),pole(band+.084),.0335,kit.solid);
+    });
   });
 }
