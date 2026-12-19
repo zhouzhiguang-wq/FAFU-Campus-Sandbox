@@ -33,5 +33,5 @@ export function surveyDetail(scene,materials) {
   addQingyun(scene,materials);
   addAuditorium(scene,materials,heads);
   addTwinDetail(scene,materials);
-  return {trees,heads,flock,rende};
+  return {trees,heads,flock,rende,moped};
 }

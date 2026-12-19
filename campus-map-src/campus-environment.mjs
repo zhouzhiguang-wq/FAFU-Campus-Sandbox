@@ -408,7 +408,8 @@ function streetLightMap(heads, materials) {
       registered.add(material);
       const prior=material.onBeforeCompile;
       const key=material.customProgramCacheKey();
-      material.customProgramCacheKey=()=>key+'-walkway';
+      const slab=name==='qs_slab';
+      material.customProgramCacheKey=()=>key+(slab?'-slab':'-walkway');
       material.onBeforeCompile = (shader,gl) => {
         prior.call(material,shader,gl);
         shader.uniforms.lampPools = {value:pools};
@@ -423,6 +424,18 @@ function streetLightMap(heads, materials) {
             lampPosition=instanceMatrix*lampPosition;
           #endif
           lampWorld=(modelMatrix*lampPosition).xyz;`);
+        // The circular apron and its path use darker paving than the
+        // other, shared qs_slab slabs. Keep the original slab UVs and joins.
+        if(slab)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          float radiusLY=length(lampWorld.xz-vec2(-46.89,47.534));
+          float courtLY=1.-smoothstep(10.64,10.73,radiusLY);
+          float footLY=smoothstep(-46.,-39.,lampWorld.x)*(1.-smoothstep(-16.,-2.,lampWorld.x))
+            *(1.-smoothstep(2.2,2.48,abs(lampWorld.z-min(52.52,46.94-.221*lampWorld.x))));
+          float rimLY=smoothstep(10.24,10.3,radiusLY)*(1.-smoothstep(10.51,10.57,radiusLY));
+          float stainLY=max(courtLY,footLY)*(1.-smoothstep(.31,.38,lampWorld.y));
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.265,.26,.268)*(1.-rimLY*.68),stainLY);
+        `);
         shader.fragmentShader = `
           varying vec3 lampWorld;
           uniform sampler2D lampPools;

@@ -29,6 +29,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { projectSurface } from './campus-landscape.mjs';
+import {clearLingyunFlags} from './survey-lingyun-flags.mjs';
 import {clearSouthStreet} from './survey-south-clear.mjs';
 import {clearLumingFour} from './survey-luming-four.mjs';
 import {clearJingyi} from './survey-jingyi.mjs';
@@ -181,6 +182,7 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
       alignMinxueLane(group);
       if(item.campusId==='T11')clearSouthWing(group,true);
       clearSouthStreet(group,item.source);
+      if(item.campusId==='L07')clearLingyunFlags(group,true);
       if(item.campusId==='R06')clearLumingFour(group,true);
       if(item.campusId==='R11')clearJingyi(group,true);
       clearZijinShore(group);
@@ -263,14 +265,18 @@ export async function streamDetails(model,{renderer,lighting,foliage,swap,notify
     for(const job of jobs) {
       const distance=job.bounds.distanceToPoint(camera.position);
       const pinned=selected && job.campusId===selected;
+      // The overview tile has no lettering on the far gable. Keep that
+      // facade in the queue only while looking east from the bridge.
+      const eastGable=job.campusId==='R07' && camera.position.y<10 &&
+        Math.hypot(camera.position.x+49,camera.position.z-65)<13 && ray.direction.x>.85;
       // The distant mountains enclose the entire campus in their AABB.
       // Do not download that tile while the camera is high over the campus.
-      if (!job.root.visible || (!pinned && (camera.position.y>230 || distance>190 ||
+      if (!job.root.visible || (!pinned && (camera.position.y>230 || distance>(eastGable?300:190) ||
           !frustum.intersectsBox(job.bounds)))) continue;
       // A nearby facade at the centre of the screen takes precedence over
       // large groves whose bounding boxes cover several campus blocks.
       const facing=ray.intersectsBox(job.bounds);
-      job.score=pinned ? -1000 : distance+(job.campusId ? 0 : 30)+
+      job.score=pinned ? -1000 : eastGable ? -30 : distance+(job.campusId ? 0 : 30)+
         (facing ? -40 : 0)+(job.decoded>12000000 ? 65 : 0);
       job.last=now;
       candidates.push(job);

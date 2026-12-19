@@ -20,8 +20,8 @@ export function zijinPlan(plan){
   // Follow the south bank back through the bridge, and the opposite bank
   // back towards the library forecourt. The rest of the lake is unchanged.
   channel.splice(east+1,channel.length-east-1,pixel([108.14,41.49]),
-    ...trace(nearBank,40).reverse(),...trace(diningBank,72).reverse().slice(1));
-  channel.splice(bend,3,pixel([-59,54]),...trace(libraryBank,85).reverse(),pixel([61.45,9.01]));
+    ...trace(nearBank,40).reverse(),...trace(diningBank,216).reverse().slice(1));
+  channel.splice(bend,3,pixel([-59,54]),...trace(libraryBank,140).reverse(),pixel([61.45,9.01]));
   channel.splice(0,west,pixel([-58,67]),pixel([-68,61]));
   const road=id=>roads.find(r=>r.id===id);
   const driveway=Array.from({length:21},(_,i)=>pixel(garagePoint(22.49+(garageEnd-22.49)*i/20)));

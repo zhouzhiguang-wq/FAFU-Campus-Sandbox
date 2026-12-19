@@ -4,6 +4,7 @@ import {banner} from './survey-lettering.mjs';
 import {leaves} from './survey-trees.mjs';
 import {libraryBank,diningBank,nearBank,garagePoint,garageEnd,curve,street,walk,inlet} from './survey-zijin-lines.mjs';
 import {addZijinAnnex} from './survey-zijin-annex.mjs';
+import {addLingyun} from './survey-lingyun.mjs';
 import {addZijinCreek} from './survey-zijin-creek.mjs';
 
 // At the balcony, the lane curves away behind the blue-roofed annex.
@@ -179,6 +180,8 @@ function shoreline(kit,turf,surfaces,random){
       // The large channel is wound in the opposite direction to the pond.
       const row=[[-.06,.014,0x484534],[.034,.048,0x504631],[.12+u,.069,0x74683d],
         [.24+u,v*.088,0x859345],[.49,v*.076,0x98a958],[.87,-.014,0x93ac64]];
+      // The bridge reach has its own sloping cross sections.
+      if(main && path.getPointAt(t).x<10.5)for(const p of row)p[1]=-.025;
       return main?row:row.reverse().map(([s,h,c])=>[-s,h,c]);
     },bank,6.4);
   }
@@ -206,7 +209,7 @@ function shoreline(kit,turf,surfaces,random){
     for(let j=0;j<count;j++){
       const t=(j+noise())/count;
       const point=section(bank,t),p=point(0,0);
-      if(p.x>41 || Math.sin(t*52)+Math.sin(t*91)<-.18)continue;
+      if(p.x<10.5 || p.x>41 || Math.sin(t*52)+Math.sin(t*91)<-.18)continue;
       for(let i=0;i<6;i++){
         const base=point(noise()*.31,.045);
         const root=base.clone().add(at((noise()-.5)*.22,(noise()-.5)*.31,0));
@@ -365,18 +368,9 @@ function planting(kit,survey,turf,rand){
   // The aerial shows a continuous, deeper canopy along the library side.
   // Stations are measured along this bank alone, clear of the parked bikes.
   for(const [s,h,r,off] of [[40,9.9,3.7,2.4],[44.4,11.5,4.24,4.2],[49.2,10.05,3.6,2.28],
-    [53.3,11.78,4.12,4.11],[57.9,10.9,4,2.43],[62.5,12.4,4.48,4.06],[67,11,4.25,2.41],
-    [71.8,11.8,4.21,3.54],[77.1,9.98,3.44,2.7],[82.6,10.1,3.44,4.04],
-    [87.75,8.53,3.52,2.67],[92.9,8.1,3.2,3.41],[98,8.6,3.1,2.74],[103.1,8.9,3.31,3.23],
-    [108.2,8.3,3.01,2.38],[113,7.4,2.79,2.14]]){
-    const p=section(libraryBank,s/libraryBank.getLength())(off,0);tree(p.x,p.z,h,r);
-  }
-  // The track-side bank is broken into small groups, with grass still
-  // visible between the trunks and the water towards the stone staircase.
-  for(const [x,z,h,r] of [[-40.8,76.68,6.72,2.66],[-34.5,77.24,6.18,2.43],
-    [-29.2,76.47,6.82,2.68],[-21.7,76.02,5.94,2.23],[-16.43,76.79,6.42,2.54],
-    [-11.85,77.03,6.73,2.65],[-4.44,78.7,6.91,2.81],[1.64,79.63,6.35,2.62]]){
-    tree(x,z,h,r);
+    [53.3,11.78,4.12,4.11],[57.9,10.9,4,2.43],[62.5,12.4,4.48,4.06],[67,11,4.25,2.41]]){
+    const p=section(libraryBank,s/libraryBank.getLength())(off,0);
+    if(p.x>7)tree(p.x,p.z,h,r);
   }
   // Light chartreuse, drooping foliage breaks up the dark tree line.
   const willow=at(57.42,28.34,.22);
@@ -428,5 +422,6 @@ export function addZijinShore(scene,materials,survey,turf,surfaces){
   planting(kit,survey,turf,random);
   lights(kit,survey);
   addZijinCreek(kit,survey,turf,surfaces,random,{section,mesh,strip});
+  addLingyun(kit,survey,turf,mesh);
   kit.finish();
 }

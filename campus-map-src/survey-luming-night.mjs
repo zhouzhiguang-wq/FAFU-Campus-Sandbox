@@ -16,6 +16,7 @@ const blocks=[
 ];
 const corrected=new WeakSet();
 const lettering=new THREE.MeshStandardMaterial({color:0x1e2831,roughness:.56,metalness:.12});
+const brass=new THREE.MeshStandardMaterial({color:0xb18a56,roughness:.61,metalness:.32});
 
 // Keep the existing raised characters, number circles and lettering. They
 // share a material with other buildings, so only replace it on these meshes.
@@ -37,17 +38,23 @@ export function alignLumingSigns(root){
     const g=mesh.geometry;
     if(!g.boundingBox)g.computeBoundingBox();
     g.boundingBox.getCenter(p).applyMatrix4(mesh.matrixWorld);
-    for(const [x,z,a,west] of blocks){
+    for(const [index,[x,z,a,west]] of blocks.entries()){
       const c=Math.cos(a),s=Math.sin(a);
       const u=(p.x-x)*c+(p.z-z)*s,v=(p.z-z)*c-(p.x-x)*s;
       if(Math.abs(u-west)>.3||v<3||v>7||p.y<13||p.y>17)continue;
       const numeral=p.y<15,english=!numeral&&g.boundingBox.max.x>1;
-      const target=new THREE.Vector3(x+(west-.11)*c-(english?.12:1.57)*s,
-        numeral?12.92:17.32,z+(west-.11)*s+(english?.12:1.57)*c);
+      // IMG_20261219_091043: 鹿鳴苑⑤ is on the west return of the
+      // projecting tower. Leave 0.22 m from the circle to its north edge.
+      const fifth=index===0;
+      const face=fifth ? -11.631 : west-.11;
+      const along=fifth ? -12.24 : (english ? .12 : 1.57);
+      const target=new THREE.Vector3(x+face*c-along*s,
+        numeral?12.92:17.32,z+face*s+along*c);
       mesh.parent.worldToLocal(target);
       mesh.scale.multiplyScalar(numeral?1.68:1.86);
       mesh.position.copy(target).sub(g.boundingBox.getCenter(p).multiply(mesh.scale).applyQuaternion(mesh.quaternion));
-      mesh.material=lettering;mesh.updateMatrix();corrected.add(mesh);
+      mesh.material=fifth ? brass : lettering;
+      mesh.updateMatrix();corrected.add(mesh);
       break;
     }
   });

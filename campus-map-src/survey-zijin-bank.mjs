@@ -8,7 +8,7 @@ import {alignZijinAnnex} from './survey-zijin-annex.mjs';
 export function onZijinShore(x,z){
   // The trees along Qunji Road are individually spaced around the displays.
   if(x>48 && x<142 && z>98+.17*(x-80) && z<153.3+.176*(x-102))return true;
-  if(x> -40 && x<=4 && z>55.5-.094*x && z<79.2)return true;
+  if(x> -45 && x<=7 && z>39 && z<81.6)return true;
   if(x>52 && x<75 && z>28 && z<56.9)return true;
   return x>3 && x<70 && z>Math.max(32,53-.48*x) && z<Math.min(109,89+.35*x);
 }
@@ -35,7 +35,7 @@ function realignWater(m){
     outline.push(points[start]);start=next.get(start);
   }
   if(Math.abs(outline[3][0]-53.14)>.08||Math.abs(outline[10][1]-47.61)>.08)return;
-  const revised=libraryBank.getPoints(136).concat(diningBank.getPoints(120),nearBank.getPoints(48).slice(1));
+  const revised=libraryBank.getPoints(224).concat(diningBank.getPoints(360),nearBank.getPoints(48).slice(1));
   outline.splice(3,9,...revised.map(q=>[q.x,q.z]));
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(outline.flatMap(([x,z])=>[x/unit,p.getY(0),z/unit]),3));
@@ -95,8 +95,15 @@ export function clearZijinShore(root){
     }else if(avenue.test(name)){
       if(mat==='water' && name.includes('图书馆至子衿餐厅'))realignWater(m);
       if(/^(leaf_|trunk)/.test(mat)){
+        // The crowns behind the palms are a separate clump on the near
+        // side of the service road. Preserve the stems and the path gap.
         // Both the triangle renderer and the canopy sampler read this batch.
-        for(let i=0;i<p.count;i++)if(onZijinShore(p.getX(i)*unit,p.getZ(i)*unit))p.setY(i,-5/unit);
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i)*unit,z=p.getZ(i)*unit;
+          if(onZijinShore(x,z))p.setY(i,-5/unit);
+          else if(z>=81.6 && z<92 && x> -31 && x< -17)
+            p.setY(i,p.getY(i)*(.754+.246*THREE.MathUtils.smoothstep(x,-22,-17)));
+        }
         const idx=g.index?.array,kept=[];
         for(let i=0;i<(idx?.length??p.count);i+=3){
           const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;

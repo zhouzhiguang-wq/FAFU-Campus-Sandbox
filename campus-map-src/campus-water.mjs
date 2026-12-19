@@ -84,12 +84,16 @@ function waterReflection(banks, waterSurfaces) {
           #include <logdepthbuf_fragment>
           vec2 uv = vUv.xy/vUv.w;
           vec4 waves=channelWaves(waterXZ,rippleTime);
+          float reach=smoothstep(-53.,-46.,waterXZ.x)*(1.-smoothstep(3.,19.,waterXZ.x))
+                     *smoothstep(51.,60.,waterXZ.y)*(1.-smoothstep(73.,78.,waterXZ.y));
+          waves.xy*=1.-.73*reach;
           vec2 tilt=(mat3(viewMatrix)*vec3(waves.x,0.,waves.y)).xy;
           uv=clamp(uv+tilt*vec2(.023,.036),vec2(.0011),vec2(.9989));
           vec3 reflection = texture2D(tDiffuse,uv).rgb;
           vec3 dark = vec3(.005,.008,.008) + reflection*vec3(.54,.58,.55);
           vec3 day = vec3(.057,.083,.052) + reflection*vec3(.47,.53,.45);
-          vec3 surface=mix(day,dark,nightLevel);
+          vec3 still=vec3(.072,.075,.041)+mix(reflection,vec3(dot(reflection,vec3(.3,.57,.13))),.48)*vec3(.48,.47,.424);
+          vec3 surface=mix(mix(day,still,reach),dark,nightLevel);
           surface+=vec3(.024,.036,.035)*waves.z*(1.-.8*nightLevel);
           gl_FragColor=vec4(surface,1.);
           #include <tonemapping_fragment>

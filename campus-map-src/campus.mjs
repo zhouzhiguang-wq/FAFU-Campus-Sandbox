@@ -45,6 +45,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadGLB, streamDetails } from './campus-stream.mjs';
 import { addDaylight, addFieldActivity, addNightLighting, textureFieldSurfaces } from './campus-environment.mjs';
 import { addWaterSurfaces } from './campus-water.mjs';
+import {addLingyunFlags,clearLingyunFlags} from './survey-lingyun-flags.mjs';
 import {clearSouthStreet} from './survey-south-clear.mjs';
 import {clearLumingFour,addLumingFour} from './survey-luming-four.mjs';
 import {clearJingyi,addJingyi} from './survey-jingyi.mjs';
@@ -919,6 +920,7 @@ async function init() {
   alignMinxueLane(model.scene);
   clearSouthWing(model.scene);
   clearSouthStreet(model.scene);
+  clearLingyunFlags(model.scene);
   clearLumingFour(model.scene);
   clearJingyi(model.scene);
   clearZijinShore(model.scene);
@@ -991,6 +993,7 @@ async function init() {
       minxueWalk(scene,materials,survey,turf,waterSurfaces);
       addZijinShore(scene,materials,survey,turf,waterSurfaces);
       addLibrarySouth(scene,materials);
+      addLingyunFlags(scene,materials);
       addFarm(scene,materials,survey.trees,turf,waterSurfaces);
       const hall=addWutong(scene,materials,survey.trees,survey.heads);
       addFeatureEntry(records.get('P05'),hall);
