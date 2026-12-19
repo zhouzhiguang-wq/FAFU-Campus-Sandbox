@@ -4,8 +4,8 @@ import * as THREE from 'three';
 // After the sign in 105529 the parking lane follows the bend on its own bank.
 // Use the same circular offset for the pavement, markings, trunks and bikes.
 const ox=36.704,oz=-11.02,angle=1.687,C=Math.cos(angle),S=Math.sin(angle);
-const start=32,radius=24,mid=19.72;
-export const garageEnd=49.2;
+const start=32,radius=17.6,mid=19.72;
+export const laneStart=22.49,laneHalf=3.355;
 export function garagePoint(u,d=mid){
   const a=Math.max(0,u-start)/radius,r=radius+d-mid;
   const v=Math.min(u,start)+r*Math.sin(a),w=d+r*(Math.cos(a)-1);
@@ -14,6 +14,28 @@ export function garagePoint(u,d=mid){
 
 export const curve=(points,closed=false)=>new THREE.CatmullRomCurve3(
   points.map(([x,z])=>new THREE.Vector3(x,0,z)),closed);
+// VID_20261219_090951: from the granite plaza to the round court at L07.
+// Keep the deck frontage straight and exactly one half-width off its apron.
+// Distances along the lane are measured from the plaza, +offset towards the library.
+export function deckEdge(u,extra=0){
+  const v=-5.14-extra,a=-.216;
+  return [.53+u*Math.cos(a)-v*Math.sin(a),51.924+u*Math.sin(a)+v*Math.cos(a)];
+}
+export const libraryLane=curve([
+  ...Array.from({length:46},(_,i)=>garagePoint(laneStart+(51.5-laneStart)*i/45)),
+  [37.7,38.32],[32,38.72],[25,39.07],[18,39.86],[12,40.72],
+  ...[9,7,5,3,1,-1,-3,-5,-7,-9].map(u=>deckEdge(u,laneHalf)),
+  [-14.7,46.66],[-20.4,48.34],[-26,49.66],[-31,50.13],
+  [-34.4,49.98],[-37.32,49.48],[-41.2,48.69]
+]);
+libraryLane.arcLengthDivisions=1200;
+export const laneLength=libraryLane.getLength();
+export function lanePoint(s,offset=0){
+  const t=THREE.MathUtils.clamp(s/laneLength,0,1);
+  const p=libraryLane.getPointAt(t),d=libraryLane.getTangentAt(t);
+  return [p.x-d.z*offset,p.z+d.x*offset,Math.atan2(d.z,d.x)];
+}
+
 // Trace the two banks separately. Their western ends share the two corners
 // of the wetland reach under Lingyun bridge. No raised strip across the join.
 export const bridgeX=-49.3,bridgeNorth=61.14,bridgeSouth=72.48;
@@ -47,5 +69,8 @@ export const inlet=curve([[43.05,80],[43.53,78.24],[44.72,77.51],[46.68,77.64],[
 
 export function parkingOffset(x,z){
   const u=(x-ox)*C+(z-oz)*S,d=(x-ox)*S-(z-oz)*C;
-  return u>start && d>10 && d<19 && u<54.5?garagePoint(u,d):null;
+  // The first tree in the garage batch stood on the stone turnaround.
+  // Carry the entire grove round the bend, including canopy and stakes.
+  if(u>start && d>9.5 && d<19 && u<54.5)return garagePoint(u+5.64,d);
+  return null;
 }

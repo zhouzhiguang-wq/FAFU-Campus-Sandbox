@@ -1,4 +1,4 @@
-import {libraryBank,diningBank,nearBank,inlet,garagePoint,garageEnd,street,walk} from './survey-zijin-lines.mjs';
+import {libraryBank,diningBank,nearBank,inlet,libraryLane,laneHalf,street,walk} from './survey-zijin-lines.mjs';
 
 // Draw the survey on the standalone plan too. Keep the original road IDs
 // for links and leave the raw base map intact for the Blender importer.
@@ -24,12 +24,9 @@ export function zijinPlan(plan){
   channel.splice(bend,3,pixel([-59,54]),...trace(libraryBank,140).reverse(),pixel([61.45,9.01]));
   channel.splice(0,west,pixel([-58,67]),pixel([-68,61]));
   const road=id=>roads.find(r=>r.id===id);
-  const driveway=Array.from({length:21},(_,i)=>pixel(garagePoint(22.49+(garageEnd-22.49)*i/20)));
-  nodes.libParking=driveway.pop();
-  Object.assign(road('RD56'),{to:'libParking',via:[road('RD56').via[0],...driveway]});
-  nodes.libApron=pixel([47.1,11.2]);
-  roads.push({id:'RD56a',name:'图书馆南侧步道',from:'LS',to:'libApron',kind:'walk',width:4.3,
-    via:[[-36.54,52.52],[-22.92,52.07],[.92,46.74],[21,35],[35,22.9]].map(pixel)});
+  // The garage forecourt is a side opening, not the end of the road.
+  Object.assign(road('RD56'),{name:'图书馆南侧沥青路',width:2*laneHalf,
+    via:[road('RD56').via[0],...trace(libraryLane,104)]});
   const lane=trace(street,42);
   nodes.CWlane=lane.pop();
   Object.assign(road('RD83'),{name:'子衿餐厅西侧车道',kind:'local',width:7.26,via:lane.slice(1)});

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import {parts} from './survey-parts.mjs';
 import {banner} from './survey-lettering.mjs';
 import {leaves} from './survey-trees.mjs';
-import {libraryBank,diningBank,nearBank,garagePoint,garageEnd,curve,street,walk,inlet} from './survey-zijin-lines.mjs';
+import {libraryBank,diningBank,nearBank,curve,street,walk,inlet} from './survey-zijin-lines.mjs';
 import {addZijinAnnex} from './survey-zijin-annex.mjs';
+import {addLibraryLane} from './survey-library-lane.mjs';
 import {addLingyun} from './survey-lingyun.mjs';
 import {addZijinCreek} from './survey-zijin-creek.mjs';
 
@@ -42,7 +43,7 @@ function strip(kit,name,path,n,profile,material,scale=1,range=[0,1]){
   return mesh(kit,name,material,pos,idx,colors,uv);
 }
 
-function paving(kit,random,turf){
+function paving(kit,random,turf,survey){
   const tile=kit.texture('zijin_granite',768,768,ctx=>{
     ctx.fillStyle='#85837f';ctx.fillRect(0,0,768,768);
     for(let j=0;j<8;j++)for(let i=0;i<6;i++){
@@ -69,26 +70,7 @@ function paving(kit,random,turf){
     ctx.putImageData(a,0,0);
   },{roughness:.55,vertexColors:true});
   asphalt.map.wrapS=asphalt.map.wrapT=THREE.RepeatWrapping;
-  // The two approaches are independent. At the library the bend starts
-  // after the entrance sign. Its curb and verge stop at the parking area.
-  const span=garageEnd-22.49;
-  const garage=curve(Array.from({length:56},(_,i)=>garagePoint(22.49+span*i/55)));
-  strip(kit,'图书馆南侧车库 · 泊车道',garage,86,()=>[
-    [-3.355,-.02],[-3.355,.193],[3.355,.193],[3.355,-.02]
-  ],asphalt,3.8);
-  for(let u=27;u+1.115<garageEnd;u+=4.6)strip(kit,'车库前黄虚线',garage,8,()=>[
-    [-.068,.202,0xe6b866],[.068,.202,0xe6b866]
-  ],stone,1,[(u-1.115-22.49)/span,(u+1.115-22.49)/span]);
-  const rim=kit.material('bowen_verge',{vertexColors:true,map:turf,roughness:.96});
-  strip(kit,'车库岸侧树池',garage,84,t=>{
-    const w=6.38-2.46*THREE.MathUtils.smoothstep(t,.68,1);
-    return [[-w,.005,0x6b6547],[-w+.21,.115,0x7b8a4e],[-3.56,.203,0x798b48],[-3.56,0,0x705b3d]];
-  },rim,6.4);
-  strip(kit,'车库外侧石缘',garage,84,()=>[
-    [-3.84,0,0x948d81],[-3.84,.255,0xaaa297],[-3.36,.255,0xafa89f],[-3.36,0,0x958e82]
-  ],stone);
-  const endFrame=kit.frame(...garagePoint(garageEnd));
-  endFrame.box(0xa9a393,0,-.2,.129,.16,7.13,.26);
+  addLibraryLane(kit,survey,{asphalt,stone,tile,turf,strip,mesh});
 
   // IMG_102907 shows a transverse white stripe at the RIGHT edge of the
   // granite path. Keep the west entrance on the restaurant side of the creek.
@@ -365,13 +347,6 @@ function planting(kit,survey,turf,rand){
     const p=section(street,s/street.getLength())(-5.52,0);return [p.x,p.z];
   });
   hedge(curve(line),.68,.48,olive);
-  // The aerial shows a continuous, deeper canopy along the library side.
-  // Stations are measured along this bank alone, clear of the parked bikes.
-  for(const [s,h,r,off] of [[40,9.9,3.7,2.4],[44.4,11.5,4.24,4.2],[49.2,10.05,3.6,2.28],
-    [53.3,11.78,4.12,4.11],[57.9,10.9,4,2.43],[62.5,12.4,4.48,4.06],[67,11,4.25,2.41]]){
-    const p=section(libraryBank,s/libraryBank.getLength())(off,0);
-    if(p.x>7)tree(p.x,p.z,h,r);
-  }
   // Light chartreuse, drooping foliage breaks up the dark tree line.
   const willow=at(57.42,28.34,.22);
   tube(0x52442d,[willow.x,willow.z,0],[willow.x,willow.z,5.71],.121);
@@ -417,7 +392,7 @@ export function addZijinShore(scene,materials,survey,turf,surfaces){
   let seed=510472;
   const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   addZijinAnnex(kit,kit.frame(36.652795,97.425327,.16295),20.992646,15.790309);
-  paving(kit,random,turf);
+  paving(kit,random,turf,survey);
   shoreline(kit,turf,surfaces,random);
   planting(kit,survey,turf,random);
   lights(kit,survey);

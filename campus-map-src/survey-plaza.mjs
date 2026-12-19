@@ -57,17 +57,17 @@ export function addPlaza(scene,materials,trees,heads,moped){
   let prev;
   for(const [x,d] of [[23.62,22.42],[25.96,22.76],[28.7,22.71],[31.3,22.88],
       [34.2,22.91],[37,22.9],[39.89,22.96],[42.81,22.89]]){
-    const groundH=x<24?.184:.195;
-    const [gx,gz,a]=garagePoint(x,d),dx=gx-libraryFrame[0],dz=gz-libraryFrame[1];
+    const groundH=x<24?.257:.27;
+    const [gx,gz,a]=garagePoint(x,Math.min(d,22.75)),dx=gx-libraryFrame[0],dz=gz-libraryFrame[1];
     const c=Math.cos(libraryFrame[2]),s=Math.sin(libraryFrame[2]);
     const u=dx*c+dz*s,v=dz*c-dx*s;
     cone(u,v,groundH,a-libraryFrame[2]-.21);
     if(prev){
       const mid=[(prev[0]+u)*.5,(v+prev[1])*.5,.76];
       tube(0xc5b193,prev,mid,.014,solid);
-      tube(0xc5b193,mid,[u,v,.878],.014,solid);
+      tube(0xc5b193,mid,[u,v,.945],.014,solid);
     }
-    prev=[u,v,.878];
+    prev=[u,v,.945];
   }
   const lawn=kit.material('bowen_lawn');
   // Granite balusters carry dark framed lanterns and a polished wood cap.
@@ -176,11 +176,11 @@ export function addPlaza(scene,materials,trees,heads,moped){
     g.font='bold 133'+font;g.fillText('车 库',200,113);g.fillText('入 口',200,260);
     g.font='bold 170'+font;g.fillText('↱',200,436);
   });
-  tube(steel,[23.01,-22.53,.23],[23.01,-22.53,4.57],.075);
-  tube(steel,[23.01,-22.53,4.5],[23.01,-21.35,4.5],.036);
-  box(0x484849,23.01,-22.76,3.98,.242,.41,.553,metal);
+  tube(steel,[23.01,-23.64,.23],[23.01,-23.64,4.57],.075);
+  tube(steel,[23.01,-23.64,4.5],[23.01,-21.35,4.5],.036);
+  box(0x484849,23.01,-23.82,3.98,.242,.41,.553,metal);
   for(const t of [21.39,21.99])box(white,23.01,-t,4.61,.309,.166,.141);
-  f.face(entry,22.91,-22.53,3.14,.74,1.06,Math.PI/2);
+  f.face(entry,22.91,-23.64,3.14,.74,1.06,Math.PI/2);
   const banner=texture('bowen_anniversary',736,524,g=>{
     const bg=g.createLinearGradient(0,0,0,524);
     bg.addColorStop(0,'#972468');bg.addColorStop(1,'#ce629d');
@@ -217,7 +217,7 @@ export function addPlaza(scene,materials,trees,heads,moped){
   // Backfill the gap between the two existing planted islands on the bank.
   box(0x727d3f,-30.23,-24.51,.105,3.12,3.47,.202,lawn);
   for(const [x,d,h] of [[-30.39,24.32,10.73],
-      [21.76,15.98,9.1],[24.54,15.36,9.61],[29.44,24.86,9.32],[38.11,24.91,9.45]]){
+      [21.76,15.98,9.1],[25.49,14.94,9.61],[29.44,24.86,9.32],[38.11,24.91,9.45]]){
     const sapling=kit.frame(...garagePoint(x,d));
     trees.push({base:sapling.at(0,0,0),h});
     for(let i=0;i<3;i++){

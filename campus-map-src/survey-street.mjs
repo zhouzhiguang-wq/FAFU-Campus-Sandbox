@@ -1,4 +1,3 @@
-import {garagePoint} from './survey-zijin-lines.mjs';
 import { lumingApron } from './survey-shop-path.mjs';
 import * as THREE from 'three';
 import { parts } from './survey-parts.mjs';
@@ -22,7 +21,7 @@ export function clearLibraryEntry(root){
     seen.add(g);
     if(!g.boundingBox)g.computeBoundingBox();
     const b=g.boundingBox.clone().applyMatrix4(node.matrixWorld);
-    if(b.max.x<38||b.min.x>50||b.max.z<2||b.min.z>19||b.min.y>2.56)return;
+    if(b.max.x<38||b.min.x>50||b.max.z<2||b.min.z>23||b.min.y>4.61)return;
     const pos=g.attributes.position;
     const xyz=Array.from({length:pos.count},(_,i)=>{
       p.fromBufferAttribute(pos,i).applyMatrix4(node.matrixWorld);
@@ -30,13 +29,15 @@ export function clearLibraryEntry(root){
       return [x*c+z*s,z*c-x*s,p.y];
     });
     // Replace the direction plaque on the front post, the boom and the
-    // old flat pad. The blue sign on the separate streetlamp is retained.
+    // old flat pad. At 00:28 the blue entry sign sits under the convex
+    // mirror at the far curb. Retire the old free-standing pole in the apron.
     function remove([x,z,y]){
-      return (Math.abs(x)<2.736&&z< -13.49&&z> -13.74&&y<3.2&&/南侧车库|博文图书馆/.test(source))||
+      return (x>3.28&&x<4.44&&z>5.18&&z<5.72&&y<4.61)||
+        (Math.abs(x)<2.736&&z< -13.49&&z> -13.74&&y<3.2&&/南侧车库|博文图书馆/.test(source))||
         x>-3.45&&x<-2.19&&z>.15&&z<.37&&y>1.31&&y<2.56||
         Math.abs(x)<2.44&&z<.06&&z>-5.34&&y>.17&&y<1.123||
         Math.abs(x)<2.73&&z<.05&&z>-13.82&&y>.03&&y<.30&&/南侧车库|博文图书馆/.test(source)||
-        x>-5.15&&x<-2.77&&z>1.24&&z<1.68&&y>.22&&y<.96;
+        x>-5.15&&x<-1.45&&z>1.24&&z<1.68&&y>.22&&y<.96;
     }
     const ix=g.index?.array,n=ix?.length??pos.count,ground=[],keep=[];
     for(let i=0;i<n;i+=3){
@@ -95,11 +96,7 @@ export function streetFurniture(scene,materials,trees,heads){
       f.box(0xb63429,-.91,0,.938,.026,.277,.034);
     }
   }
-  // The embedded garage frame is shared with december-views.py.
-  for(let j=0;j<10;j++){
-    const [x,z,a]=garagePoint(34.26+1.39*j,16.18);
-    moped(x,z,.195,a+Math.PI/2+.094+.138*Math.sin(j*2.74),j);
-  }
+  // The south-side parking rows follow the same stations as the lane.
   const gate=frame(...entry),bush=bowenBush(p,gate);
   const font='px "Microsoft YaHei",sans-serif';
   const restriction=p.texture('bowen_south_rule',512,654,g=>{
@@ -167,13 +164,13 @@ export function streetFurniture(scene,materials,trees,heads){
       [...line].forEach((ch,j)=>g.fillText(ch,78+256*i+88*k,264+j*87+k*67));
   });
   const cone=new THREE.CylinderGeometry(.064,.192,.609,4,1,false,Math.PI/4);
-  for(let j=0;j<5;j++){
-    const x=-2.984-j*.47,z=.48+j*.865;
+  for(let j=0;j<6;j++){
+    const x=-2.81-j*.54,z=.55+j*1.23;
     gate.box(ink,x,z,.293,.392,.392,.055);
     gate.shape(cone,0xffffff,x,z,.625,1,1,1,wrap);
     if(j){
-      gate.tube(0xf1f2eb,[x,z,.924],[x+.235,z-.432,.782],.016);
-      gate.tube(0xf1f2eb,[x+.235,z-.432,.782],[x+.47,z-.865,.924],.016);
+      gate.tube(0xf1f2eb,[x,z,.924],[x+.27,z-.615,.782],.016);
+      gate.tube(0xf1f2eb,[x+.27,z-.615,.782],[x+.54,z-1.23,.924],.016);
     }
   }
   // Staked tree, mulch and boulder next to the slow sign in 8F68 / 105615.
@@ -210,15 +207,6 @@ export function streetFurniture(scene,materials,trees,heads){
     gate.box(0xdce1e2,0,-1.43-3.4*j,3.361,1.06,.296,.064,lamp);
     gate.box(0x464952,0,-1.43-3.4*j,3.415,1.16,.332,.071,metal);
   }
-  // Continuation above the blue direction marker seen in 105529.
-  gate.tube(0xd5d8da,[3.85,5.41,4.45],[3.85,5.41,5.632],.061);
-  for(let k=0;k<9;k++){
-    const arc=i=>[3.85+.92*(1-Math.cos(.15*i)),5.41,5.63+.99*Math.sin(.15*i)];
-    gate.tube(silver,arc(k),arc(k+1),.049);
-  }
-  gate.box(ink,4.946,5.41,6.602,.81,.251,.108);
-  gate.box(0xf1f6fc,4.946,5.41,6.545,.773,.215,.046,lamp);
-  heads.push(gate.at(4.946,5.41,6.54));
   const west=frame(-165.693,125.098,.22086);
   const atCourt=west.at(-2.04,39.91,0);
   moped(atCourt.x,atCourt.z,.116,.27,3);

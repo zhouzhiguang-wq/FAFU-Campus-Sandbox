@@ -26,7 +26,7 @@ function bankAt(north){
     const i=THREE.MathUtils.clamp((x-bridgeX)/step,0,stations.length-1.001),j=Math.floor(i);
     const edge=THREE.MathUtils.lerp(stations[j],stations[j+1],i-j);
     const z=edge+(north?-d:d);
-    const pathEdge=Math.min(54.67,Math.max(48.87,49.06-.22*x));
+    const pathEdge=Math.min(53.54,Math.max(46.1,46.85-.22*x));
     const apronEdge=47.534+Math.sqrt(Math.max(0,10.66**2-(x+46.89)**2));
     const ground=north?Math.max(.61,Math.min(5.83,edge-Math.max(pathEdge,apronEdge))):9.05;
     const taper=(1-smooth(d,ground*.58,ground+.21))*smooth(x,bridgeX,-46.8)*(1-smooth(x,8.2,11.1));
@@ -35,6 +35,12 @@ function bankAt(north){
     const h=.04+.156*smooth(d,0,.626)+mound+.035*sin(x*1.6+d*1.2)*smooth(d,0,1.1);
     const floor=.041-.053*smooth(d,0,.63);
     const y=d<0?.041+d*.52:THREE.MathUtils.lerp(floor,h,taper);
+    // The soil stays below the granite drop and the planks of the lookout.
+    if(north&&x> -7&&x<8){
+      const u=(x-.53)*cos(.216)-(z-51.924)*sin(.216);
+      const v=(x-.53)*sin(.216)+(z-51.924)*cos(.216);
+      if(Math.abs(u)<6.11&&v<3.34)return [x,z,Math.min(y,.218)];
+    }
     return [x,z,y];
   };
 }
@@ -117,47 +123,108 @@ function grasses(kit,mesh,north,south,rand){
 }
 
 function terrace(kit){
-  // The short end seen in the telephoto frame is open on the path side.
-  const {box,oval}=kit.frame(.53,51.924,-.216);
-  const oak=0xc58357,edge=0xe1a576;
-  for(let j=0;j<77;j++)box(j%4===0?0x995c3d:0x774431,-5.7+.15*j,0,.457,.146,6.55,.082);
-  for(const s of [-1,1])box(0x77452e,0,s*3.17,.278,11.65,.2,.29);
+  // 090951, 00:55–01:03. The timber rail folds around the two short
+  // ends. The stone planter is in the middle, leaving both ends open.
+  const {box,oval,tube,shape}=kit.frame(.53,51.924,-.216);
+  const oak=0xd7965a,edge=0xebb279;
+  for(let j=0;j<77;j++)box([0xc18352,0xc68a55,0xbe804c,0xd2935d][j%4],
+    -5.7+.15*j,0,.339,.146,6.55,.082);
+  for(const s of [-1,1])box(0x77452e,0,s*3.17,.158,11.65,.2,.29);
   for(const x of [-5.7,-3.8,-1.9,0,1.9,3.8,5.7]){
-    for(const z of [-3.18,3.18])box(0x714634,x,z,.124,.18,.18,.61);
+    for(const z of [-3.18,3.18])box(0x714634,x,z,.05,.18,.18,.49);
   }
   function post(x,z){
-    box(oak,x,z,1.053,.144,.144,1.137);
-    box(0x7f442c,x,z,1.527,.154,.154,.024);
-    box(edge,x,z,1.632,.158,.158,.033);
+    box(oak,x,z,.933,.144,.144,1.137);
+    box(0xa0613b,x,z,1.407,.149,.149,.014);
+    box(edge,x,z,1.512,.15,.15,.026);
   }
   function rail(x,z,a,runs,len){
     const step=len/runs,c=cos(a),s=sin(a);
-    for(const h of [.627,1.306])box(oak,x+c*len/2,z+s*len/2,h,len,.091,.079,kit.solid,a);
-    box(edge,x+c*len/2,z+s*len/2,1.356,len,.116,.025,kit.solid,a);
+    for(const h of [.55,1.186])box(oak,x+c*len/2,z+s*len/2,h,len,.097,.097,kit.solid,a);
+    box(edge,x+c*len/2,z+s*len/2,1.243,len,.116,.025,kit.solid,a);
     for(let j=0;j<=runs;j++){
       if(j)post(x+j*c*step,z+j*s*step);
       if(j===runs)break;
       const count=Math.round(step/.18);
       for(let k=1;k<count;k++){
         const t=(j+k/count)*step;
-        box(oak,x+c*t,z+s*t,.96,.039,.045,.62);
+        box(oak,x+c*t,z+s*t,.87,.044,.049,.57);
       }
     }
   }
   post(-5.7,3.18);
   rail(-5.7,3.18,0,7,11.4);
   for(const x of [-5.7,5.7])rail(x,3.18,-PI/2,4,6.36);
-  rail(5.7,-3.18,PI,2,3.35);
-  rail(-5.7,-3.18,0,2,3.35);
-  // The stone landing connects to RD56. The low planting stops on either
-  // side of the gap in the handrail, leaving a clear walk onto the deck.
-  box(0x938c80,0,-4.19,.15,11.62,1.9,.33);
-  for(let j=0;j<3;j++)box(0xaca598,0,-3.435-.335*j,.301-j*.063,4.65,.34,.276);
-  for(const sign of [-1,1]){
-    box(0x655248,sign*3.99,-3.92,.43,3.11,.89,.26);
-    for(let j=0;j<14;j++)oval(j%2?0x543738:0x533c46,
-      sign*(2.62+j*.212),-3.96,.726,.32,.434,.376+.041*sin(j*7));
+
+  // A single dropped kerb on the west half. The white road stripe
+  // continues past a light granite strip between two dark stone borders.
+  const slope=.125/.88,pitch=-Math.atan(slope);
+  for(const [v,dark,depth] of [[-5.05,true,.18],[-4.7,false,.52],[-4.35,true,.18]]){
+    for(let j=0;j<10;j++){
+      const x=-5.1+.58*(j+.5),h=.265+(v+5.14)*slope;
+      box(dark?0x626864:j%3?0xbebdb7:0xb8b7b1,x,v-.075*sin(pitch),h-.075*cos(pitch),
+        .577,depth/cos(pitch),.15,kit.solid,0,pitch);
+    }
   }
+  // Light landing and two narrow returns around the long planter.
+  box(0x777876,0,-3.77,.18,7.68,.98,.398);
+  box(0x777876,2.27,-4.7,.18,3.14,.88,.398);
+  for(let j=0;j<12;j++)for(let k=0;k<3;k++){
+    const end=j===0||j===11;
+    box(end?0xa5a6a2:(j+k)%3?0xc9c7c0:0xc4c3bd,(j-5.5)*.64,-4.26+(k+.5)*.33,
+      .376,.637,.327,.028);
+  }
+  for(let j=0;j<5;j++)for(let k=0;k<3;k++){
+    box(j===4?0xa5a6a2:0xc9c7c0,.7+(j+.5)*.628,-5.14+(k+.5)*.88/3,
+      .376,.625,.29,.028);
+  }
+  for(const s of [-1,1]){
+    box(0x686966,s*4.8,-3.316,.213,1.92,.133,.439);
+    box(0xb7b8b2,s*4.8,-3.316,.436,1.92,.144,.028);
+    box(0x767749,s*4.8,-3.821,.162,1.92,.875,.358);
+  }
+  box(0x7c774e,4.8,-4.699,.162,1.92,.88,.358);
+  box(0x7c774e,-5.43,-4.699,.162,.66,.88,.358);
+  box(0x5d5852,0,-2.929,.49,5.48,.706,.32);
+  box(0x3d352d,0,-2.929,.645,5.41,.59,.037);
+  for(const s of [-1,1]){
+    box(0x797773,0,-2.929+.322*s,.667,5.58,.13,.062);
+    box(0x797773,2.725*s,-2.929,.667,.13,.515,.062);
+  }
+
+  // Visible slender stems beneath a clipped copper-brown crown, then
+  // separate multi-stem plants at each end of the paved apron.
+  let seed=90951;
+  const rand=()=>(seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
+  const plane=new THREE.PlaneGeometry();
+  const sprays=kit.material('summer_sprays',{map:leaves(rand),alphaTest:.34,
+    side:THREE.DoubleSide,roughness:.98});
+  for(let j=0;j<34;j++){
+    const x=(j-16.5)*.151,z=-3.006+.16*(j%2);
+    tube(0x544134,[x,z,.642],[x+.03,z,.964],.016,kit.solid);
+    for(let k=0;k<6;k++){
+      const a=k*2.4+.5*rand(),r=.07+.13*rand();
+      shape(plane,new THREE.Color(2.3+rand(),.48+.15*rand(),1.2),x+r*cos(a),z+.7*r*sin(a),
+        .998+.078*rand(),.535,1,.53,sprays,a,.16+rand()*.65,.4-rand()*.8);
+    }
+  }
+  oval(0x544c43,4.63,-3.91,.374,.79,.493,.342,-.1,.04,-.065);
+  for(const [x,z] of [[3.96,-4.49],[-4.84,-3.81],[-5.58,-4.24]]){
+    for(let i=0;i<6;i++){
+      const a=i*2.4,r=.24+.4*rand(),h=2.18+rand()*1.25;
+      const fork=[x+.36*r*cos(a),z+.31*r*sin(a),h*.52];
+      tube(0x473529,[x+.077*cos(a),z+.069*sin(a),.3],fork,.033,kit.solid);
+      for(const b of [a-.36,a+.36]){
+        const u=x+r*cos(b),v=z+r*sin(b);
+        tube(0x55412c,fork,[u,v,h],.014,kit.solid);
+        for(let j=0;j<4;j++)shape(plane,0xeacc91,u,v,h,.78,1,.78,sprays,b+j*1.47,rand()-.5,.5-rand());
+      }
+    }
+  }
+  // Only a blue board and pale border resolve at 00:54.
+  box(0x8b969a,6.13,2.32,.817,.79,.05,.466,kit.metal);
+  box(0x336a9a,6.13,2.288,.817,.757,.021,.435);
+  tube(0x63635c,[6.13,2.32,.01],[6.13,2.32,.61],.025);
 }
 
 function bridgehead(kit,survey,north){
@@ -212,15 +279,6 @@ function bridgehead(kit,survey,north){
   sign.face(caution,0,.026,.811,.747,.432);
   for(const h of [.582,1.037])sign.box(0x875c47,0,0,h,.784,.071,.026,kit.metal);
 
-  const cone=new THREE.CylinderGeometry(.036,.129,.49,16);
-  for(const [x,z] of [[-36.56,49.55],[-36.11,50.52],[-34.08,53.93],[-33.18,53.92]]){
-    box(0x343238,x,z,.307,.305,.305,.055);
-    shape(cone,0xffce23,x,z,.568,1,1,1,kit.solid);
-    tube(0xd53241,[x,z,.678],[x,z,.785],.063,kit.solid);
-  }
-  for(const [i,x] of [-31.9,-30.49,-29.2,-26.38,-23.91,-22.72,-21.6].entries()){
-    survey.moped(x,53.42-.033*(x+31.9),.274,1.304+.22*sin(i*4),i,kit);
-  }
 }
 
 function trees(kit,survey,north,rand){
@@ -230,9 +288,7 @@ function trees(kit,survey,north,rand){
     side:THREE.DoubleSide,roughness:.98});
   // Mature round crowns shade the path. Keep a gap through the younger
   // water-side trees, particularly around the wooden lookout.
-  for(const [x,z,h,r] of [[-35.4,46.53,8.67,3.84],[-32.2,47.66,9.66,4.16],
-    [-26.1,46.51,9.27,4.04],[-20.34,46.17,10.83,4.17],[-13.77,46.07,9.3,3.75],
-    [-29.26,55.04,8.38,2.44],[-24.42,54.81,7.98,2.09],[-14.9,53.84,6.7,1.87],
+  for(const [x,z,h,r] of [[-29.26,55.04,8.38,2.44],[-24.42,54.81,7.98,2.09],[-14.9,53.84,6.7,1.87],
     [8.6,50.26,6.31,2.16]]){
     survey.trees.push({base:at(x,z,0),h,crownRadius:r,stemRadius:.19});
   }
@@ -283,7 +339,7 @@ function trees(kit,survey,north,rand){
   sapling(-16.47,5.25,4.05,.083,-.21,0,8);
   sapling(-35.93,2.64,4.12,.074,.06,0,8);
   for(const [x,z,h,r] of [[-34.81,54.81,6.07,2.01],[-31.12,55.09,7.47,1.95],
-      [-28.36,55.75,7.02,2.54],[-33.68,47.3,8.5,3.84]]){
+      [-28.36,55.75,7.02,2.54],[-33.68,45.14,8.5,3.84]]){
     const base=[x,z,.09];
     stem(base,[x,z,h*.61],.164);
     for(let j=0;j<14;j++){

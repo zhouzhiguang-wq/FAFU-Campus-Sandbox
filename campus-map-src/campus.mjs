@@ -633,7 +633,8 @@ const viewpointButtons = ['courtyard', 'reverse', 'street', 'approach', 'panoram
 
 // Register the additional survey viewpoints without creating an empty
 // button for every building in the directory.
-for(const key of ['forecourt','west','north','canopy','turn','terrace','steps','apron','verge','bend','porch']){
+for(const key of ['forecourt','west','north','canopy','turn','terrace','steps','apron','verge','bend','porch',
+    'route','entry','parking','deck','arrows','island','survey']){
   const button=document.createElement('button');
   button.id=key+'-view';button.className='viewpoint';
   button.type='button';button.hidden=true;
@@ -644,8 +645,9 @@ for(const key of ['forecourt','west','north','canopy','turn','terrace','steps','
 // Show the walk in filming order, before the older street viewpoints.
 const originalOrder=[...byId('details').querySelectorAll('.viewpoint')];
 function selectFeature(feature, focus) {
-  if(active?.id!==feature?.id && (feature?.id==='T11'||active?.id==='T11')){
-    const order=feature?.id==='T11'?['porch','verge','north','canopy','west','apron','steps','bend','forecourt']
+  if(active?.id!==feature?.id && [feature?.id,active?.id].some(id=>id==='T11'||id==='P01')){
+    const order=feature?.id==='P01'?['survey','route','entry','parking','deck','arrows','island']
+      .map(key=>byId(key+'-view')):feature?.id==='T11'?['porch','verge','north','canopy','west','apron','steps','bend','forecourt']
       .map(key=>byId(key+'-view')):[];
     byId('night-view').before(...order,...originalOrder.filter(b=>b.id!=='night-view'&&!order.includes(b)));
   }

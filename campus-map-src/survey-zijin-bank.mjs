@@ -8,11 +8,20 @@ import {alignZijinAnnex} from './survey-zijin-annex.mjs';
 export function onZijinShore(x,z){
   // The trees along Qunji Road are individually spaced around the displays.
   if(x>48 && x<142 && z>98+.17*(x-80) && z<153.3+.176*(x-102))return true;
+  // Remove the old isolated riverside grove, including the tree at
+  // (25.45,38.55) that would otherwise grow through the new centreline.
+  if(x>30&&x<44&&z>14&&z<27)return true;
+  if(x>6&&x<41&&z>34.4&&z<50)return true;
   if(x> -45 && x<=7 && z>39 && z<81.6)return true;
   if(x>52 && x<75 && z>28 && z<56.9)return true;
   return x>3 && x<70 && z>Math.max(32,53-.48*x) && z<Math.min(109,89+.35*x);
 }
 
+// A second tree at the mouth belongs to the north exit batch. Its crown,
+// trunk and preview marker must move together, separately from the garage.
+function apronTree(x,z){
+  return x>39.51&&x<47.91&&z>20.06&&z<28.91?[x-3.26,z+5.2]:null;
+}
 const changed=new WeakSet();
 const asXZ=(p,unit=1)=>Array.from({length:p.count},(_,i)=>[p.getX(i)*unit,p.getZ(i)*unit]);
 const avenue=/校区绿化、沿河步道与球场|图书馆至子衿餐厅/;
@@ -52,7 +61,8 @@ export function clearZijinShore(root){
     if((source||m.name).includes('配楼小池')){obsolete.push(m);return;}
     if(trees && source==='校园 · 博文图书馆' && !changed.has(trees)){
       for(let i=0;i<trees.length;i+=2){
-        const q=parkingOffset(trees[i]/10,trees[i+1]/10);
+        const x=trees[i]/10,z=trees[i+1]/10;
+        const q=apronTree(x,z)||parkingOffset(x,z);
         if(q){trees[i]=Math.round(q[0]*10);trees[i+1]=Math.round(q[1]*10);}
       }
       changed.add(trees);
@@ -80,13 +90,34 @@ export function clearZijinShore(root){
       if(keep.length!==(idx?.length??p.count))g.setIndex(keep);
     }
     const preview=m.parent?.userData.source==='校园 · 博文图书馆';
-    if(name.includes('图书馆南侧车库')||preview){
+    if(name.includes('林荫弯道与车库出口')&&/^(trunk|leaf_|photo_stake)/.test(mat)){
+      for(let i=0;i<p.count;i++){
+        const q=apronTree(p.getX(i)*unit,p.getZ(i)*unit);
+        if(q)p.setXYZ(i,q[0]/unit,p.getY(i),q[1]/unit);
+      }
+      p.needsUpdate=true;
+      g.computeBoundingBox();g.computeBoundingSphere();
+    }else if(name.includes('图书馆南侧车库')||preview){
       // The old long straight is a single box. Rebuild it with real sections.
       if(mat==='qs_asphalt'||mat==='qs_gold'){
         g.setIndex([]);m.visible=false;
       }else if(preview?mat==='facade':mat!=='qs_slab'){
+        // The nine baked bicycles stood on the island at the garage
+        // mouth. The new parking rows begin after the side apron.
+        if(preview||/^(court_metal|dorm_recess|hy_shade|hy_steel|survey_wood)$/.test(mat)){
+          const c=Math.cos(1.687),s=Math.sin(1.687),idx=g.index?.array,keep=[];
+          for(let k=0;k<(idx?.length??p.count);k+=3){
+            const a=idx?idx[k]:k,b=idx?idx[k+1]:k+1,d=idx?idx[k+2]:k+2;
+            const x=p.getX(a)*unit-36.704,z=p.getZ(a)*unit+11.02,h=p.getY(a)*unit;
+            const u=x*c+z*s,v=x*s-z*c;
+            if(u>33.3&&u<45.1&&v>14.35&&v<16.15&&h>.18&&h<1.25)continue;
+            keep.push(a,b,d);
+          }
+          if(keep.length!==(idx?.length??p.count))g.setIndex(keep);
+        }
         for(let i=0;i<p.count;i++){
-          const q=parkingOffset(p.getX(i)*unit,p.getZ(i)*unit);
+          const x=p.getX(i)*unit,z=p.getZ(i)*unit;
+          const q=preview&&apronTree(x,z)||parkingOffset(x,z);
           if(q)p.setXYZ(i,q[0]/unit,p.getY(i),q[1]/unit);
         }
         p.needsUpdate=true;
@@ -130,7 +161,7 @@ export function clearZijinShore(root){
       // service path and the separate narrow flagstone walk (155518, 01:30).
       const rects=[[46,56.5,94.8,109.1],[44,61,109,129],[61,104,119,138.5],
         [61,69,138.5,142.4]];
-      if(mat==='qs_slab')rects.push([-3.45,44,61,93.6]);
+      if(mat==='qs_slab')rects.push([-3.45,44,61,93.6],[-51,59,0,56]);
       else if(mat==='qs_curb'||mat==='qs_border')rects.push([-3.45,4,87.7,93.4]);
       trimSurface(g,asXZ(p,unit),rects);
     }else return;
