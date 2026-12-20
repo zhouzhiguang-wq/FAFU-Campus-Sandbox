@@ -5,31 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=2073d2510025">
-  <link rel="preload" as="script" href="./assets/campus.js?v=2073d2510025" fetchpriority="high">
-  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json?v=2073d2510025">
-  <script>
-    // Start with the overview on every device unless full quality is explicit.
-    const full = new URLSearchParams(location.search).get('quality') === 'full';
-    const preload = document.createElement('link');
-    preload.id = 'model-preload';
-    preload.dataset.quality = full ? 'full' : 'auto';
-    preload.rel = 'preload';
-    preload.as = 'fetch';
-    preload.crossOrigin = 'anonymous';
-    preload.href = full
-      ? './assets/campus-model.glb.gz?v=a2bef2d90987' : './assets/campus-overview.glb.gz?v=9716c64acb73';
-    document.head.append(preload);
-  </script>
+  <link rel="stylesheet" href="./assets/campus.css?v=b4ea773c3c78">
 </head>
-<body>
+<body class="choosing">
+  <section id="welcome" aria-labelledby="welcome-title">
+    <img class="welcome-scene" src="./share/moon.jpg?v=b4ea773c3c78" alt="" fetchpriority="high">
+    <div class="welcome-top">
+      <div class="school">
+        <img src="./assets/fafu-emblem.jpg?v=b4ea773c3c78" alt="" width="46" height="46">
+        <div><strong>福建农林大学</strong><span>福州大学城校区</span></div>
+      </div>
+      <a href="./plan.html?v=b4ea773c3c78">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+    <div class="welcome-content">
+      <h1 id="welcome-title">三维校园沙盘</h1>
+      <p>请选择加载方式，进入后可在左上角随时切换。</p>
+      <div class="mode-list">
+        <button type="button" data-start="full" aria-labelledby="full-name" aria-describedby="full-desc">
+          <svg class="mode-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="m3 12 15-8 15 8-15 8zM3 18l15 8 15-8M3 24l15 8 15-8"/>
+          </svg>
+          <span><strong id="full-name">全校高清</strong>
+            <span id="full-desc">一次加载全校细节，适合全景浏览。<br>用时较长，建议在电脑上使用。</span>
+          </span>
+          <svg class="mode-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
+        <button type="button" data-start="auto" aria-labelledby="near-name" aria-describedby="near-desc">
+          <svg class="mode-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M4 12V5h7m14 0h7v7m0 12v7h-7m-14 0H4v-7M10 24h16m-14 0V13l8-3v14m0-9h4v9m-8-9v1m0 3v1"/>
+          </svg>
+          <span><strong id="near-name">近景高清</strong>
+            <span id="near-desc">先看全校总览，靠近时加载高清细节。<br>进入更快，适合手机或网络较慢时使用。</span>
+          </span>
+          <svg class="mode-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
   <header class="topbar">
     <div class="identity">
       <p>福建农林大学</p>
       <h1>福州大学城校区</h1>
     </div>
     <nav class="views" aria-label="全校视图">
-      <a id="plan-link" href="./plan.html?v=2073d2510025">校园平面</a>
+      <a id="plan-link" href="./plan.html?v=b4ea773c3c78">校园平面</a>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>自由飞行</button>
       <button id="overview" type="button" disabled>全校视角</button>
       <button id="top" type="button" disabled>正北俯视</button>
@@ -41,8 +60,8 @@
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/campus-portrait.jpg?v=2073d2510025">
-        <img id="poster" src="./assets/campus-poster.jpg?v=2073d2510025" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=b4ea773c3c78">
+        <img id="poster" data-src="./assets/campus-poster.jpg?v=b4ea773c3c78" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -73,18 +92,20 @@
         <button id="zoom-out" type="button" aria-label="缩小">−</button>
       </div>
       <div id="selected-label" class="selection" hidden></div>
-      <details id="quality" hidden>
-        <summary><span id="detail-state">自动高清</span></summary>
-        <p id="quality-info"></p>
-        <button type="button" id="retry-detail" hidden>重试高清加载</button>
-        <a id="quality-switch" href="?quality=full">加载全校高清</a>
-      </details>
+      <div id="quality" hidden>
+        <div role="group" aria-label="沙盘加载方式">
+          <button type="button" data-quality="full" aria-pressed="false" title="加载全校高清细节，用时较长">全校高清</button>
+          <button type="button" data-quality="auto" aria-pressed="false" title="靠近或选中地点时加载高清细节">近景高清</button>
+        </div>
+        <span id="detail-state" role="status"></span>
+        <button type="button" id="retry-detail" hidden>重试</button>
+      </div>
       <div id="status" class="status" role="status">
         <span id="loading-state">正在启动三维沙盘…</span>
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=2073d2510025">先看平面图</a>
+        <a href="./plan.html?v=b4ea773c3c78">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -150,6 +171,8 @@
   <script>// Inlined before the viewer. Keep the loading UI usable even if its bundle
 // never arrives, or the embedded browser cannot parse it.
 (function () {
+  var welcome = document.getElementById('welcome');
+  var launch, selected;
   var map = document.getElementById('map');
   var text = document.getElementById('loading-state');
   var hint = document.getElementById('loading-hint');
@@ -190,13 +213,38 @@
   }
 
   window.campusBoot = {
-    begin: function () { started = true; watching(); },
+    // Offline data and the viewer can arrive after an early tap.
+    connect: function (start) {
+      launch = start;
+      if (selected) launch();
+    },
+    begin: function () { started = true; watching(); return selected; },
     progress: watching,
     fail: fail,
     done: stop
   };
   retry.href = location.href;
-  watching();
+  function choose() {
+    if (selected) return;
+    selected = this.getAttribute('data-start');
+    welcome.hidden = true;
+    document.body.classList.remove('choosing');
+    var source = map.querySelector('source');
+    source.srcset = source.getAttribute('data-srcset');
+    var poster = document.getElementById('poster');
+    poster.src = poster.getAttribute('data-src');
+    text.textContent = selected === 'full' ? '正在启动全校高清…' : '正在启动近景高清…';
+    watching();
+    if (launch) launch();
+  }
+  var buttons = welcome.querySelectorAll('[data-start]');
+  for (var i = 0; i < buttons.length; i++) buttons[i].addEventListener('click', choose);
+
+  // A shared URL may suggest a mode. It never starts a download.
+  var preferred = new URLSearchParams(location.search).get('quality');
+  if (preferred === 'auto' || preferred === 'full') {
+    welcome.querySelector('[data-start="' + preferred + '"]').focus({preventScroll:true});
+  }
 
   function isViewer(script) {
     return script.tagName === 'SCRIPT' && script.hasAttribute('data-campus-viewer');
@@ -226,6 +274,21 @@
   }, true);
 })();
 </script>
-  <script defer data-campus-viewer src="./assets/campus.js?v=2073d2510025"></script>
+  <script>
+    window.campusBoot.connect(function () {
+      ['./assets/catalog.json?v=b4ea773c3c78','./assets/campus-overview.glb.gz?v=9716c64acb73'].forEach(function (url) {
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.href = url;
+        document.head.appendChild(link);
+      });
+      var script = document.createElement('script');
+      script.setAttribute('data-campus-viewer','');
+      script.src = './assets/campus.js?v=b4ea773c3c78';
+      document.head.appendChild(script);
+    });
+  </script>
 </body>
 </html>
