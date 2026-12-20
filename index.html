@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=dcaee04e9ea7">
-  <link rel="preload" as="script" href="./assets/campus.js?v=dcaee04e9ea7" fetchpriority="high">
-  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json?v=dcaee04e9ea7">
+  <link rel="stylesheet" href="./assets/campus.css?v=3d3a0985c02d">
+  <link rel="preload" as="script" href="./assets/campus.js?v=3d3a0985c02d" fetchpriority="high">
+  <link rel="preload" as="fetch" crossorigin href="./assets/catalog.json?v=3d3a0985c02d">
   <script>
     // Start with the overview on every device unless full quality is explicit.
     const full = new URLSearchParams(location.search).get('quality') === 'full';
@@ -29,7 +29,7 @@
       <h1>福州大学城校区</h1>
     </div>
     <nav class="views" aria-label="全校视图">
-      <a id="plan-link" href="./plan.html?v=dcaee04e9ea7">校园平面</a>
+      <a id="plan-link" href="./plan.html?v=3d3a0985c02d">校园平面</a>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>自由飞行</button>
       <button id="overview" type="button" disabled>全校视角</button>
       <button id="top" type="button" disabled>正北俯视</button>
@@ -41,8 +41,8 @@
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/campus-portrait.jpg?v=dcaee04e9ea7">
-        <img id="poster" src="./assets/campus-poster.jpg?v=dcaee04e9ea7" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/campus-portrait.jpg?v=3d3a0985c02d">
+        <img id="poster" src="./assets/campus-poster.jpg?v=3d3a0985c02d" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -84,7 +84,7 @@
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=dcaee04e9ea7">先看平面图</a>
+        <a href="./plan.html?v=3d3a0985c02d">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -226,6 +226,6 @@
   }, true);
 })();
 </script>
-  <script defer data-campus-viewer src="./assets/campus.js?v=dcaee04e9ea7"></script>
+  <script defer data-campus-viewer src="./assets/campus.js?v=3d3a0985c02d"></script>
 </body>
 </html>
