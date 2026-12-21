@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=0a53be29ad72">
+  <link rel="stylesheet" href="./assets/campus.css?v=263fb5e81ede">
 </head>
 <body class="choosing">
   <section id="welcome" aria-labelledby="welcome-title">
-    <img class="welcome-scene" src="./share/moon.jpg?v=0a53be29ad72" alt="" fetchpriority="high">
+    <img class="welcome-scene" src="./share/moon.jpg?v=263fb5e81ede" alt="" fetchpriority="high">
     <div class="welcome-top">
       <div class="school">
-        <img src="./assets/fafu-emblem.jpg?v=0a53be29ad72" alt="" width="46" height="46">
+        <img src="./assets/fafu-emblem.jpg?v=263fb5e81ede" alt="" width="46" height="46">
         <div><strong>福建农林大学</strong><span>福州大学城校区</span></div>
       </div>
-      <a href="./plan.html?v=0a53be29ad72">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a href="./plan.html?v=263fb5e81ede">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
     <div class="welcome-content">
       <h1 id="welcome-title">三维校园沙盘</h1>
@@ -48,7 +48,7 @@
       <h1>福州大学城校区</h1>
     </div>
     <nav class="views" aria-label="全校视图">
-      <a id="plan-link" href="./plan.html?v=0a53be29ad72">校园平面</a>
+      <a id="plan-link" href="./plan.html?v=263fb5e81ede">校园平面</a>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>自由飞行</button>
       <button id="overview" type="button" disabled>全校视角</button>
       <button id="top" type="button" disabled>正北俯视</button>
@@ -60,8 +60,8 @@
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=0a53be29ad72">
-        <img id="poster" data-src="./assets/campus-poster.jpg?v=0a53be29ad72" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=263fb5e81ede">
+        <img id="poster" data-src="./assets/campus-poster.jpg?v=263fb5e81ede" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -105,7 +105,7 @@
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=0a53be29ad72">先看平面图</a>
+        <a href="./plan.html?v=263fb5e81ede">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -276,7 +276,7 @@
 </script>
   <script>
     window.campusBoot.connect(function () {
-      ['./assets/catalog.json?v=0a53be29ad72','./assets/campus-overview.glb.gz?v=9716c64acb73'].forEach(function (url) {
+      ['./assets/catalog.json?v=263fb5e81ede','./assets/campus-overview.glb.gz?v=9716c64acb73'].forEach(function (url) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'fetch';
@@ -286,7 +286,7 @@
       });
       var script = document.createElement('script');
       script.setAttribute('data-campus-viewer','');
-      script.src = './assets/campus.js?v=0a53be29ad72';
+      script.src = './assets/campus.js?v=263fb5e81ede';
       document.head.appendChild(script);
     });
   </script>
