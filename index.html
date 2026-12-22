@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=498840aba806">
+  <link rel="stylesheet" href="./assets/campus.css?v=307d8ad528ae">
 </head>
 <body class="choosing">
   <section id="welcome" aria-labelledby="welcome-title">
-    <img class="welcome-scene" src="./share/day/campus.jpg?v=498840aba806" alt="从北门望向校园中轴与远山的沙盘日景" fetchpriority="high">
+    <img class="welcome-scene" src="./share/day/campus.jpg?v=307d8ad528ae" alt="从北门望向校园中轴与远山的沙盘日景" fetchpriority="high">
     <div class="welcome-top">
       <div class="school">
-        <img src="./assets/fafu-emblem.jpg?v=498840aba806" alt="" width="72" height="72">
+        <img src="./assets/fafu-emblem.jpg?v=307d8ad528ae" alt="" width="72" height="72">
         <div><strong>福建农林大学</strong><span>福州大学城校区</span></div>
       </div>
-      <a href="./plan.html?v=498840aba806">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a href="./plan.html?v=307d8ad528ae">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
     <div class="welcome-content">
       <h1 id="welcome-title">三维校园沙盘</h1>
@@ -50,20 +50,33 @@
       <h1>福州大学城校区</h1>
     </div>
     <nav class="views" aria-label="全校视图">
-      <a id="plan-link" href="./plan.html?v=498840aba806">校园平面</a>
+      <button id="hand-toggle" type="button" aria-pressed="false" aria-label="右手摇杆" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 8h17l-4-4M21 16H4l4 4"/>
+        </svg>换手
+      </button>
       <button id="flight-toggle" type="button" aria-pressed="false" aria-keyshortcuts="Escape" disabled>自由飞行</button>
-      <button id="overview" type="button" disabled>全校视角</button>
-      <button id="top" type="button" disabled>正北俯视</button>
-      <button id="aerial" type="button" disabled>航拍对照</button>
       <button id="night-toggle" type="button" aria-pressed="false" disabled>夜景</button>
-      <button id="buildings" type="button" aria-controls="directory" aria-expanded="false" disabled>校园目录</button>
+      <button id="buildings" type="button" aria-controls="directory" aria-expanded="false" disabled><span>校园</span>目录</button>
+      <button id="more-views" type="button" aria-label="更多视图" aria-controls="extra-views" aria-expanded="false" disabled>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+        </svg>
+      </button>
+      <div id="extra-views">
+        <a id="plan-link" href="./plan.html?v=307d8ad528ae">校园平面</a>
+        <button id="overview" type="button" disabled>全校视角</button>
+        <button id="top" type="button" disabled>正北俯视</button>
+        <button id="aerial" type="button" disabled>航拍对照</button>
+        <p class="flight-guide">拖动摇杆移动，推得越远飞得越快。滑动画面转向，按住升降键时也能滑动转向。</p>
+      </div>
     </nav>
   </header>
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=498840aba806">
-        <img id="poster" data-src="./assets/campus-poster.jpg?v=498840aba806" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=307d8ad528ae">
+        <img id="poster" data-src="./assets/campus-poster.jpg?v=307d8ad528ae" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -107,7 +120,7 @@
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=498840aba806">先看平面图</a>
+        <a href="./plan.html?v=307d8ad528ae">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -124,16 +137,23 @@
       </div>
       <div class="flight-crosshair" aria-hidden="true"></div>
       <div id="flight-pad" role="group" aria-label="触屏飞行">
-        <div class="move-pad">
-          <button type="button" data-key="KeyW" aria-label="前进">↑</button>
-          <button type="button" data-key="KeyA" aria-label="左移">←</button>
-          <button type="button" data-key="KeyS" aria-label="后退">↓</button>
-          <button type="button" data-key="KeyD" aria-label="右移">→</button>
+        <div id="flight-stick" role="group" aria-label="移动摇杆，向前后左右拖动，松手停止">
+          <svg class="stick-face" viewBox="0 0 120 120" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="60" cy="60" r="39" opacity=".26" stroke-dasharray="1 5.126"/>
+            <path stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"
+              d="M53 16l7-6 7 6 M104 53l6 7-6 7 M53 104l7 6 7-6 M16 53l-6 7 6 7"/>
+          </svg>
+          <span class="stick-knob" aria-hidden="true"></span>
         </div>
         <div class="lift-pad">
-          <button type="button" data-key="ArrowUp">上升</button>
-          <button type="button" data-key="ArrowDown">下降</button>
+          <button type="button" data-lift="1" aria-keyshortcuts="ArrowUp">
+            <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 8 7-6 7 6M4 14l7-6 7 6"/></svg>上升
+          </button>
+          <button type="button" data-lift="-1" aria-keyshortcuts="ArrowDown">
+            下降<svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 2 7 6 7-6M4 8l7 6 7-6"/></svg>
+          </button>
         </div>
+        <span id="flight-tip" role="status"></span>
       </div>
     </section>
     <aside id="directory" aria-label="校园目录" hidden>
@@ -278,7 +298,7 @@
 </script>
   <script>
     window.campusBoot.connect(function () {
-      ['./assets/catalog.json?v=498840aba806','./assets/campus-overview.glb.gz?v=daf0b7a45711'].forEach(function (url) {
+      ['./assets/catalog.json?v=307d8ad528ae','./assets/campus-overview.glb.gz?v=daf0b7a45711'].forEach(function (url) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'fetch';
@@ -288,7 +308,7 @@
       });
       var script = document.createElement('script');
       script.setAttribute('data-campus-viewer','');
-      script.src = './assets/campus.js?v=498840aba806';
+      script.src = './assets/campus.js?v=307d8ad528ae';
       document.head.appendChild(script);
     });
   </script>

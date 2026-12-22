@@ -199,26 +199,10 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 @media (forced-colors:active) {
   #quality [aria-pressed=true] { outline:2px solid Highlight; }
 }
-#flight-pad { display:none; }
-@media (pointer:coarse), (max-width:700px) {
-  .flying .map-help { display:none; }
-  .flying #flight-pad {
-    display:flex; justify-content:space-between; pointer-events:none;
-    position:absolute; bottom:max(12px,env(safe-area-inset-bottom)); left:12px; right:12px;
-    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-  }
-  #flight-pad div { display:grid; gap:5px; }
-  .move-pad { grid-template-columns:repeat(3,44px); }
-  .move-pad button:first-child { grid-area:1 / 2; }
-  .move-pad button:not(:first-child) { grid-row:2; }
-  #flight-pad button {
-    pointer-events:auto; touch-action:none; height:44px; border:1px solid #fff9;
-    color:#fff; background:rgba(15,44,43,.78); border-radius:12px; font-size:21px;
-    box-shadow:0 2px 6px #0b1d3221;
-  }
-  #flight-pad button:active { background:#377d68; }
-  #flight-pad .lift-pad button { width:55px; font-size:13px; }
-}
+#flight-pad, #more-views, #hand-toggle, .flight-guide { display:none; }
+#extra-views { display:contents; }
+#plan-link { order:-1; }
+#night-toggle, #buildings { order:1; }
 @media (max-width:700px) {
   #quality { left:70px; top:9px; font-size:12px; }
   #quality button { padding:0 8px; min-height:39px; }
@@ -271,9 +255,6 @@ h2 { font-size: 15px; margin: 0 0 3px; }
   .flying .map-help { max-width: calc(100% - 16px); }
   .zoom-tools { right: 8px; bottom: 9px; }
   .compass { left: 8px; top: 9px; }
-}
-@media (max-width: 440px) {
-  .topbar { flex-wrap: wrap; }
 }
 
 .views a { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
@@ -346,11 +327,6 @@ body.night {
   .topbar { flex-wrap: wrap; gap: 7px; }
   .views { flex-wrap: wrap; }
 }
-@media (max-width: 415px) {
-  .views { display: grid; grid-template-columns: repeat(4,1fr); width: 100%; }
-  .views a { justify-content: center; }
-  #buildings { grid-column: span 2; }
-}
 #place-labels { position:absolute; inset:0; pointer-events:none; }
 .place-name {
   pointer-events:auto; position:absolute; transform:translate(-50%, -135%);
@@ -374,4 +350,152 @@ body.night {
 @media (max-width:700px) {
   .place-name { font-size:11px; padding:3px 6px; }
   .details .viewpoint { margin-top:5px; padding:6px; }
+}
+
+/* Touch navigation stays compact when a phone rotates past 700px. */
+@media (pointer:coarse), (max-width:700px) {
+  body {
+    --top-gap:max(12px,env(safe-area-inset-top));
+    --left-gap:max(12px,env(safe-area-inset-left));
+    --right-gap:max(12px,env(safe-area-inset-right));
+    --glass:rgba(12,43,38,.78);
+    --rim:1px solid #ffffff75;
+    --shade:0 2px 9px #0a1c2340;
+  }
+  body.night { --glass:rgba(16,33,57,.85); }
+  .topbar {
+    position:relative; z-index:4; min-height:0; gap:6px;
+    padding:7px var(--right-gap) 7px var(--left-gap);
+  }
+  .identity h1 { font-size:clamp(14px,4vw,19px); }
+  .identity p { font-size:11px; margin-bottom:1px; }
+  .views { gap:5px; flex-wrap:nowrap; margin-left:auto; }
+  .views button, .views a {
+    min-height:42px; min-width:42px; padding:0 9px; font-size:13px; font-weight:600; border-radius:10px;
+    touch-action:manipulation;
+  }
+  #more-views { display:grid; place-items:center; order:2; }
+  #extra-views {
+    display:none; position:absolute; right:var(--right-gap); top:calc(100% + 6px);
+    background:var(--panel,#f9faf6); box-shadow:0 6px 24px #091c2640;
+    border:1px solid var(--line); padding:9px; border-radius:15px;
+    width:min(280px,100% - 24px); grid-template-columns:1fr 1fr; gap:6px;
+    max-height:calc(100dvh - 88px); overflow:auto; overscroll-behavior:contain;
+  }
+  #more-views[aria-expanded=true] + #extra-views { display:grid; }
+  #extra-views a { justify-content:center; }
+  #directory { position:absolute; z-index:2; inset:0 0 0 auto; width:min(315px,82vw); box-shadow:0 0 23px #18362928; }
+  #directory .details { max-height:42%; overflow:auto; }
+  #directory .feature { min-height:42px; }
+  #directory .details .viewpoint, #map .details .viewpoint { min-height:40px; }
+  #quality { left:68px; top:9px; }
+  #quality button { font-size:12px; min-height:40px; padding-inline:7px; }
+  #map .compass { pointer-events:none; left:9px; top:9px; width:48px; height:48px; }
+  #moon-view { right:9px; top:58px; }
+}
+@media (max-width:490px) {
+  .views > #buildings span { display:none; }
+  .views button { padding:0 7px; }
+}
+@media (max-width:375px) {
+  .topbar { padding-inline:6px; gap:3px; }
+  .views { gap:3px; }
+  .views button { min-width:40px; font-size:12px; padding-inline:5px; }
+  .identity p { font-size:10px; letter-spacing:.05em; }
+}
+@media (pointer:coarse) and (max-height:540px), (max-width:700px) and (max-height:540px) {
+  #directory { width:min(360px,68vw); }
+  #directory .directory-head { padding:8px; grid-template-columns:1fr 1fr; }
+  #directory h2, #directory .directory-foot p { display:none; }
+  #directory .directory-foot { padding:5px 12px; }
+  #directory .details { padding:7px; margin:4px; }
+}
+
+/* A full-bleed flight view, with the controls inside the two thumb arcs. */
+.touch-flying { overscroll-behavior:none; }
+.touch-flying .topbar {
+  position:absolute; inset:var(--top-gap) 0 auto; padding:0 var(--right-gap) 0 var(--left-gap);
+  border:0; background:none; pointer-events:none;
+}
+.touch-flying .identity, .touch-flying .map-help { display:none; }
+.touch-flying .views { gap:7px; }
+.touch-flying .views > button, .touch-flying #map .compass {
+  color:white; background:var(--glass); border:var(--rim); border-radius:24px; box-shadow:var(--shade);
+}
+.touch-flying .views > button, .touch-flying #extra-views { pointer-events:auto; }
+.touch-flying .views > button { padding:0 12px; min-height:44px; min-width:44px; }
+.touch-flying #hand-toggle { display:flex; align-items:center; justify-content:center; gap:5px; }
+.touch-flying .views > button:is(:active,[aria-expanded=true]),
+.touch-flying #hand-toggle[aria-pressed=true] { background:#146853; }
+.touch-flying #night-toggle[aria-pressed=true] { background:#2d4364; color:#fff1c5; }
+.touch-flying #flight-toggle { order:3; background:#fafdf6f5; color:#173d33; }
+.touch-flying #map .compass {
+  left:var(--left-gap); top:var(--top-gap); width:44px; height:44px;
+}
+.touch-flying .compass span { color:#fff; font-size:24px; margin-top:-9px; }
+.touch-flying .compass b { bottom:3px; }
+.touch-flying #quality { top:calc(var(--top-gap) + 50px); left:var(--left-gap); pointer-events:none; }
+.touch-flying #retry-detail { pointer-events:auto; }
+.touch-flying #extra-views [role=group] { display:grid; grid-column:span 2; grid-template-columns:1fr 1fr; gap:6px; order:-2; }
+.touch-flying #extra-views [aria-pressed=true] { background:var(--accent); color:var(--panel,white); }
+.touch-flying:not(.night) #extra-views #buildings { grid-column:span 2; }
+.touch-flying #moon-view { position:static; justify-content:center; }
+.touch-flying .flight-guide { grid-column:span 2; display:block; order:2; margin:4px 5px; line-height:1.65; font-size:12px; }
+.touch-flying #map:not(.ready) #flight-pad { display:none; }
+.touch-flying #flight-pad {
+  --disk:clamp(124px,35vw,160px);
+  --edge:clamp(18px,6vw,40px);
+  --lift:clamp(54px,15vw,64px);
+  position:absolute; display:flex; align-items:center; justify-content:space-between; pointer-events:none;
+  bottom:6vh; bottom:max(clamp(30px,6.6dvh,74px),env(safe-area-inset-bottom) + 16px);
+  left:max(var(--edge),env(safe-area-inset-left) + 10px);
+  right:max(var(--edge),env(safe-area-inset-right) + 10px);
+  color:white; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+#flight-pad.right-stick { flex-direction:row-reverse; }
+#flight-stick, .lift-pad button {
+  box-shadow:var(--shade), inset 0 0 0 2px #ffffff0c; border:var(--rim); border-radius:50%;
+  color:white; background:var(--glass); pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent;
+}
+#flight-stick {
+  width:var(--disk); height:var(--disk); position:relative; display:grid; place-items:center;
+  background:radial-gradient(circle,#102e291f 10%,#0a2420a3 70%);
+}
+.stick-face { width:100%; height:100%; position:absolute; inset:0; pointer-events:none; }
+.stick-knob {
+  width:36%; aspect-ratio:1; border-radius:50%; pointer-events:none;
+  background:linear-gradient(145deg,#fff,#e2eee7); border:2px solid #fff;
+  box-shadow:0 2px 8px #021d234d,0 0 0 5px #ffffff1f; display:grid; place-items:center;
+}
+.stick-knob::after { content:''; background:#326652; border-radius:50%; width:24%; aspect-ratio:1; }
+#flight-stick.held { border-color:#d9ffec; background:#0f40388f; }
+#flight-stick.held .stick-knob { background:#cbf9de; }
+.lift-pad { display:grid; gap:12px; padding-inline:calc(var(--disk) * .14); }
+.lift-pad button {
+  display:flex; flex-direction:column; gap:3px; align-items:center; justify-content:center;
+  font-size:12px; line-height:1.2; font-weight:650; padding:0; width:var(--lift); height:var(--lift);
+}
+.lift-pad button svg { pointer-events:none; }
+.lift-pad button.held { background:#cbf9de; color:#143e35; box-shadow:0 0 0 5px #ffffff42; }
+#flight-tip {
+  position:absolute; bottom:calc(100% + 17px); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:100%; padding:8px 14px; border-radius:20px; text-align:center;
+  font-size:12px; background:var(--glass); color:white; box-shadow:var(--shade);
+}
+#flight-tip:empty { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #flight-stick:not(.held) .stick-knob { transition:transform .1s ease-out; }
+}
+@media (orientation:landscape) {
+  .touch-flying #flight-pad {
+    --disk:clamp(110px,33vh,156px); --edge:clamp(30px,6vw,72px); --lift:clamp(48px,14vh,62px);
+    bottom:max(clamp(20px,9dvh,56px),env(safe-area-inset-bottom) + 10px);
+  }
+  #flight-tip { bottom:0; max-width:calc(100% - var(--disk) * 2 - 12px); }
+}
+@media (max-width:374px) {
+  .touch-flying .views { gap:4px; }
+  .touch-flying .views > button { padding:0 8px; }
+  .touch-flying #hand-toggle { gap:2px; }
+  .lift-pad { padding-inline:10px; }
 }
