@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=509e37ac4e4e">
+  <link rel="stylesheet" href="./assets/campus.css?v=60583e7fa74b">
 </head>
 <body class="choosing">
   <section id="welcome" aria-labelledby="welcome-title">
-    <img class="welcome-scene" src="./share/day/campus.jpg?v=509e37ac4e4e" alt="从北门望向校园中轴与远山的沙盘日景" fetchpriority="high">
+    <img class="welcome-scene" src="./share/day/campus.jpg?v=60583e7fa74b" alt="从北门望向校园中轴与远山的沙盘日景" fetchpriority="high">
     <div class="welcome-top">
       <div class="school">
-        <img src="./assets/fafu-emblem.jpg?v=509e37ac4e4e" alt="" width="72" height="72">
+        <img src="./assets/fafu-emblem.jpg?v=60583e7fa74b" alt="" width="72" height="72">
         <div><strong>福建农林大学</strong><span>福州大学城校区</span></div>
       </div>
-      <a href="./plan.html?v=509e37ac4e4e">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a href="./plan.html?v=60583e7fa74b">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
     <div class="welcome-content">
       <h1 id="welcome-title">三维校园沙盘</h1>
@@ -44,12 +44,18 @@
       <a class="article-link" href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/day/">阅读推文《从北门起飞》 ↗</a>
     </div>
   </section>
+  <div id="campus-view">
   <header class="topbar">
     <div class="identity">
       <p>福建农林大学</p>
       <h1>福州大学城校区</h1>
     </div>
     <nav class="views" aria-label="全校视图">
+      <button id="orientation-toggle" type="button" disabled>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <rect x="2" y="7" width="20" height="13" rx="2.5"/><path d="M18.5 12v3M4 4a11 11 0 0 1 11-1m-1-2 1 2-2 1"/>
+        </svg><span>横屏</span>
+      </button>
       <button id="hand-toggle" type="button" aria-pressed="false" aria-label="右手摇杆" disabled>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 8h17l-4-4M21 16H4l4 4"/>
@@ -64,19 +70,24 @@
         </svg>
       </button>
       <div id="extra-views">
-        <a id="plan-link" href="./plan.html?v=509e37ac4e4e">校园平面</a>
+        <div id="flight-orientation" role="group" aria-label="飞行屏幕方向">
+          <button type="button" data-orientation="auto" aria-pressed="true" disabled>自动</button>
+          <button type="button" data-orientation="landscape" aria-pressed="false" disabled>横屏</button>
+          <button type="button" data-orientation="portrait" aria-pressed="false" disabled>竖屏</button>
+        </div>
+        <a id="plan-link" href="./plan.html?v=60583e7fa74b">校园平面</a>
         <button id="overview" type="button" disabled>全校视角</button>
         <button id="top" type="button" disabled>正北俯视</button>
         <button id="aerial" type="button" disabled>航拍对照</button>
-        <p class="flight-guide">拖动摇杆移动，推得越远飞得越快。滑动画面转向，按住升降键时也能滑动转向。</p>
+        <p class="flight-guide">选「自动」跟随手机旋转，或手动选择横屏、竖屏。拖动摇杆移动，滑动画面转向，按住升降键时也能转向。</p>
       </div>
     </nav>
   </header>
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=509e37ac4e4e">
-        <img id="poster" data-src="./assets/campus-poster.jpg?v=509e37ac4e4e" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=60583e7fa74b">
+        <img id="poster" data-src="./assets/campus-poster.jpg?v=60583e7fa74b" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -120,7 +131,7 @@
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=509e37ac4e4e">先看平面图</a>
+        <a href="./plan.html?v=60583e7fa74b">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -189,6 +200,7 @@
       </div>
     </aside>
   </main>
+  </div>
   <noscript>请启用 JavaScript 查看三维地图。</noscript>
   <script>// Inlined before the viewer. Keep the loading UI usable even if its bundle
 // never arrives, or the embedded browser cannot parse it.
@@ -298,7 +310,7 @@
 </script>
   <script>
     window.campusBoot.connect(function () {
-      ['./assets/catalog.json?v=509e37ac4e4e','./assets/campus-overview.glb.gz?v=daf0b7a45711'].forEach(function (url) {
+      ['./assets/catalog.json?v=60583e7fa74b','./assets/campus-overview.glb.gz?v=daf0b7a45711'].forEach(function (url) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'fetch';
@@ -308,7 +320,7 @@
       });
       var script = document.createElement('script');
       script.setAttribute('data-campus-viewer','');
-      script.src = './assets/campus.js?v=509e37ac4e4e';
+      script.src = './assets/campus.js?v=60583e7fa74b';
       document.head.appendChild(script);
     });
   </script>
