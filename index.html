@@ -5,22 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0">
   <title>福建农林大学 · 福州大学城校区三维沙盘</title>
-  <link rel="stylesheet" href="./assets/campus.css?v=e0667c949c35">
+  <link rel="stylesheet" href="./assets/campus.css?v=b06333b5d920">
 </head>
 <body class="choosing">
   <section id="welcome" aria-labelledby="welcome-title">
-    <img class="welcome-scene" src="./share/day/campus.jpg?v=e0667c949c35" alt="从北门望向校园中轴与远山的沙盘日景" fetchpriority="high">
+    <img class="welcome-scene" src="./share/day/campus.jpg?v=b06333b5d920" alt="从北门望向校园中轴与远山的沙盘日景" fetchpriority="high">
     <div class="welcome-top">
       <div class="school">
-        <img src="./assets/fafu-emblem.jpg?v=e0667c949c35" alt="" width="72" height="72">
+        <img src="./assets/fafu-emblem.jpg?v=b06333b5d920" alt="" width="72" height="72">
         <div><strong>福建农林大学</strong><span>福州大学城校区</span></div>
       </div>
-      <a href="./plan.html?v=e0667c949c35">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      <a href="./plan.html?v=b06333b5d920">校园平面 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
     <div class="welcome-content">
       <h1 id="welcome-title">三维校园沙盘</h1>
-      <p>选择加载方式，进入后可在左上角切换。</p>
+      <p id="welcome-hint">选择加载方式，进入后可在左上角切换。</p>
       <div class="mode-list">
+        <button type="button" id="xr-launch" hidden>
+          <svg class="mode-icon" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M7 10h22a4 4 0 0 1 4 4v10a3 3 0 0 1-3 3h-6l-4-5h-4l-4 5H6a3 3 0 0 1-3-3V14a4 4 0 0 1 4-4zM10 6h16"/>
+            <circle cx="11" cy="17" r="2.7"/><circle cx="25" cy="17" r="2.7"/>
+          </svg>
+          <span><strong>VR 体验</strong><span>从北门出发，沉浸漫游或空中飞行</span></span>
+          <svg class="mode-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
         <button type="button" data-start="full" aria-labelledby="full-name" aria-describedby="full-desc">
           <svg class="mode-icon" viewBox="0 0 36 36" aria-hidden="true">
             <path d="m3 12 15-8 15 8-15 8zM3 18l15 8 15-8M3 24l15 8 15-8"/>
@@ -75,7 +83,7 @@
           <button type="button" data-orientation="landscape" aria-pressed="false" disabled>横屏</button>
           <button type="button" data-orientation="portrait" aria-pressed="false" disabled>竖屏</button>
         </div>
-        <a id="plan-link" href="./plan.html?v=e0667c949c35">校园平面</a>
+        <a id="plan-link" href="./plan.html?v=b06333b5d920">校园平面</a>
         <button id="overview" type="button" disabled>全校视角</button>
         <button id="top" type="button" disabled>正北俯视</button>
         <button id="aerial" type="button" disabled>航拍对照</button>
@@ -86,8 +94,8 @@
   <main>
     <section id="map" aria-label="校园三维地图" aria-busy="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=e0667c949c35">
-        <img id="poster" data-src="./assets/campus-poster.jpg?v=e0667c949c35" alt="福州大学城校区三维总览">
+        <source media="(max-aspect-ratio: 4/5)" data-srcset="./assets/campus-portrait.jpg?v=b06333b5d920">
+        <img id="poster" data-src="./assets/campus-poster.jpg?v=b06333b5d920" alt="福州大学城校区三维总览">
       </picture>
       <div id="viewport"></div>
       <div id="night-loading" hidden>
@@ -123,6 +131,10 @@
           <button type="button" data-quality="full" aria-pressed="false" title="加载全校高清细节，用时较长">全校高清</button>
           <button type="button" data-quality="auto" aria-pressed="false" title="靠近或选中地点时加载高清细节">近景高清</button>
         </div>
+        <button type="button" id="xr-enter" aria-haspopup="dialog" aria-controls="xr-dialog" hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4l-3-4h-2l-3 4H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="7" cy="11" r="1.7"/><circle cx="17" cy="11" r="1.7"/></svg>
+          VR 体验
+        </button>
         <span id="detail-state" role="status"></span>
         <button type="button" id="retry-detail" hidden>重试</button>
       </div>
@@ -131,7 +143,7 @@
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
         <a id="retry" href="" hidden>重新加载</a>
-        <a href="./plan.html?v=e0667c949c35">先看平面图</a>
+        <a href="./plan.html?v=b06333b5d920">先看平面图</a>
       </div>
       <div class="map-help">
         <span class="orbit-help">
@@ -201,6 +213,30 @@
     </aside>
   </main>
   </div>
+  <dialog id="xr-dialog" aria-labelledby="xr-title" aria-describedby="xr-intro">
+    <button id="xr-close" type="button" aria-label="关闭 VR 体验">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+    </button>
+    <div class="xr-kicker">VR 体验　/　福州大学城校区</div>
+    <h2 id="xr-title">从北门出发</h2>
+    <p id="xr-intro">面向正前方，选择进入校园的方式。</p>
+    <div class="xr-modes">
+      <button type="button" id="xr-walk" autofocus>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="18" cy="5" r="2.7"/><path d="m8 16 2-5 6-1 4 6 5 1M16 10l-2 9 6 3 2 7M13 21l-2 5-5 3"/></svg>
+        <span><strong>沉浸漫游</strong>从校门口步行进校</span>
+      </button>
+      <button type="button" id="xr-fly">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 15 29 3 18 29l-4-10-11-4ZM14 19 29 3"/></svg>
+        <span><strong>空中飞行</strong>从北门上空俯瞰校园</span>
+      </button>
+    </div>
+    <div class="xr-guide">
+      <p><b>左摇杆</b> 前后左右移动</p>
+      <p><b>右摇杆</b> 左右转向，飞行时上下升降</p>
+      <p><b>A</b> 切换模式　<b>B</b> 回北门　<b>X</b> 长按退出</p>
+    </div>
+    <p id="xr-status" role="status" hidden></p>
+  </dialog>
   <noscript>请启用 JavaScript 查看三维地图。</noscript>
   <script>// Inlined before the viewer. Keep the loading UI usable even if its bundle
 // never arrives, or the embedded browser cannot parse it.
@@ -274,6 +310,31 @@
   var buttons = welcome.querySelectorAll('[data-start]');
   for (var i = 0; i < buttons.length; i++) buttons[i].addEventListener('click', choose);
 
+  // Detect support without requesting access. Start the model first so
+  // requestSession can run directly on the later, explicit mode click.
+  var xrLaunch = document.getElementById('xr-launch');
+  var xrEnter = document.getElementById('xr-enter');
+  function vrAvailable(ok) {
+    xrLaunch.hidden = xrEnter.hidden = !ok;
+    if (ok || new URLSearchParams(location.search).get('vr') === '1') {
+      document.getElementById('welcome-hint').textContent = ok
+        ? '可使用头显进入 VR，也可以在窗口中浏览。'
+        : '当前浏览器未检测到沉浸式 VR。请用头显浏览器打开此链接，或选择下方的普通浏览模式。';
+    }
+  }
+  function checkVR() {
+    if (!navigator.xr || !navigator.xr.isSessionSupported) return vrAvailable(false);
+    navigator.xr.isSessionSupported('immersive-vr').then(vrAvailable, function () { vrAvailable(false); });
+  }
+  xrLaunch.addEventListener('click',function () {
+    window.campusBoot.openVR = true;
+    choose.call(welcome.querySelector('[data-start="auto"]'));
+  });
+  try {
+    checkVR();
+    if (navigator.xr) navigator.xr.addEventListener('devicechange',checkVR);
+  } catch (_) { vrAvailable(false); }
+
   // A shared URL may suggest a mode. It never starts a download.
   var preferred = new URLSearchParams(location.search).get('quality');
   if (preferred === 'auto' || preferred === 'full') {
@@ -310,7 +371,7 @@
 </script>
   <script>
     window.campusBoot.connect(function () {
-      ['./assets/catalog.json?v=e0667c949c35','./assets/campus-overview.glb.gz?v=daf0b7a45711'].forEach(function (url) {
+      ['./assets/catalog.json?v=b06333b5d920','./assets/campus-overview.glb.gz?v=daf0b7a45711'].forEach(function (url) {
         var link = document.createElement('link');
         link.rel = 'preload';
         link.as = 'fetch';
@@ -320,7 +381,7 @@
       });
       var script = document.createElement('script');
       script.setAttribute('data-campus-viewer','');
-      script.src = './assets/campus.js?v=e0667c949c35';
+      script.src = './assets/campus.js?v=b06333b5d920';
       document.head.appendChild(script);
     });
   </script>
