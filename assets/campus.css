@@ -70,8 +70,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .mode-list button:is(:hover,:focus-visible) .mode-icon { color:#ffe1a3; }
 #welcome :focus-visible { outline:2px solid #215747; outline-offset:4px; }
 .author { margin-top:26px; font-size:15px; font-weight:500; }
-.author span:first-child::after { content:" · "; }
-.author-name { display:inline-block; margin-left:.45em; font-weight:700; }
 .article-link { display:inline-block; margin-top:9px; color:#24604d; font-size:14px; text-underline-offset:.24em; }
 @media(max-width:1080px) {
   .welcome-content { width:min(395px,46vw); }
