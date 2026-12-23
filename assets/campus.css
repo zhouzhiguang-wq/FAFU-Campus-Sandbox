@@ -150,7 +150,28 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 #viewport canvas:active { cursor: grabbing; }
 #viewport canvas:focus { outline: none; }
 /* OrbitControls writes an inline cursor. Override it only on the flight surface. */
-#map.flying #viewport canvas { cursor: none !important; }
+#map.flying #viewport canvas { cursor: crosshair !important; }
+#map.flying.mouse-locked #viewport canvas { cursor: none !important; }
+#map:fullscreen { width:100vw; height:100vh; }
+#flight-capture:not([hidden]) {
+  position:absolute; z-index:6; left:50%; transform:translateX(-50%); bottom:78px;
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px;
+  width:max-content; max-width:calc(100% - 24px); padding:6px 8px; border-radius:10px;
+  background:rgba(17,46,39,.95); color:white; box-shadow:0 3px 12px #14251e36;
+  font-size:14px; text-align:center;
+}
+#capture-message { padding:0 6px; }
+#flight-capture button {
+  min-height:32px; font-size:14px; padding:4px 10px; border-radius:6px;
+  border:1px solid #ffffff59; color:white; background:transparent;
+}
+#flight-capture #capture-retry, #flight-capture #capture-retry[hidden] + button {
+  background:#f4faf6; color:#163d32; font-weight:600;
+}
+#flight-capture button:hover { background:#487666; }
+#flight-capture button:focus-visible { outline-color:#ffdf94; }
+#flight-capture button[hidden] { display:none; }
+@media(max-width:700px) { #flight-capture:not([hidden]) { bottom:110px; } }
 .map-help, .status, .compass, .zoom-tools, .selection {
   position: absolute; background: rgba(249, 250, 246, .96); border: 1px solid #aebdb3;
   box-shadow: 0 3px 14px rgba(29, 53, 43, .12);
