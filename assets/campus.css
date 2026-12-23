@@ -52,6 +52,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 }
 .mode-list strong { display:block; font-size:20px; letter-spacing:.04em; margin-bottom:4px; }
 .mode-list span span { display:block; line-height:1.65; color:#405e55; }
+.mode-list .mobile-pick { display:none; }
+@media (pointer:coarse), (max-width:700px) {
+  #welcome [data-start="auto"] { order:-1; border-color:#638b76; }
+  #welcome #xr-launch { order:-2; }
+  #near-name .mobile-pick {
+    display:inline-block; margin-left:8px; padding:1px 7px; vertical-align:2px;
+    background:#dceee2; border-radius:5px; color:#154c37; font-size:12px; letter-spacing:0;
+  }
+}
 .mode-icon { width:36px; height:36px; }
 .mode-arrow { width:22px; height:22px; margin-left:auto; }
 .mode-list button:is(:hover,:focus-visible), .welcome-top a:hover {
@@ -170,6 +179,11 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
   max-height:90%; overflow:auto; z-index:2; border-radius:12px;
 }
 #loading-state { font-size:15px; font-weight:600; color:#1b4236; }
+#loading-mode { display:block; font-weight:600; color:#526c62; margin-bottom:3px; font-size:12px; }
+#retry-auto:not([hidden]) {
+  border:1px solid #9abcac; padding:8px 10px; background:#f0f7f2; font-size:13px;
+  font-weight:600; color:#174c3a; border-radius:6px; margin:6px 2px;
+}
 #loading-hint:not([hidden]) { display:block; margin:6px 0; font-size:13px; color:#455d54; }
 .status progress:not([hidden]) { width:100%; height:8px; accent-color:var(--accent); display:block; margin:8px 0 2px; }
 .status a { color:var(--accent); font-weight:600; }
