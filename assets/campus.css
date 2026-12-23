@@ -149,7 +149,8 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 #viewport canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #viewport canvas:active { cursor: grabbing; }
 #viewport canvas:focus { outline: none; }
-#map.flying.mouse-locked canvas { cursor: none; }
+/* OrbitControls writes an inline cursor. Override it only on the flight surface. */
+#map.flying #viewport canvas { cursor: none !important; }
 .map-help, .status, .compass, .zoom-tools, .selection {
   position: absolute; background: rgba(249, 250, 246, .96); border: 1px solid #aebdb3;
   box-shadow: 0 3px 14px rgba(29, 53, 43, .12);
