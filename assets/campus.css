@@ -271,7 +271,8 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 .xr-guide { font-size:16px; border-top:1px solid #c8dcd2; padding-top:12px; }
 .xr-guide p { margin:7px 0 0; }
 .xr-guide b { display:inline-block; background:#deede4; text-align:center; min-width:26px; padding:2px 7px; border-radius:6px; margin-right:3px; }
-#xr-status { margin:16px 0 0; color:#784615; font-weight:600; }
+#xr-status { margin:10px 0 0; padding:10px 14px; background:#e1ede6; color:#174d3b; font-weight:600; border-radius:10px; line-height:1.45; }
+#xr-status[data-error] { background:#fff0d6; color:#7c4008; }
 @media (max-height:620px) {
   #xr-dialog { padding:16px 24px; }
   #xr-dialog h2 { font-size:24px; margin:4px 0; }
