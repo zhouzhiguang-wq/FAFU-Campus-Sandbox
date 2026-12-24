@@ -137,6 +137,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .views a:hover, .views button:hover, .views button[aria-pressed="true"] { background: #e7eee6; }
 #flight-toggle { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
 #flight-toggle:hover, #flight-toggle[aria-pressed="true"] { background: #193d32; }
+#flight-toggle.invited { box-shadow:0 0 0 2px white, 0 0 0 4px #e5ab41; }
 .views button:disabled { opacity: .55; cursor: default; }
 main { display: flex; flex: 1; min-height: 0; position: relative; }
 #map { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #bccbcc; }
@@ -156,6 +157,20 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 }
 .map-help, .status { padding: 8px 12px; border-radius: 7px; margin: 0; }
 .map-help { left: 16px; bottom: 16px; pointer-events: none; }
+#flight-invite:not([hidden]) {
+  display:flex; position:absolute; left:max(12px,env(safe-area-inset-left));
+  bottom:max(14px,env(safe-area-inset-bottom)); max-width:calc(100% - 76px - env(safe-area-inset-left));
+  border:1px solid #ffffff80; border-radius:14px; box-shadow:0 4px 16px #112e2652;
+  color:white; background:#153f35f5;
+}
+#flight-invite:not([hidden]) + .map-help { display:none; }
+#flight-invite button { background:none; border:0; border-radius:13px; touch-action:manipulation; }
+#flight-invite button:active { background:#ffffff1f; }
+#flight-start { display:flex; align-items:center; gap:10px; padding:10px 12px 10px 15px; text-align:left; }
+#flight-start svg { flex:none; color:#ffda8b; }
+#flight-start strong { font-size:15px; }
+#flight-start small { display:block; margin-top:2px; font-size:12px; color:#d6ecdf; }
+#flight-dismiss { min-width:44px; font-size:21px; color:#d6ecdf; }
 .flight-help, .flight-crosshair, .flying .orbit-help, .flying .zoom-tools { display: none; }
 .flying .map-help { right: 16px; width: max-content; max-width: calc(100% - 32px); }
 .flying .flight-help { display: flex; flex-wrap: wrap; gap: 5px 12px; }
