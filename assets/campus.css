@@ -225,7 +225,9 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 #quality #retry-detail { padding:3px 9px; font-size:12px; min-height:30px; }
 
 /* Headset browsers show a dedicated entry after the capability check. */
-#xr-launch[hidden], #xr-enter[hidden], .touch-flying #quality #xr-enter:not([hidden]) { display:none; }
+#xr-launch[hidden], #xr-enter[hidden], #xr-back[hidden], .touch-flying #quality #xr-enter:not([hidden]) { display:none; }
+.xr-preview :is(.views,.zoom-tools,#quality [role=group],.map-help) { display:none !important; }
+.xr-preview #quality #xr-back { min-height:44px; }
 #xr-launch, #quality #xr-enter {
   color:#fff; background:#175744; border-color:#2c715b;
 }
@@ -251,7 +253,12 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 .xr-kicker { color:#487567; font-size:14px; letter-spacing:.08em; padding-right:36px; }
 #xr-dialog h2 { margin:10px 0 5px; font-size:30px; letter-spacing:.04em; }
 #xr-intro { margin:0; font-size:16px; color:#466359; }
-.xr-modes { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:23px 0; }
+.xr-input { display:flex; gap:4px; padding:4px; background:#e1ede6; border-radius:14px; margin-top:16px; }
+.xr-input button { flex:1; min-height:44px; border:0; background:transparent; color:#265143; border-radius:11px; font-weight:650; font-size:16px; }
+.xr-input button[aria-pressed=true] { background:#175744; color:#fff; }
+.xr-input button[aria-pressed=true]::before { content:'✓ '; }
+.xr-input button:is(:hover,:focus-visible) { outline:2px solid #bc8b39; }
+.xr-modes { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:16px 0; }
 .xr-modes button {
   text-align:left; border:1px solid #93b3a4; border-radius:16px; background:white;
   padding:20px; font-size:15px; line-height:1.6;
@@ -265,6 +272,11 @@ main { display: flex; flex: 1; min-height: 0; position: relative; }
 .xr-guide p { margin:7px 0 0; }
 .xr-guide b { display:inline-block; background:#deede4; text-align:center; min-width:26px; padding:2px 7px; border-radius:6px; margin-right:3px; }
 #xr-status { margin:16px 0 0; color:#784615; font-weight:600; }
+@media (max-height:620px) {
+  #xr-dialog { padding:16px 24px; }
+  #xr-dialog h2 { font-size:24px; margin:4px 0; }
+  .xr-input { margin-top:8px; }
+}
 @media (max-width:490px), (max-height:550px) {
   .xr-modes { margin:12px 0; gap:8px; }
   .xr-modes button { padding:12px; display:flex; align-items:center; gap:12px; font-size:13px; }
