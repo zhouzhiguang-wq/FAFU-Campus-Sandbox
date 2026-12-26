@@ -8,7 +8,7 @@ const window={};
 vm.runInNewContext(readFileSync(new URL('./life.js',import.meta.url),'utf8'),{window});
 const life=window.CampusLife, social=globalThis.CampusNpcSocial;
 const library={x:78.423,z:-6.154,y:0},lin='npc-lin';
-function setup(world){
+function setup(world,events=new EventTarget()){
   const handlers={},locks=[],ended=[],saves=new Map();
   const document={createElement(tag){
     return {tag,children:[],appendChild(c){this.children.push(c);},setAttribute(){},
@@ -20,7 +20,6 @@ function setup(world){
   let talking=false;
   const npc={nearby:()=>s,beginTalk:()=>talking=s.accept,endTalk:id=>{talking=false;ended.push(id);},
     guideTo:(id,site)=>talking&&id===lin&&site==='library'&&s.route,cancelGuide(){s.stops++;}};
-  const events=new EventTarget();
   const ui=social.attach({events,world:world??npc,profileId:"solo",data:saves.get("solo")?.social,window:win,setInputLocked:b=>locks.push(b),saveSocial(id,data,xp){
     const save=saves.get(id);
     assert.equal(xp,social.reward(save.social,data));
@@ -107,18 +106,18 @@ test('integration tick uses current position, weather and simulation minute',()=
 
 test('B world and C dialogue complete a walk on a flat fixture',{skip:!process.env.NPC_WORLD_DIR},()=>{
   for(const name of ['npc-motion.js','npc-world.js'])
-    vm.runInNewContext(readFileSync(process.env.NPC_WORLD_DIR+'/'+name,'utf8'),{window});
-  let h,linRoot;
-  const world=window.CampusNpcWorld.create({
+    vm.runInNewContext(readFileSync(process.env.NPC_WORLD_DIR+'/'+name,'utf8'),{window,CustomEvent});
+  const events=new EventTarget();let h,linRoot;
+  const world=window.CampusNpcWorld.attach({...life,events,budget:()=>6,
     roads:[{pts:[[37.22,-333.23],[78.423,-6.154]]}],floor:()=>0,
-    scene:{add(){}},onEvent:e=>h.ui.onEvent(e),
+    scene:{add(){}},
     avatar(style){
       const root={position:{set(x,y,z){Object.assign(this,{x,y,z});}},rotation:{},removeFromParent(){}};
       if(style==='teal'&&!linRoot)linRoot=root;
       return {root,animate(){},dispose(){}};
     }
   });
-  h=setup(world);
+  h=setup(world,events);
   const s=life.fresh();
   function frame(t,pos){
     world.update(t,s,pos,'walk');h.update({pos});

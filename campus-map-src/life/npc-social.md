@@ -5,16 +5,16 @@
 ## A 接入
 
 ```js
-let social;
-const world = window.CampusNpcWorld.create({...ctx, onEvent: e => social?.onEvent(e)});
-social = window.CampusNpcSocial.attach({
-  hud, world, profileId:key, data:relations, sites, saveSocial, onOpen:ctx.onOpen
+const events = new EventTarget();
+const world = window.CampusNpcWorld.attach({...ctx, events, network, sample, period, sites});
+const social = window.CampusNpcSocial.attach({
+  hud, world, events, profileId:key, data:relations, sites, saveSocial, onOpen:ctx.onOpen
 });
 // 每帧在 world.update 之后调用
 social.update({minute:s.minute, weather:period(s).weather, position:p, mode:m, disabled:s.light || menuOpen});
 ```
 
-也可向 attach 传入 events（EventTarget），把 B 的事件转发为同名 CustomEvent，detail 为原始事件。只选一种转发方式。B 在检查林同学离目标 ≤2 米、玩家离目标 ≤3 米且双方可见后发出 arrived。C 复核当前帧玩家位置、任务、角色和地点。请勿把来自网络或页面的任意事件转发给本地任务。
+B 与 C 共用同一个 events。B 在检查林同学离目标 ≤2 米、玩家离目标 ≤3 米且双方可见后发出 arrived。C 复核当前帧玩家位置、任务、角色和地点。请勿把来自网络或页面的任意事件转发给本地任务。
 
 A 的 saveSocial(profile,data) 核验当前账号并生成 copy 后，在替换 relations 之前加入以下结算。C 第三个参数为预期增量，不能再累加第二遍。
 
@@ -32,4 +32,5 @@ social.v 为 1。guide 从 idle 到 active 到 done，仅 active → done 发放
 
 - 单人模拟界面通过。覆盖旧档五项状态、余额、经验与纪念章，E 键、触控按钮回调、输入释放、雨天换词、取消与恢复、错误目标、重复抵达。
 - 双账号模拟存档通过。solo、a、b 独立计数，切回 a 后跨日再招呼，不影响 b。
+- B 的实际移动模块与 C 在模拟平地上联调通过，从北门发起对话到图书馆完成结算。共 11 项测试通过。
 - 现有 server.test.mjs 本地双用户连接、好友、聊天与邀请通过。尚需在合并页面验证真实移动端触控、实际道路行走、刷新后的总经验和两浏览器切号。
