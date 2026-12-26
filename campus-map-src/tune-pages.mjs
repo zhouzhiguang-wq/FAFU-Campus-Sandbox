@@ -56,6 +56,62 @@ function tuneViewer(source, quality) {
   [
     "V1=setTimeout(on,30)",
     "V1=setTimeout(on,55)"
+  ],
+  [
+    "F=document.getElementById(\"drive-pad\");function z(yt,le,Ee)",
+    "F=document.getElementById(\"drive-pad\");const actors=new WeakSet;A.root.traverse(node=>actors.add(node));C.root.traverse(node=>actors.add(node));function z(yt,le,Ee)"
+  ],
+  [
+    "{velocity:p,update:ao,resize:Ut,prepareScene:Ht",
+    "{actors,velocity:p,update:ao,resize:Ut,prepareScene:Ht"
+  ],
+  [
+    "p,m=-1/0,x=!1,v={ratio:n,pressure:0,moving:!1,flight:null",
+    "p,m=-1/0,x=!1,ground=createGroundPass(c),v={resetGround:ground.reset,ratio:n,pressure:0,moving:!1,flight:null"
+  ],
+  [
+    "T=D.pressure;return v.ratio=D.ratio,",
+    "T=D.pressure;\nif(!P&&v.moving)ground.reset();\nif(P&&Qe){\n  const budget=Qe.drivingCar ? (y?900000:640000) : (y?1080000:780000);\n  D.ratio=Math.min(D.ratio,Math.sqrt(budget*(T===2?.52:T===1?.74:1)/Math.max(1,a.x*a.y)));\n}\nreturn v.ratio=D.ratio,"
+  ],
+  [
+    "v.pressure===1?68:96;g.traverseVisible(E=>{",
+    "v.pressure===1?68:96;const simplify=E=>{"
+  ],
+  [
+    "h.test(b.name))&&(f.push(E),E.visible=!1)})},end(){for(;f.length;)",
+    "h.test(b.name))&&(f.push(E),E.visible=!1)};\nif(Qe)ground.apply(g,w,Qe,v.pressure,ho,f,d,simplify);\nelse g.traverseVisible(simplify)\n},end(){for(;f.length;)"
+  ],
+  [
+    "D.begin(E,y);try{o.render(E,y)}finally{D.end()}",
+    "try{D.begin(E,y);o.render(E,y)}finally{D.end()}"
+  ],
+  [
+    "function PG(o,t){var n;Gi",
+    "function PG(o,t){var n;jr&&jr.resetGround();Gi"
+  ],
+  [
+    "function gG(){Qe&&(Qe.dispose(),",
+    "function gG(){Qe&&(jr&&jr.resetGround(),Qe.dispose(),"
+  ],
+  [
+    "s.rotation.set(r.pitch,r.yaw,0,\"YXZ\"),s.updateMatrixWorld(!0)",
+    "s.rotation.set(r.pitch,r.yaw,0,\"YXZ\"),s.updateWorldMatrix(!0,!1)"
+  ],
+  [
+    "w(\"kmh\").textContent=Math.round(Un*3.6),w(\"gear\").textContent=L.speed<-.02?\"R\":Un<.02?\"P\":\"D\",ai.style.setProperty(\"--speed\",Un/23),ai.classList.toggle(\"braking\",!!L.braking)",
+    "const kmh=w(\"kmh\"),gear=w(\"gear\"),speed=String(Math.round(Un*3.6)),letter=L.speed<-.02?\"R\":Un<.02?\"P\":\"D\";\nif(kmh.textContent!==speed){kmh.textContent=speed;ai.style.setProperty(\"--speed\",Un/23)}\nif(gear.textContent!==letter)gear.textContent=letter;\nai.classList.toggle(\"braking\",!!L.braking)"
+  ],
+  [
+    "function r(a,c,f,d){let A=180/(f?236:86);",
+    "let lastX,lastZ,lastYaw,lastZoom,lastCarX,lastCarZ,lastArea,lastWidth,lastHeight;\nfunction r(a,c,f,d){\n  const carX=d&&d.x,carZ=d&&d.z;\n  if(Math.abs(lastX-a.x)<.08&&Math.abs(lastZ-a.z)<.08&&Math.abs(lastYaw-c)<.003&&\n    lastZoom===f&&lastCarX===carX&&lastCarZ===carZ&&lastWidth===o.width&&lastHeight===o.height)return lastArea;\n  lastX=a.x;lastZ=a.z;lastYaw=c;lastZoom=f;lastCarX=carX;lastCarZ=carZ;lastWidth=o.width;lastHeight=o.height;\n  let A=180/(f?236:86);"
+  ],
+  [
+    "t.fillText(\"N\",0,1),t.restore(),n(a)}return{update:r",
+    "t.fillText(\"N\",0,1),t.restore(),lastArea=n(a)}return{update:r"
+  ],
+  [
+    "yt-W>=75&&(n.dataset.walkPosition",
+    "yt-W>=125&&(n.dataset.walkPosition"
   ]
 ];
   for (const [before, replacement] of changes) {
@@ -80,7 +136,8 @@ const manifest = html.match(/\{"title":"三维程序","url":.*?\}/)?.[0];
 const entry = JSON.parse(manifest);
 if (entry.sha256 !== oldDigest || entry.step !== 393216) throw new Error('Wrong manifest');
 const quality = await readFile(new URL('./motion-quality.mjs', import.meta.url), 'utf8');
-const source = tuneViewer(original, quality.replace('export ', ''));
+const ground = await readFile(new URL('./ground-motion.mjs', import.meta.url), 'utf8');
+const source = tuneViewer(original, quality.replace('export ', '') + ground.replace('export ', ''));
 new Script(source);
 const bytes = Buffer.from(source);
 entry.size = bytes.length;
