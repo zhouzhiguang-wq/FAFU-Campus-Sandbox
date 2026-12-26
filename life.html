@@ -11,6 +11,14 @@
 <link rel="stylesheet" href="./assets/multi.css?v=a7a1e0aa65e1"><script src="./assets/life/multi.js?v=9f0d0ce50eaa"></script><link rel="stylesheet" href="./assets/life/integration.css?v=ae7316a74db6">
 <script>window.campusLifeFiles=["./assets/life/life.css?v=98b2e4a0e41d","./assets/life/npc-social.css?v=634d8953242d","./assets/life/npc-fallback.js?v=a413137f0476","./assets/life/npc-motion.js?v=4e23c1b19639","./assets/life/npc-world.js?v=3b30f2d21f88","./assets/life/npc-dialogue.js?v=a02f5c32608a","./assets/life/npc-social.js?v=fb1dca598929","./assets/life/life.js?v=5e97546accde"]</script>
 <script src="./assets/life/integration.js?v=e5223e4367e8"></script>
+<link rel="canonical" href="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/">
+<meta name="description" content="从北门走进福建农林大学福州大学城校区，体验三维校园漫游、校园生活与飞行。">
+<style>
+#qr-help[hidden],#qr-recover[hidden],.qr-address[hidden]{display:none!important}
+#qr-help{margin:-4px 0 12px;font-size:13px;line-height:1.6;color:#285944}
+#qr-help button,#qr-recover button{display:inline-block;padding:7px 10px;border-radius:9px;border:1px solid #54836c;background:#eff9f2;color:#164a38;cursor:pointer;font-size:13px;min-height:36px;touch-action:manipulation}
+.qr-address{display:block;box-sizing:border-box;margin:6px 0;width:100%;font-size:16px;padding:7px;border-radius:6px;color:#174632;background:#fff;border:1px solid #54836c;user-select:text;-webkit-user-select:text}
+</style>
 </head>
 <body class="choosing">
   <section id="welcome" aria-labelledby="welcome-title">
@@ -25,6 +33,7 @@
     <div class="welcome-content">
       <h1 id="welcome-title">三维校园沙盘</h1>
       <p id="welcome-hint">走进校园，或从空中俯瞰全校。</p>
+      <div id="qr-help" hidden>微信内打不开时，点右上角「…」选择在浏览器中打开。 <button type="button">复制网址</button><input class="qr-address" aria-label="校园沙盘网址" readonly hidden value="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/"></div>
       <div class="mode-list">
         <button type="button" id="walk-launch">
           <svg class="mode-icon" viewBox="0 0 36 36" aria-hidden="true">
@@ -35,7 +44,7 @@
         </button>
         <button type="button" id="life-launch">
           <svg class="mode-icon" viewBox="0 0 36 36" aria-hidden="true"><circle cx="13" cy="11" r="5"/><path d="M3 29v-3a10 10 0 0 1 20 0v3M23 7a5 5 0 0 1 0 10m3 3q7 1 7 9"/></svg>
-          <span><strong>校园生活</strong><span>从北门出发，体验上课、自习和运动</span></span>
+          <span><strong>校园生活</strong><span>与林同学结伴去图书馆，体验校园日程</span></span>
           <svg class="mode-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </button>
         <button type="button" id="xr-launch" hidden>
@@ -227,6 +236,7 @@
         <span id="loading-state">正在启动三维沙盘…</span>
         <span id="loading-hint" hidden></span>
         <progress id="progress" max="1" aria-label="模型下载进度"></progress>
+        <div id="qr-recover" hidden><button type="button">复制网址</button><input class="qr-address" aria-label="校园沙盘网址" readonly hidden value="https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/"></div>
         <a id="retry" href="" hidden>重新加载</a>
         <button id="retry-auto" type="button" hidden>切换到近景高清</button>
         <a href="./plan.html?v=462961965079">先看平面图</a>
@@ -357,6 +367,30 @@
   var near = document.getElementById('retry-auto');
   var bar = document.getElementById('progress');
   var started = false, finished = false, retryDownload, timer;
+  var qrHelp = document.getElementById('qr-help');
+  var recovery = document.getElementById('qr-recover');
+  function allowCopy(parent) {
+    var button = parent.querySelector('button'), address = parent.querySelector('input');
+    function manual() {
+      address.hidden = false;
+      button.textContent = '长按下方网址复制';
+      address.focus();
+      address.select();
+      address.setSelectionRange(0,address.value.length);
+    }
+    button.addEventListener('click', function () {
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) return manual();
+        navigator.clipboard.writeText(address.value).then(function () {
+          address.hidden = true;
+          button.textContent = '已复制，可粘贴到浏览器';
+        },manual);
+      } catch(e) { manual(); }
+    });
+  }
+  allowCopy(qrHelp);
+  allowCopy(recovery);
+  qrHelp.hidden = !/MicroMessenger/i.test(navigator.userAgent);
   var external = /MicroMessenger/i.test(navigator.userAgent)
     ? '也可以点右上角「…」，选择在浏览器中打开。'
     : '也可以先查看校园平面图。';
@@ -370,6 +404,7 @@
   }
 
   function help(message) {
+    recovery.hidden = false;
     hint.textContent = message;
     hint.hidden = false;
     retry.hidden = false;
@@ -378,6 +413,7 @@
   function watching() {
     if (finished) return;
     clearTimeout(timer);
+    recovery.hidden = true;
     hint.hidden = retry.hidden = true;
     timer = setTimeout(function () {
       help('加载时间较长，可继续等待或重试。' + external);
@@ -415,6 +451,7 @@
     },
     transfer: function (label, fraction, fallback) {
       clearTimeout(timer);
+      recovery.hidden = true;
       text.textContent = label;
       bar.hidden = false;
       retry.hidden = true;
@@ -431,7 +468,7 @@
       retryDownload = again;
       retry.textContent = '重试';
       near.hidden = selected !== 'full';
-      help('请检查网络后重试，已下载的部分会保留。');
+      help('请检查网络后重试，已下载的部分会保留。' + external);
     },
     hasStarted: function () { return started; },
     progress: watching,
@@ -446,6 +483,7 @@
     retryDownload = null;
     map.setAttribute('aria-busy','true');
     retry.textContent = '重新加载';
+    recovery.hidden = true;
     again();
   }
   retry.addEventListener('click', resume);
