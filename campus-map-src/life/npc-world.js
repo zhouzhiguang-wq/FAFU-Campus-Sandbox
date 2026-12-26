@@ -13,7 +13,7 @@ function attach(ctx) {
   const capacity = ctx.mobile ? 3 : 6, range = ctx.mobile ? 40 : 62;
   const pool = [], crowd = [];
   let scene = ctx.scene, player, talking, guide, last, disposed = false;
-  let phase, wet, waveUntil, now, account;
+  let phase, wet, waveUntil, now, account, visibleCount = 0;
   const fixed = cast.map(([id,name,style,x,z])=>({
     id,name,style,x,z,home:{x,z},yaw:0,heading:0,speed:0,trail:[]
   }));
@@ -26,12 +26,12 @@ function attach(ctx) {
   }
   function nearby() {
     if (!player) return null;
-    const n = talking || fixed.find(a=>a.mesh && canSee(a,3) && !(a===lin && guide));
-    if (!n || !canSee(n,talking ? 4 : 3)) return null;
+    const n = talking || fixed.find(a=>a.mesh && !(a===lin && guide) && canSee(a,3));
+    if (!n || (talking && !canSee(n,4))) return null;
     return {id:n.id,name:n.name,distance:distance(n,player),canTalk:true};
   }
   function beginTalk(id) {
-    if (talking || nearby()?.id!==id) return false;
+    if (!id || talking || nearby()?.id!==id) return false;
     talking = fixed.find(n=>n.id===id);
     talking.speed = 0;
     waveUntil = now+1100;
@@ -65,7 +65,7 @@ function attach(ctx) {
     return true;
   }
   function retryGuide(id=lin.id) {
-    if (id!==lin.id || guide?.status!=='blocked') return false;
+    if (id!==lin.id || guide?.status!=='blocked' || !guide.points.length) return false;
     const via = detour(ctx.floor,lin,guide.points[0]);
     if (!via) return false;
     guide.points.unshift(...via);
@@ -104,7 +104,7 @@ function attach(ctx) {
     if (distance(lin,goal)<=2 && distance(player,goal)<=3 && canSee(lin,3)) {
       guide = null;
       lin.pause = now+5000;
-      emit('arrived',lin,{siteId:'library'});
+      emit('arrived',lin,{siteId:'library',position:{x:lin.x,y:lin.y,z:lin.z}});
     }
   }
   function idle(n,dt) {
@@ -170,6 +170,7 @@ function attach(ctx) {
       }
       if (Number.isFinite(n.y)) visible.push(n);
     }
+    visibleCount = visible.length;
     for (const a of pool) {
       if (a.owner && !visible.includes(a.owner)) {
         a.owner.mesh = null;
@@ -210,6 +211,7 @@ function attach(ctx) {
     endTalk(undefined,reason);
     cancelGuide(undefined,reason);
     while (pool.length) release(pool.at(-1));
+    visibleCount = 0;
     crowd.length = 0;
     for (const n of fixed) {
       Object.assign(n,n.home,{speed:0,yaw:0,heading:0,out:false,pause:0,y:undefined});
@@ -265,7 +267,7 @@ function attach(ctx) {
     update,reset,nearby,beginTalk,endTalk,guideTo,cancelGuide,retryGuide,
     move(next) { if (scene!==next) { reset('scene'); scene=next; } },
     dispose() { if (!disposed) { disposed=true; reset('dispose'); } },
-    get count() { return pool.filter(a=>a.root.visible).length; }
+    get count() { return visibleCount; }
   };
 }
 app.attach = attach;

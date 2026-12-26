@@ -38,7 +38,8 @@ const state=env.window.CampusLife.fresh();
 state.weather=0;
 const player=new j(spawn.x,spawn.y,spawn.z);
 const floor=(x,z)=>world.liquid(x,z) ? Infinity : world.floorAt(x,z);
-const actors=new campus.me(), events=[], frames=[];
+const actors=new campus.me(), events=[], frames=[], bus=new EventTarget();
+const updateState={mode:'walk',position:player,disabled:false};
 let lin,t=0;
 const npcs=env.window.CampusNpcWorld.attach({
   ...env.window.CampusLife, budget:()=>6,
@@ -53,10 +54,29 @@ const npcs=env.window.CampusNpcWorld.attach({
     events.push(e.type);
     console.log(t/1000,e.type,e.detail.reason||'');
     assert.notEqual(e.type,'blocked');
+    bus.dispatchEvent(e);
   }}
 });
+// Optional cross-branch check. Drive the real dialogue buttons with an in-memory DOM.
+let social,topic,save,xp=0;
+if (require('fs').existsSync(resolve(__dirname,'npc-social.js'))) {
+  for (const file of ['npc-dialogue.js','npc-social.js']) {
+    vm.runInNewContext(readFileSync(resolve(__dirname,file),'utf8'),env);
+  }
+  const doc={createElement(){
+    return {children:[],appendChild(el){this.children.push(el);},focus(){},remove(){},setAttribute(){}};
+  }};
+  doc.body=doc.createElement();
+  social=env.CampusNpcSocial.attach({
+    window:{document:doc,addEventListener:noop,removeEventListener:noop},
+    profileId:'solo',sites:env.window.CampusLife.sites,events:bus,world:npcs,
+    saveSocial(id,data){xp+=env.CampusNpcSocial.reward(save,data);save=data;return true;}
+  });
+  topic=doc.body.children[0].children[1].children[0].children[4];
+}
 function tick() {
   npcs.update(t,state,player,'walk');
+  social?.update({...updateState,time:t,minute:state.minute,weather:state.weather});
   const p=lin.root.position;
   assert.ok(lin.root.visible && npcs.count<=6);
   assert.equal(p.y,floor(p.x,p.z));
@@ -65,14 +85,16 @@ function tick() {
 }
 tick();
 assert.equal(npcs.nearby().id,'npc-lin');
-assert.ok(npcs.beginTalk('npc-lin'));
+assert.ok(social ? social.interact() : npcs.beginTalk('npc-lin'));
 const start=lin.root.position.clone();
 for (t=50;t<=1500;t+=50) {
   if (t===500) state.minute=465;
   tick();
   assert.ok(lin.root.position.equals(start));
 }
-assert.ok(npcs.guideTo('npc-lin','library'));
+assert.ok(Math.abs(lin.root.rotation.y-Math.atan2(start.x-player.x,start.z-player.z))<.01);
+if (social) { topic.onclick(); assert.equal(save.guide,'active'); }
+else assert.ok(npcs.guideTo('npc-lin','library'));
 const trail=[];
 let maxGap=0,walked=0,prior=start;
 for (;t<=220000;t+=50) {
@@ -104,6 +126,14 @@ for (;t<=220000;t+=50) {
 console.log({walked,maxGap,t,player,lin:lin.root.position});
 assert.deepEqual(events.filter(e=>e!=='talkEnded'),['waiting','resumed','arrived']);
 for (const p of [player,lin.root.position]) assert.ok(Math.hypot(p.x-78.423,p.z+6.154)<=3);
+if (social) {
+  assert.equal(save.guide,'done');
+  assert.equal(save.people['npc-lin'].affinity,8);
+  assert.equal(xp,20);
+  console.log('Social module confirmed arrival and XP',xp);
+  social.dispose();
+}
+frames.push([t,lin.root.position.x,lin.root.position.z,player.x,player.z,lin.root.rotation.y,state.weather,'arrived']);
 npcs.dispose();
 assert.equal(actors.children.length,0);
 if (process.argv[3]) require('node:fs').writeFileSync(process.argv[3],JSON.stringify(frames));

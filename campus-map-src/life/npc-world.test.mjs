@@ -165,3 +165,18 @@ test('car, low power, profile switch, scene and disposal release guide',()=>{
     assert.equal(f.members.size,0);
   }
 });
+
+test('leaving a conversation restores idle behavior on every lifecycle boundary',()=>{
+  for (const reason of ['car','light','account','scene','dispose']) {
+    const f=setup();
+    assert.ok(f.w.beginTalk(id));
+    if (reason==='light') f.state.light=true;
+    if (reason==='account') f.ctx.multi.identity='other';
+    if (reason==='scene') f.w.move({add(){}});
+    else if (reason==='dispose') f.w.dispose();
+    else f.tick(1,reason==='car' ? 'car' : 'walk');
+    assert.equal(f.events.filter(e=>e.type==='talkEnded' && e.reason===reason).length,1);
+    assert.equal(f.w.endTalk(),false);
+    f.w.dispose();
+  }
+});
