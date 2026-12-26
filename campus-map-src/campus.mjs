@@ -1,3 +1,4 @@
+import { createMotionQuality } from './motion-quality.mjs';
 import {alignEast,placeBlock} from './survey-east-grid.mjs';
 import {addTrainingBay,addEastAprons} from './survey-training-bay.mjs';
 import {clearZijinShore} from './survey-zijin-bank.mjs';
@@ -98,6 +99,30 @@ let transition = null;
 let flight = null;
 let topView = null;
 let pending = false;
+const sampleQuality = createMotionQuality();
+const previousPosition = new THREE.Vector3();
+const previousRotation = new THREE.Quaternion();
+const drawingSize = new THREE.Vector2();
+let maximumRatio = 1, havePose = false, movingUntil = -Infinity, settleTimer;
+
+function adjustResolution(time, animating) {
+  const changed = havePose && (previousPosition.distanceToSquared(camera.position) > .001 ||
+    1 - Math.abs(previousRotation.dot(camera.quaternion)) > 1e-7);
+  previousPosition.copy(camera.position);
+  previousRotation.copy(camera.quaternion);
+  havePose = true;
+  if (animating || changed) {
+    movingUntil = time + 420;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(scheduleFrame, 500);
+  }
+  const inMotion = time < movingUntil;
+  renderer.getSize(drawingSize);
+  const {ratio} = sampleQuality(time, inMotion, !touchFlight.matches,
+    drawingSize.x, drawingSize.y, maximumRatio);
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+  return inMotion;
+}
 let sceneTick = null;
 let renderer;
 let camera;
@@ -287,17 +312,20 @@ function frame(time) {
   }
   const moving = flight && updateFlight(time);
   if (!flight) controls.update();
+  const inMotion = adjustResolution(time, moving || transition);
   const animateSky = night && !document.hidden && !reducedMotion.matches &&
     camera.getWorldDirection(forward).y > -Math.sin(camera.fov*Math.PI/360);
   updateDaylight(camera, animateSky ? time/1000 : 0);
   const activity = updateActivity?.(camera,time);
-  const water = updateWater?.(camera,time,night);
+  const water = updateWater?.(camera,time,night,inMotion);
   camera.updateMatrixWorld();
   renderLabel();
-  positionLabels();
-  if (!transition) updateDetails?.update(camera,active?.id);
+  if (inMotion) {
+    if (!placeLabels.hidden) placeLabels.hidden = true;
+  } else positionLabels();
+  if (!inMotion) updateDetails?.update(camera,active?.id);
   syncNightDetails();
-  updateGlazing?.(scene,camera,night,time);
+  updateGlazing?.(scene,camera,night || inMotion,time);
   renderer.render(scene, camera);
   if (nightPass) {
     if (topView === 'moon' && transition) {
@@ -314,7 +342,7 @@ function frame(time) {
     }
   }
   if (transition || moving) scheduleFrame();
-  else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,30);
+  else if ((activity || water) && !pending) sceneTick = setTimeout(scheduleFrame,55);
   else if (animateSky && !pending) sceneTick = setTimeout(scheduleFrame,120);
 }
 
@@ -851,11 +879,11 @@ async function init() {
   flightLabel();
   failureMessage = '当前浏览器无法启动 WebGL 2 三维显示。';
   renderer = new THREE.WebGLRenderer({
-    antialias:true, powerPreference:'high-performance', logarithmicDepthBuffer:true,
+    antialias:!touchFlight.matches && (full || window.devicePixelRatio < 1.5), powerPreference:'high-performance', logarithmicDepthBuffer:true,
   });
   failureMessage = '三维场景初始化失败。';
-  renderer.setPixelRatio(Math.min(2, Math.max(window.devicePixelRatio || 1,
-    !touchFlight.matches && innerWidth*innerHeight < 1900000 ? 1.25 : 1)));
+  maximumRatio = Math.min(1.5, window.devicePixelRatio || 1);
+  renderer.setPixelRatio(maximumRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.075;
@@ -868,7 +896,7 @@ async function init() {
   // Afternoon light reaches the western galleries and tracks across the paving.
   sun.position.set(-486,641,352);
   scene.add(hemi,sun);
-  const daylight = addDaylight(scene,sun,renderer);
+  const daylight = addDaylight(scene,sun,renderer,full);
   updateDaylight = daylight.update;
   camera = new THREE.PerspectiveCamera(49,1,.14,9800);
   controls = new OrbitControls(camera, renderer.domElement);
@@ -1156,6 +1184,7 @@ async function init() {
   }
   if (new URLSearchParams(location.search).get('night')==='1') setNight(true);
   syncNightDetails();
+  adjustResolution(performance.now(), false);
   renderer.render(scene,camera);
   onMediaChange(compactScreen, event => setDirectory(!event.matches));
   byId('buildings').addEventListener('click', () => setDirectory(directory.hidden));

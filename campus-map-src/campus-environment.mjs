@@ -12,7 +12,7 @@ function eastPlaza(x,z){
   return 1-THREE.MathUtils.smoothstep(outside,0,22);
 }
 
-export function addDaylight(scene, sun, renderer) {
+export function addDaylight(scene, sun, renderer, full = true) {
   const { uniforms, stars } = createNightSky(renderer);
   const skyMaterial = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -67,7 +67,7 @@ export function addDaylight(scene, sun, renderer) {
   renderer.shadowMap.autoUpdate = false;
   sun.castShadow = true;
   const mobile=matchMedia('(pointer:coarse),(max-width:700px)').matches;
-  const res=Math.min(renderer.capabilities.maxTextureSize,mobile?2048:4096);
+  const res=Math.min(renderer.capabilities.maxTextureSize,mobile || !full ? 2048 : 4096);
   renderer.shadowMap.type=THREE.PCFShadowMap;
   sun.shadow.mapSize.set(res,res);
   sun.shadow.intensity=.94;

@@ -6,7 +6,15 @@
 
 [微信分享图文 · 今晚，飞去双桥看月亮](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/) 可直接进入沙盘、双桥夜景或鹿鸣苑九楼视角。分享页使用沙盘截图，打开图文时无需下载三维模型。页面与配图在 `share/`，二维码直达沙盘首页。
 
-## 画质和加载
+## 网页端性能和发布
+
+当前 `gh-pages` 包含校园漫游、驾车和 VR。此分支的 `npm run build` 仍生成较早的独立浏览器版本，不能直接覆盖线上站点。下文的自动加载模式和完整模型大小针对该独立版本。线上入口保留手动选择。
+
+- 移动镜头时暂时隐藏地名、简化反射并限制渲染像素。连续慢帧会进一步降低分辨率，停稳约半秒后恢复静止画质和地名。桌面端移动时延后高清分块处理，避免和交互争用主线程。
+- 桌面移动时的像素上限依次为 144 万、92.16 万、57.6 万，静止时为 320 万。触屏或窄窗口对应 96 万、64 万、40 万和 180 万。浏览器像素比上限为 1.5。VR 使用原有渲染路径。
+- 使用 `node --test campus-map-src/motion-quality.test.mjs` 检查分辨率策略。可用 `node campus-map-src/tune-pages.mjs <目录>` 在旧发布提交 `ed3ec62c829cee8f3b6f27b65e718ea6eec1d503` 的干净工作副本中复现本次网页更新。脚本只接受该版程序，重建入口校验值和分段缓存文件。后续更新请基于最新漫游版源码或最新发布版，保留其交互功能。
+
+## 独立版本的画质和加载
 
 电脑打开沙盘时，默认一次加载[全校高清模型](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?quality=full)（下载约 94.5 MiB，解压约 274 MiB）。加载完成后，切换地点、缩放和飞行都无需再下载场景分块。离线单文件版也始终使用完整模型。
 
@@ -125,7 +133,7 @@ blender -b modeling/qishan-campus.blend --python-exit-code 4 --python campus-map
 
 ## 部署
 
-GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模型资源，发布分支保存 `npm run build` 的 `dist/` 成品。它包含 `.nojekyll`，资源路径相对项目入口。修改源码后重新构建，再更新发布分支。
+GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模型资源，发布分支保存带漫游功能的静态成品。它包含 `.nojekyll`，资源路径相对项目入口。上述构建流程适用于独立版本。当前漫游版的发布说明见上文。
 
 校园外形参照校区总平面、[校方道路及建筑资料](https://www.fafu.edu.cn/qsxq/2025/1127/c555a92781/page.htm)、[高德南门点位](https://ditu.amap.com/place/B0FFH9BRU3)和现场照片。地形采用 Mapzen Terrarium 数据。部分通用材质来自 [Poly Haven](https://polyhaven.com/license)。
 

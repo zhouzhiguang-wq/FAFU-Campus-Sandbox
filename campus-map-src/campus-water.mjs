@@ -198,10 +198,10 @@ export function addWaterSurfaces(surfaces, reducedMotion) {
     material.needsUpdate = true;
   }
 
-  return (camera, time, night) => {
+  return (camera, time, night, moving = false) => {
     waterTime.value = reducedMotion.matches ? 0 : time / 1000;
     waterNight.value = Number(night);
-    const nearBank = camera.position.y < (night ? 65 : 22) &&
+    const nearBank = !moving && camera.position.y < (night ? 65 : 22) &&
       bankBounds.some(box => box.distanceToPoint(camera.position) < (night ? 95 : 42));
     reflect?.(nearBank, waterTime.value, night);
     return !reducedMotion.matches && !document.hidden && camera.position.y < 95
