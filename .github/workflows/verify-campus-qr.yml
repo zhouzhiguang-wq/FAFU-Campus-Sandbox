@@ -1,0 +1,57 @@
+name: Verify campus QR landing page
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-campus-qr.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check the public QR destination and viewer files over HTTPS
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const base = new URL('https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/');
+          async function get(path) {
+            const url = new URL(path,base);
+            assert.equal(url.origin,base.origin);
+            assert.ok(url.pathname.startsWith(base.pathname));
+            const response = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(25000)});
+            assert.equal(response.status,200,url.href+' '+response.status);
+            const body = Buffer.from(await response.arrayBuffer());
+            assert.ok(body.length>0);
+            console.log(response.status,url.pathname,body.length);
+            return body;
+          }
+          for(let n=0;n<5;n++){
+            try {
+              const home = (await get('./')).toString();
+              assert.ok(home.includes('id="life-launch"') && home.includes('id="qr-help"') && home.includes('value="'+base.href+'"'));
+              const assets=JSON.parse(home.match(/window\.campusBoot, (\[\{"title":"三维程序".*?\}\]), \{"features"/)[1]);
+              assert.equal(assets.length,2);
+              for(const file of assets) {
+                const body=await get(file.url);
+                assert.equal(createHash('sha256').update(body).digest('hex'),file.sha256);
+              }
+              const scripts=JSON.parse(home.match(/window\.campusLifeFiles=(\[.*?\])</)[1]);
+              assert.ok(scripts.some(s=>s.includes('npc-world.js')) && scripts.some(s=>s.includes('npc-social.js')));
+              const local=Array.from(home.matchAll(/(?:src|href)="(\.\/assets\/[^"]+\.(?:css|js)\?v=\w+)"/g),m=>m[1]);
+              for (const path of new Set([...scripts,...local])) {
+                const data=await get(path);
+                assert.ok(!/^\s*</.test(data.toString('utf8',0,80)));
+                if(path.startsWith('./assets/life/')) assert.ok(createHash('sha256').update(data).digest('hex').startsWith(new URL(path,base).searchParams.get('v')));
+              }
+              await get('share/qr.png');
+              await get('share/day/poster.jpg');
+              break;
+            } catch(error){
+              if(n===4)throw error;
+              console.log(error.message);
+              await new Promise(resolve=>setTimeout(resolve,12000));
+            }
+          }
+          NODE
