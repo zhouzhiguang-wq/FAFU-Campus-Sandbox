@@ -1,0 +1,30 @@
+.npc-social {
+  position:fixed; inset:0; z-index:120; pointer-events:none;
+  color:#f4fff9; font:15px/1.55 system-ui,sans-serif;
+  --bottom:max(18px,env(safe-area-inset-bottom));
+}
+.npc-social [hidden],.npc-social[hidden]{display:none!important}
+.npc-social button {
+  min-height:44px; border:1px solid #ffffff40; border-radius:14px;
+  background:#234742; color:inherit; padding:9px 14px; cursor:pointer;
+  font:inherit; touch-action:manipulation; pointer-events:auto;
+}
+.npc-social button:focus-visible {outline:3px solid #ffda80}
+.npc-social button:first-of-type {background:#a6f2c9;color:#10352f;font-weight:650}
+.npc-social .npc-bar,.npc-social article {
+  position:absolute; left:50%; transform:translateX(-50%); width:max-content;
+  max-width:calc(100% - 24px); display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+  justify-content:center;
+}
+.npc-social .npc-bar {bottom:calc(var(--bottom) + 76px)}
+.npc-social aside {background:#112e29ed; padding:8px 13px; border-radius:14px}
+.npc-social section {position:absolute;inset:0;pointer-events:auto;background:#03191440}
+.npc-social article {
+  bottom:var(--bottom); box-sizing:border-box; width:400px; padding:18px;
+  max-height:calc(100% - 2 * var(--bottom)); overflow:auto; pointer-events:auto;
+  background:#102c29fa; border:1px solid #b2fbd55c; border-radius:22px;
+  box-shadow:0 8px 40px #021b1840; justify-content:flex-start;
+}
+.npc-social strong {font-size:19px}
+.npc-social small {color:#b2eed5}
+.npc-social p {width:100%;margin:4px 0 10px;white-space:pre-line}
