@@ -70,106 +70,15 @@ function credit(s,data){
   s.badges=s.badges.sort().slice(-18);
   return count;
 }
-// Build once from the corrected minimap centerlines. Preserve explicit road junctions.
-function network(roads){
-  const nodes=new Map(),paths=new Map();
-  function node(x,z){
-    const k=x.toFixed(2)+','+z.toFixed(2);
-    if(!nodes.has(k))nodes.set(k,{x,z,links:[]});
-    return nodes.get(k);
-  }
-  for(const {pts,kind} of roads){
-    if(kind==='external')continue;
-    let prev;
-    for(const [x,z] of pts){
-      const n=node(x,z);
-      if(prev&&prev!==n){
-        const len=Math.hypot(x-prev.x,z-prev.z);
-        prev.links.push([n,len]);n.links.push([prev,len]);
-      }
-      prev=n;
-    }
-  }
-  const all=[...nodes.values()];
-  const near=id=>all.reduce((a,n)=>!a||dist(n,id)<dist(a,id)?n:a,null);
-  function route(start,end){
-    const key=start+end;if(paths.has(key))return paths.get(key);
-    const first=near(start),last=near(end);
-    if(!first||!last)return null;
-    const queue=[first],d=new Map([[first,0]]),parent=new Map();
-    while(queue.length){
-      queue.sort((a,b)=>d.get(b)-d.get(a));
-      const n=queue.pop();if(n===last)break;
-      for(const [v,w] of n.links){
-        const total=d.get(n)+w;
-        if(total<(d.get(v)??Infinity)){d.set(v,total);parent.set(v,n);queue.push(v);}
-      }
-    }
-    let line=[];
-    if(d.has(last))for(let n=last;n;n=parent.get(n))line.unshift(n);
-    if(line.length<2&&last.links.length)line=[last.links[0][0],last];
-    const lengths=[0];
-    for(let i=1;i<line.length;i++)lengths.push(lengths[i-1]+Math.hypot(line[i].x-line[i-1].x,line[i].z-line[i-1].z));
-    const result=lengths.at(-1)>0?{line,lengths,len:lengths.at(-1)}:null;
-    paths.set(key,result);return result;
-  }
-  return route;
-}
-function sample(path,d){
-  const {line,lengths}=path;
-  let i=1;while(i<line.length-1&&lengths[i]<d)i++;
-  const a=line[i-1],b=line[i],f=(d-lengths[i-1])/(lengths[i]-lengths[i-1]);
-  return {x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,yaw:Math.atan2(a.x-b.x,a.z-b.z)};
-}
-function people(ctx){
-  const route=network(ctx.roads),pool=[],students=[],styles=['teal','orange','purple','blue','red','green'];
-  let scene=ctx.scene,phase='',last=-Infinity;
-  function reset(){for(const a of pool){a.root.removeFromParent();a.dispose();}pool.length=0;}
-  function update(t,s,pos,mode){
-    if(s.light||mode!=='walk'){if(pool.length)reset();last=t;return;}
-    if(t-last<(ctx.mobile?100:66))return;
-    const dt=Math.min(.25,(t-last)/1000);last=t;
-    const {id,weather}=period(s),wet=weather===2;
-    if(phase!==id){
-      phase=id;students.length=0;
-      for(const start of Object.keys(sites)){
-        if(start===id)continue;
-        const path=route(start,id);if(!path)continue;
-        const count=Math.min(18,Math.max(2,Math.ceil(path.len/36)));
-        for(let i=0;i<count;i++)students.push({path,d:path.len*(i+.25)/count,speed:1.06+(i%5)*.105});
-      }
-    }
-    const nearby=[];
-    for(const n of students){
-      n.d+=dt*n.speed*(wet?1.32:1);
-      if(n.d>n.path.len+8)n.d=0;
-      if(n.d>=n.path.len)continue;
-      const p=sample(n.path,n.d),range=Math.hypot(pos.x-p.x,pos.z-p.z);
-      if(range<(ctx.mobile?40:62)&&range>1.1)nearby.push({...p,range,n});
-    }
-    nearby.sort((a,b)=>a.range-b.range);
-    const visible=[];
-    for(const p of nearby){
-      if(visible.length>=(ctx.mobile?3:6))break;
-      if(visible.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.5))continue;
-      p.y=ctx.floor(p.x,p.z);
-      if(!Number.isFinite(p.y))continue;
-      visible.push(p);
-    }
-    for(const a of pool){a.root.visible=false;if(!visible.some(p=>p.n===a.student))a.student=null;}
-    for(const p of visible){
-      let a=pool.find(b=>b.student===p.n)||pool.find(b=>!b.student);
-      if(!a){a=ctx.avatar(styles[pool.length]);pool.push(a);scene.add(a.root);}
-      a.student=p.n;a.root.visible=true;
-      a.root.position.set(p.x,p.y,p.z);a.root.rotation.y=p.yaw;
-      a.animate(dt,p.n.speed*(wet?1.32:1),false,'walk');
-      a.umbrella.visible=wet;
-    }
-  }
-  return {update,reset,move(next){scene=next;for(const a of pool)scene.add(a.root);}};
+const {network,sample,people}=window.CampusNpcFallback({sites,period,dist});
+function budget(mobile,pressure=0){
+  return (mobile?[3,2,1]:[6,4,2])[pressure]??1;
 }
 function attach(ctx){
-  const {multi}=ctx,npcs=people(ctx);
+  const {multi}=ctx;
+  const events=new EventTarget();
+  const worldContext={...ctx,events,sites,period,dist,network,sample,budget:pressure=>budget(ctx.mobile,pressure)};
+  const npcs=window.CampusNpcWorld?.attach?.(worldContext)??people(worldContext);
   const node=(tag,text='',parent)=>{const n=document.createElement(tag);n.textContent=text;parent?.append(n);return n;};
   const hud=document.getElementById('walk-hud'),rain=node('div','',hud);
   rain.className='life-sky';rain.hidden=true;
@@ -203,32 +112,51 @@ function attach(ctx){
   const info=node('p','',panel);
   node('small','模拟时间每秒前进 1 分钟。生活活动按模拟日刷新，双人任务按北京时间零点刷新。方向为直线方位，请沿道路通行。',panel);
   const storage=node('small','',panel);
+  if(ctx.stop)node('button','退出生活，继续漫游',panel).onclick=ctx.stop;
+  let social=null,relations={};
+  function saveSocial(profile,data){
+    if(!alive||key!==profile||key!==profileKey())return false;
+    try{
+      const copy=JSON.parse(JSON.stringify(data));
+      if(!copy||typeof copy!=='object'||Array.isArray(copy))return false;
+      s.xp+=window.CampusNpcSocial?.reward?.(relations,copy)||0;
+      relations=copy;return save();
+    }catch{return false;}
+  }
+  function profileKey(){return 'fafu:life:v1:'+(multi?.identity||'solo');}
+  function setupSocial(){
+    social?.dispose?.();
+    social=window.CampusNpcSocial?.attach?.({hud,events,world:npcs,sites,profileId:key,
+      data:JSON.parse(JSON.stringify(relations)),saveSocial,onOpen:ctx.onOpen});
+  }
   let key='',s,pos,mode,yaw=0,time=0,lastPaint=-Infinity,lastSave=0,target=null,alive=true,
       stampDay=null,pending='',deadline=0,ready=false,requesting=false,version=0;
   function save(){
-    if(!s)return;
-    try{localStorage.setItem(key,JSON.stringify(s));storage.textContent='已保存到此浏览器 · '+(key.endsWith(':solo')?'单人':'联机角色');}
-    catch{storage.textContent='浏览器存储不可用，进度仅保留到本次退出';}
+    if(!s)return false;
+    try{localStorage.setItem(key,JSON.stringify({...s,social:relations}));storage.textContent='已保存到此浏览器 · '+(key.endsWith(':solo')?'单人':'联机角色');return true;}
+    catch{storage.textContent='浏览器存储不可用，进度仅保留到本次退出';return false;}
   }
   function switchSave(){
-    const next='fafu:life:v1:'+(multi?.identity||'solo');
+    const next=profileKey();
     if(next===key)return;
-    save();key=next;version++;ready=false;pending='';requesting=false;stampDay=null;
+    social?.dispose?.();social=null;npcs.endTalk?.();save();key=next;version++;ready=false;pending='';requesting=false;stampDay=null;
     let raw;try{raw=localStorage.getItem(key);}catch{}
-    s=restore(raw);target=null;weather.selectedIndex=s.weather+1;
+    s=restore(raw);relations={};
+    try{const v=JSON.parse(raw)?.social;if(v&&typeof v==='object'&&!Array.isArray(v))relations=v;}catch{}
+    setupSocial();target=null;weather.selectedIndex=s.weather+1;
     note.textContent='靠近地点 20 米内可互动，点击「看方向」可查看方位。';save();
   }
   function show(v){
     panel.hidden=!v;toggle.setAttribute('aria-expanded',String(v));
-    if(v){ctx.onOpen();paint();close.focus();}else toggle.focus({preventScroll:true});
+    if(v){social?.close?.();ctx.onOpen();paint();close.focus();}else toggle.focus({preventScroll:true});
   }
-  const hide=()=>show(false);
+  const hide=()=>{if(!panel.hidden)show(false);social?.close?.();};
   app.close=hide;toggle.onclick=()=>{if(!multi?.open)show(panel.hidden);};close.onclick=hide;
   panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.code==='KeyL'&&!e.repeat))hide();});
   low.onclick=()=>{s.light=!s.light;save();paint();};
   weather.onchange=()=>{s.weather=weather.selectedIndex-1;save();paint();};
   function receive(data){
-    if(!alive||!multi?.ready||!data||!Number.isInteger(data.day)||!Array.isArray(data.stamps))return;
+    if(!alive||key!==profileKey()||!multi?.ready||!data||!Number.isInteger(data.day)||!Array.isArray(data.stamps))return;
     stampDay=data.day;
     if(credit(s,data)){note.textContent='双人同行完成，已收下纪念章和经验。';save();}
     if(s.badges.includes(stampDay+':'+pending))pending='';
@@ -286,23 +214,29 @@ function attach(ctx){
   switchSave();
   const flush=()=>save();window.addEventListener('pagehide',flush);
   return {
-    get open(){return !panel.hidden;},toggle:toggle.onclick,move:npcs.move,
+    get open(){return !panel.hidden||!!social?.open;},
+    get count(){return npcs.count||0;},get light(){return s.light;},
+    toggle:toggle.onclick,move:npcs.move,
+    interact(){return !s.light&&mode==='walk'&&panel.hidden&&!!social?.interact?.();},
     update(p,k,t,m,speed){
       switchSave();pos=p;mode=m;yaw=k;
       if(multi?.ready&&!ready){ready=true;request();}
       if(!multi?.ready&&ready){ready=false;pending='';version++;requesting=false;}
       if(time&&!document.hidden)advance(s,limit((t-time)/1000,1),m==='walk'&&speed>3);
       time=t;
-      if(!document.hidden)npcs.update(t,s,p,m);
+      if(!document.hidden){
+        npcs.update(t,s,p,m);
+        social?.update?.({time:t,minute:s.minute,weather:period(s).weather,position:p,mode:m,disabled:s.light,menuOpen:!panel.hidden||!!multi?.open||!!ctx.navOpen?.()});
+      }
       if(t-lastPaint>330){paint();lastPaint=t;}
       if(t-lastSave>10000){save();lastSave=t;}
     },
     dispose(){
-      alive=false;save();window.removeEventListener('pagehide',flush);multi?.subscribe?.(null);
+      social?.dispose?.();alive=false;save();window.removeEventListener('pagehide',flush);multi?.subscribe?.(null);
       if(app.close===hide)delete app.close;
-      npcs.reset();for(const n of [rain,toggle,compass,panel])n.remove();
+      npcs.dispose();for(const n of [rain,toggle,compass,panel])n.remove();
     }
   };
 }
-Object.assign(app,{attach,fresh,restore,advance,action,period,credit,network,sample,people,sites});
+Object.assign(app,{attach,fresh,restore,advance,action,period,credit,network,sample,people,sites,budget});
 })(window.CampusLife={});

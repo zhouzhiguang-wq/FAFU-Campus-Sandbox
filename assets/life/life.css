@@ -27,8 +27,8 @@
 .touch-flying #walk-hud .life-book{top:3%;max-height:94%;right:3%}
 .touch-flying #walk-hud .life-compass{top:30%;max-width:46%;font-size:11px}
 
-body.on-foot .multi-ui{left:auto;right:14px;top:144px}
-body.touch-flying .multi-ui{left:auto;right:10px;top:163px}
+
 .life-book{user-select:none}
 body:has(.life-book:not([hidden])) .multi-ui{display:none}
-@media(max-height:480px){body.touch-flying .multi-ui{top:116px;right:148px}}
+#walk-hud .life-entry{display:none}
+#walk-hud .life-book{z-index:90}
