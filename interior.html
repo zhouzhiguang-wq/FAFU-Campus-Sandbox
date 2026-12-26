@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>校园室内体验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10251f;color:#effaf4;font:15px system-ui,sans-serif}header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px}h1{font-size:20px;margin:0}a{color:#b5f6d4}button,select{font:inherit;background:#214c3d;color:white;border:1px solid #719c85;border-radius:10px;padding:8px 12px;cursor:pointer}main{position:relative;max-width:1400px;margin:auto}canvas{display:block;width:100%;height:min(72vh,720px);touch-action:none;background:#c5d5c7}#info{padding:12px 16px;min-height:58px}#controls{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px}#controls button{touch-action:none;user-select:none}#controls button:active{background:#428464}.note{font-size:13px;color:#b8d1c1}#prompt{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#10251edb;border-radius:10px;padding:8px 14px;pointer-events:none}
+</style></head><body>
+<header><a href="./">返回校园沙盘</a><h1>校园室内体验</h1><select id="room" aria-label="选择室内场景"><option value="library">博文图书馆</option><option value="dining">子衿餐厅</option></select></header>
+<main><canvas id="scene" aria-label="室内第一人称视图"></canvas><div id="prompt" role="status">靠近设施后互动</div></main>
+<div id="controls"><button data-key="left">向左转</button><button data-key="forward">前进</button><button data-key="back">后退</button><button data-key="right">向右转</button><button id="use">互动 E</button><button id="reset">重置位置</button></div>
+<div id="info"><div id="message" role="status">使用 WASD 移动，鼠标拖动或方向键转向，E 互动。</div><p class="note">室内布局为交互演示方案，尚未依据真实楼层图复原。座位、书架和餐台可互动。</p></div>
+<script src="./interior.js"></script></body></html>
