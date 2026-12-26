@@ -119,6 +119,7 @@ function attach(ctx){
     try{
       const copy=JSON.parse(JSON.stringify(data));
       if(!copy||typeof copy!=='object'||Array.isArray(copy))return false;
+      s.xp+=window.CampusNpcSocial?.reward?.(relations,copy)||0;
       relations=copy;return save();
     }catch{return false;}
   }
@@ -225,7 +226,7 @@ function attach(ctx){
       time=t;
       if(!document.hidden){
         npcs.update(t,s,p,m);
-        social?.update?.({time:t,minute:s.minute,weather:period(s).weather,position:p,mode:m,disabled:s.light||!panel.hidden||!!multi?.open||!!ctx.navOpen?.()});
+        social?.update?.({time:t,minute:s.minute,weather:period(s).weather,position:p,mode:m,disabled:s.light,menuOpen:!panel.hidden||!!multi?.open||!!ctx.navOpen?.()});
       }
       if(t-lastPaint>330){paint();lastPaint=t;}
       if(t-lastSave>10000){save();lastSave=t;}

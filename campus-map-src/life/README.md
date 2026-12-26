@@ -9,9 +9,17 @@
 ```sh
 node --test campus-map-src/life/*.test.mjs campus-map-src/multiplayer/server.test.mjs
 node campus-map-src/life/build.mjs ../pages
+node campus-map-src/phase-one/check-movement.cjs ../pages
+node campus-map-src/life/npc-demo.cjs ../pages
 ```
 
 只在核对 gh-pages 最新提交并对比差异后提交构建产物。脚本校验基础三维程序及替换位置，在两个入口更新同一份清单。仓库若有后续渲染改动，先更新基线和适配器，再重建。
+
+## 北门到图书馆
+
+在北门靠近林同学到 3 米内，按 E 或点提示，选择「带我去图书馆」。落后 8 米时林同学停下，追到 4 米内继续。打开日程切换模拟天气不会取消带路。双方到达门口后，好感增加 8，经验增加 20，关系和经验一次写入同一个浏览器角色档。中途刷新后可重新找林同学恢复带路。另可在图书馆找陈学姐，在田径场找王同学。后两位目前提供对话。
+
+[查看模拟路线](npc-behaviour.md) · [对话与存档](npc-social.md)
 
 ## B 同学接口
 
@@ -23,13 +31,13 @@ node campus-map-src/life/build.mjs ../pages
 
 提供 npc-social.js，可选 npc-dialogue.js 和 npc-social.css。导出 window.CampusNpcSocial.attach({hud,events,world,sites,profileId,data,saveSocial,onOpen})。面板打开时调用 onOpen 释放鼠标锁。data 为当前角色社交存档副本，用 saveSocial(profileId,data) 写回。返回 false 表示旧身份或保存失败。切换身份时会销毁旧实例。不要另写主存档。
 
-返回 open 布尔值、interact()、close()、update({time,minute,weather,position,mode,disabled})、dispose()。E 触发 interact，手机按钮由 C 提供。打开面板时阻止按键冒泡。disabled 时关闭互动。window.CampusNpcSocial 可未安装，保留原有六地标活动与双人打卡。
+返回 open 布尔值、interact()、close()、update({time,minute,weather,position,mode,disabled})、dispose()。E 触发 interact，手机按钮由 C 提供。打开面板时阻止按键冒泡。disabled 时关闭互动。menuOpen 只隐藏提示并关闭当前对话，保留同行。saveSocial 对 active 变为 done 的任务只结算一次。window.CampusNpcSocial 可未安装，保留原有六地标活动与双人打卡。
 
 ## 验收操作
 
 1. 同一台电脑或手机固定画质、视角和路线，预热后按 P。分别测试普通漫游、开启生活、开启生活省电。每组从北门沿同一路线移动，另测驾车和图书馆雨天停留，每项重复三次。
 2. 点「测 60 秒」，结束后点「导出结果」。记录按步行、驾车、静止、停车分开。切到后台、切换省电或退出生活会取消当前采样。JSON 仅含性能汇总与窗口尺寸，不含角色名、聊天或位置。
 3. 查看各组帧间隔中位数对应的 FPS、第 95 百分位帧时间、超过 50 毫秒的帧数及最大行人数。静止状态主动限帧，单独看待。桌面 60、手机 30 FPS 是目标。相同路线的移动帧率中位数下降超过 10% 时暂停默认开启生活。
-4. 验证连续开关生活、换场景、上下车、退出重进后模型与事件不重复。两个身份分别存读。检查 G 导航、H 联机、L 生活、P 性能及移动触控。B、C 的业务测试分别由各自分支补齐。
+4. 验证连续开关生活、换场景、上下车、退出重进后模型与事件不重复。两个身份分别存读。检查 G 导航、H 联机、L 生活、P 性能及移动触控。验收脚本覆盖 NPC 互动、带路、切换天气后继续同行及退出重进的经验校验。
 
 多人服务需独立部署，使用同目录上级 multiplayer 中的新版服务。浏览器本地进度依旧按单人与各联机角色隔离。

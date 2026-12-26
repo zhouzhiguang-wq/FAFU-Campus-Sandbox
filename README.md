@@ -165,4 +165,4 @@ GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模
 
 ## 校园生活体验版
 
-[独立入口](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/life.html)支持户外日程、角色状态、天气、双人任务和本地成长存档。按 L 查看日程，按 H 联机。详见[玩法与构建](campus-map-src/life/README.md)。
+从[首页](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/)选择「校园生活」，或在漫游中按 L 开启。靠近北门林同学按 E 可邀请带路。按 P 查看帧率和行人数，按 H 联机。普通漫游按需加载生活模块，保留[原入口](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/life.html)。角色成长与好感存在当前浏览器，双人任务需要联机服务。详见[玩法、测试与构建](campus-map-src/life/README.md)。
