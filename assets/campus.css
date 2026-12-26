@@ -770,6 +770,92 @@ body:not(.touch-flying) #walk-hud #walk-rotate, #walk-stick, #walk-run, #map[dat
   pointer-events:none; font-size:12px; color:white; background:#112d29b3;
   padding:5px 10px; white-space:nowrap; border-radius:14px;
 }
-#map[data-stage="overview"][data-steering] .walk-controls::after { content:"停步后继续加载细节"; }
+#map[data-stage="overview"][data-steering] .walk-controls::after { content:"停下后继续加载细节"; }
 #map[data-stage="overview"][data-detail-failed] .walk-controls::after { content:"当前为简化场景"; }
 #map[data-stage="overview"] #walk-hud:has(#walk-message:not(:empty)) .walk-controls::after { display:none; }
+
+/* Controls stay in screen space when the phone surface is turned manually. */
+#walk-hud [hidden], #walk-hud:not([data-travel="car"]) #drive-tips,
+#walk-hud:not([data-travel="walk"]) :is(#walk-stick,#walk-run,#walk-tips),
+body:not(.touch-flying) #drive-pad,.touch-flying #drive-tips { display:none!important; }
+#walk-hud #walk-interact:not([hidden]) {
+  position:absolute; right:var(--edge); top:54%; display:flex; gap:9px; align-items:center;
+  min-height:49px; padding:9px 14px; border-radius:12px; color:white;
+  background:linear-gradient(115deg,#0c322de8,#132a2be8); border-color:#bcf6dc98;
+  box-shadow:inset 3px 0 #a1f9d3,0 3px 15px #001c1840; font-weight:600;
+}
+#walk-hud #walk-interact svg { width:24px; height:24px; color:#bbffe4; }
+#walk-hud #walk-interact:active { background:#267a61; }
+#walk-hud #walk-interact kbd,#drive-tips kbd {
+  display:inline-block; font:600 12px/1.55 system-ui; padding:0 6px; border-radius:4px;
+  background:#ffffff29; border:1px solid #ffffff87; border-bottom-width:2px;
+}
+#walk-hud #walk-interact kbd { color:#102f28; background:#daffef; font-size:14px; }
+#drive-tips {
+  display:flex; align-items:center; justify-content:center; gap:13px; flex-wrap:wrap;
+  position:absolute; bottom:var(--edge); right:var(--edge); padding:10px 13px;
+  max-width:calc(100% - 260px); font-size:13px; border-radius:10px; background:var(--glass);
+  pointer-events:none; box-shadow:var(--shadow);
+}
+#walk-depth,#walk-dash {
+  position:absolute; left:var(--edge); bottom:calc(var(--edge) + clamp(133px,19.5vmin,210px) + 16px);
+  display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 14px;
+  background:var(--glass); box-shadow:var(--shadow); border:1px solid #effff65c;
+  border-radius:12px; font-variant-numeric:tabular-nums; overflow:hidden; pointer-events:none;
+}
+#walk-depth { background:#0a3544d9; color:#d4f4ff; }
+#walk-hud #walk-depth svg { color:#81e5f5; }
+#walk-dash { width:clamp(133px,19.5vmin,210px); }
+#walk-kmh { font:italic 700 30px/1.1 system-ui; letter-spacing:-.035em; min-width:1.3em; text-align:right; }
+#walk-gear { display:grid; place-items:center; width:24px; height:24px; border-radius:5px;
+  font-weight:800; font-size:15px; background:#b0ffdc; color:#153c30; }
+#walk-dash small { color:#c9dbd8; font:600 11px/1.2 system-ui; }
+#walk-dash i { position:absolute; bottom:0; left:0; width:100%; height:3px; background:#9ff6d2;
+  transform-origin:left; transform:scaleX(var(--speed,0)); }
+#walk-dash.braking i,#walk-dash.braking #walk-gear { background:#ffbf97; }
+body:not(.touch-flying) #walk-message { bottom:calc(var(--edge) + 78px); }
+.touch-flying #walk-hud #walk-interact:not([hidden]) {
+  top:auto; right:calc(var(--right-gap) + 9px); bottom:calc(var(--base) + var(--disk) + 8px);
+  min-height:45px; padding:8px 13px; font-size:13px; gap:6px;
+}
+.touch-flying #walk-hud #walk-interact kbd { display:none; }
+.touch-flying :is(#walk-depth,#walk-dash) {
+  left:50%; transform:translateX(-50%); bottom:var(--base);
+  width:auto; padding:6px 10px; gap:6px; font-size:12px; white-space:nowrap;
+}
+.touch-flying #walk-kmh { font-size:23px; }
+.touch-flying #walk-gear { font-size:13px; width:20px; height:20px; }
+.touch-flying #drive-pad {
+  --btn:clamp(56px,16vmin,83px);
+  position:absolute; inset:0; pointer-events:none;
+}
+.drive-turn,.drive-pedals { display:grid; position:absolute; grid-template-columns:repeat(2,var(--btn)); gap:12px; }
+.drive-turn { left:calc(var(--left-gap) + 8px); bottom:calc(var(--base) + 13px); }
+.drive-pedals { right:calc(var(--right-gap) + 8px); bottom:var(--base); }
+#walk-hud [data-car] {
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  width:var(--btn); height:var(--btn); pointer-events:auto; touch-action:none; border-radius:50%;
+  background:#172a2c9e; border:2px solid #fffc; font-size:clamp(10px,2.7vmin,13px); font-weight:600;
+  box-shadow:0 2px 10px #0018134d,inset 0 0 0 3px #ffffff10; line-height:1.15;
+}
+#walk-hud [data-car] svg { width:42%; height:42%; stroke-width:2.7; pointer-events:none; }
+#walk-hud .drive-turn svg { width:60%; height:60%; }
+#walk-hud [data-car="gas"] { background:#0d624dc4; }
+#walk-hud [data-car="boost"] { color:#ffe1a0; border-color:#ffdf9de6; }
+#walk-hud [data-car].pressed { transform:scale(.94); background:#b5fada; color:#123927; }
+#walk-hud :is([data-car="hand"],[data-car="reverse"]).pressed { background:#ffc696; }
+.touch-flying #walk-hud[data-travel="car"] #walk-interact:not([hidden]){
+  bottom:calc(var(--base) + clamp(56px,16vmin,83px)*2 + 27px);
+}
+.touch-flying [data-layout="portrait"] #walk-dash { bottom:calc(var(--base) + clamp(56px,16vmin,83px)*2 + 29px); }
+.touch-flying [data-layout="portrait"] #walk-depth { bottom:calc(var(--base) + var(--disk) + 22px); }
+.touch-flying [data-layout="portrait"] #walk-hud .walk-controls { gap:4px; }
+.touch-flying [data-layout="portrait"] #walk-hud .walk-controls button { min-width:41px; height:42px; }
+.touch-flying [data-layout="portrait"] #walk-hud .walk-place strong {
+  max-width:calc(100 * var(--w) - var(--left-gap) - var(--right-gap) - 235px);
+}
+.touch-flying [data-layout="landscape"] #walk-hud[data-travel="car"] #walk-message { bottom:calc(var(--base) + 52px); }
+@media (max-width:350px){
+  .touch-flying [data-layout="portrait"] #walk-hud .walk-controls button { min-width:38px; height:40px; }
+  .touch-flying [data-layout="portrait"] #walk-hud .walk-place strong { max-width:74px; font-size:16px; }
+}
