@@ -156,3 +156,7 @@ GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模
 - 运行 `node --test campus-map-src/phase-one/campus-assist.test.mjs` 检查导航逻辑。
 
 发布版基于 gh-pages 提交 `3e343d64fcc54b45b41b559461a6e7e7f5d266e1`。从该提交的干净工作副本运行 `node campus-map-src/phase-one/build-phase-one.mjs <工作副本目录>` 可重建本次增量。脚本会核对原始程序哈希。普通 npm build 仍生成独立浏览版本。
+
+## 多人校园试用版
+
+新增角色预设、实时同屏、好友申请与邀请、附近聊天、挥手和本地合照。联机需要独立运行 Node 服务，GitHub Pages 只托管网页。服务启动、测试和发布步骤见 [多人校园说明](campus-map-src/multiplayer/README.md)。
