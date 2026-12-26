@@ -20,6 +20,40 @@ export function createCampusServer({database=':memory:',origins=['https://zhouzh
     CREATE TABLE IF NOT EXISTS friends(a TEXT NOT NULL,b TEXT NOT NULL,status TEXT NOT NULL,PRIMARY KEY(a,b));
     CREATE TABLE IF NOT EXISTS invites(id TEXT PRIMARY KEY, sender TEXT NOT NULL, recipient TEXT NOT NULL, x REAL, y REAL, z REAL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS blocks(a TEXT NOT NULL,b TEXT NOT NULL,PRIMARY KEY(a,b));`);
+  db.exec('CREATE TABLE IF NOT EXISTS stamps(player TEXT, day INTEGER, spot TEXT, PRIMARY KEY(player,day,spot))');
+  const waiting=new Map();
+  const locations={gate:[37.22,-333.23],library:[78.423,-6.154],track:[5.46,106.85]};
+  const today=()=>Math.floor((Date.now()+8*3600000)/86400000);
+  const awards=db.prepare('SELECT day,spot FROM stamps WHERE player=? ORDER BY day DESC LIMIT 12');
+  function progress(id){
+    return {day:today(),stamps:awards.all(id)};
+  }
+  function checkpoint(id,spot,res){
+    if(!Object.hasOwn(locations,spot)||typeof spot!=='string')return json(res,400,{error:'未知任务'});
+    const [x,z]=locations[spot],now=Date.now(),day=today();
+    function present(who){
+      const p=states.get(who);
+      return streams.has(who)&&p&&p.mode==='walk'&&now-p.time<5000&&Math.hypot(p.x-x,p.z-z)<=20&&Math.abs(p.y)<6;
+    }
+    const stamped=who=>db.prepare('SELECT 1 FROM stamps WHERE player=? AND day=? AND spot=?').get(who,day,spot);
+    if(!present(id))return json(res,409,{error:'请步行到打卡点 20 米内，待位置同步后再试'});
+    if(stamped(id))return json(res,200,progress(id));
+    waiting.delete(id);
+    for(const [other,entry] of waiting){
+      if(entry.until<now||entry.day!==day){waiting.delete(other);continue;}
+      if(entry.spot!==spot||other===id||!present(other)||!near(states.get(id),states.get(other),12)
+        ||blocked(id,other)||stamped(other))continue;
+      const insert=db.prepare('INSERT INTO stamps VALUES(?,?,?)');
+      db.exec('BEGIN IMMEDIATE');
+      try{insert.run(id,day,spot);insert.run(other,day,spot);db.exec('COMMIT');}
+      catch(error){db.exec('ROLLBACK');throw error;}
+      waiting.delete(other);
+      notify(other,'stamps',progress(other));notify(id,'stamps',progress(id));
+      return json(res,200,progress(id));
+    }
+    waiting.set(id,{spot,day,until:now+30000});
+    return json(res,202,{...progress(id),waiting:true});
+  }
   const byId=db.prepare('SELECT * FROM users WHERE id=?'), byCode=db.prepare('SELECT * FROM users WHERE code=?');
   const byHash=db.prepare('SELECT * FROM users WHERE hash=?');
   const streams=new Map(), states=new Map(), permits=new Map(), rates=new Map();
@@ -91,10 +125,11 @@ export function createCampusServer({database=':memory:',origins=['https://zhouzh
         if(group.size>=2||streams.size>50){if(!group.size)streams.delete(id);return json(res,503,{error:'房间已满'});}
         res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-cache, no-transform','connection':'keep-alive','x-accel-buffering':'no'});
         group.add(res);send(res,'ready',{user:publicUser(user)});send(res,'snapshot',snapshot(id));
-        req.on('close',()=>{group.delete(res);if(!group.size){streams.delete(id);states.delete(id);notifyFriends(id);}});
+        req.on('close',()=>{group.delete(res);if(!group.size){streams.delete(id);states.delete(id);waiting.delete(id);notifyFriends(id);}});
         notifyFriends(id);return;
       }
       if(!limit('user:'+id,420))return json(res,429,{error:'请求过于频繁'});
+      if(path==='/life'&&req.method==='GET')return json(res,200,progress(id));
       if(path==='/social'&&req.method==='GET'){
         const friends=db.prepare("SELECT a,b FROM friends WHERE status='accepted' AND (a=? OR b=?)").all(id,id)
           .map(f=>byId.get(f.a===id?f.b:f.a)).filter(u=>u&&!blocked(id,u.id)).map(u=>({...publicUser(u),online:streams.has(u.id)}));
@@ -105,6 +140,11 @@ export function createCampusServer({database=':memory:',origins=['https://zhouzh
       }
       if(req.method!=='POST')return json(res,404,{error:'未找到接口'});
       const data=await body(req);
+      if(path==='/life'){
+        if(!limit('life:'+id,15))return json(res,429,{error:'请稍后再试'});
+        if(data.cancel){waiting.delete(id);return json(res,200,progress(id));}
+        return checkpoint(id,data.spot,res);
+      }
       if(path==='/profile'){
         if(!validName(data.name)||!palette.includes(data.style))return json(res,400,{error:'昵称或服装无效'});
         db.prepare('UPDATE users SET name=?,style=? WHERE id=?').run(data.name.trim(),data.style,id);

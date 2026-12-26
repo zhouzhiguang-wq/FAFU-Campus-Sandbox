@@ -37,7 +37,7 @@ window.CampusMultiplayer={
     style.value=storage.get('fafu-multi-style')||'teal';
     function say(s){status.textContent=s;}
     function line(s){const p=el('p',s);log.append(p);while(log.children.length>30)log.firstChild.remove();log.scrollTop=log.scrollHeight;}
-    function show(v){panel.hidden=!v;toggle.setAttribute('aria-expanded',String(v));if(v){onOpen();endpoint.focus();if(online)refresh();}else toggle.focus();}
+    function show(v){if(v)window.CampusLife?.close?.();panel.hidden=!v;toggle.setAttribute('aria-expanded',String(v));if(v){onOpen();endpoint.focus();if(online)refresh();}else toggle.focus();}
     toggle.onclick=()=>show(panel.hidden);close.onclick=()=>show(false);
     root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();show(false);}});
     root.addEventListener('keyup',e=>e.stopPropagation());
@@ -93,7 +93,9 @@ window.CampusMultiplayer={
       if(name){a.label=el('span',name);labels.append(a.label);}
       a.pos=null;a.target=null;return a;
     }
+    let onStamps=null;
     function event(type,data){
+      if(type==='stamps'){onStamps?.(data);return;}
       if(type==='snapshot'){
         const ids=new Set();
         for(const p of data){
@@ -175,7 +177,6 @@ window.CampusMultiplayer={
         }
       }
       if(time-lastLabel>100)lastLabel=time;
-      wake();
     }
     function capture(canvas){
       if(!photoPending)return;photoPending=false;
@@ -188,7 +189,13 @@ window.CampusMultiplayer={
       }catch{line('画面保存失败');}
     }
     window.CampusMultiplayer.frame=capture;
-    return {get open(){return !panel.hidden;},get active(){return online;},toggle(){show(panel.hidden);},pose,capture,
+    return {
+      get identity(){return online?user?.id:null;},
+      get ready(){return online&&connected;},
+      move(next){scene=next;if(self)scene.add(self.root);for(const a of remote.values())scene.add(a.root);},
+      subscribe(fn){onStamps=fn;},
+      check(data){if(!online||!connected)throw Error('请先连接多人校园');return request('/life',data);},
+      get open(){return !panel.hidden;},get active(){return online;},toggle(){show(panel.hidden);},pose,capture,
       dispose(){disposed=true;stop();clearTimeout(toastTimer);root.remove();labels.remove();toast.remove();if(window.CampusMultiplayer.frame===capture)window.CampusMultiplayer.frame=null;}};
   }
 };

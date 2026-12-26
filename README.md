@@ -160,3 +160,7 @@ GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模
 ## 多人校园试用版
 
 新增角色预设、实时同屏、好友申请与邀请、附近聊天、挥手和本地合照。联机需要独立运行 Node 服务，GitHub Pages 只托管网页。服务启动、测试和发布步骤见 [多人校园说明](campus-map-src/multiplayer/README.md)。
+
+## 校园生活体验版
+
+[独立入口](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/life.html)支持户外日程、角色状态、天气、双人任务和本地成长存档。按 L 查看日程，按 H 联机。详见[玩法与构建](campus-map-src/life/README.md)。

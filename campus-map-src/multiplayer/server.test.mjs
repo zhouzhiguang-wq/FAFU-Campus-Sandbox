@@ -46,6 +46,15 @@ test('two users connect, become friends, chat and accept an invitation',async()=
     assert.equal((await call('/state',{x:10,y:0,z:10},b.token)).status,200);
     assert.equal((await call('/state',{x:300,y:0,z:300},b.token)).status,409);
     assert.equal((await call('/social',undefined,'invalid')).status,401);
+    assert.equal((await call('/life',{spot:'gate'},a.token)).status,409);
+    for(const user of [a,b])assert.equal((await call('/state',{x:37,y:.2,z:-333},user.token)).status,200);
+    assert.equal((await call('/life',{spot:'gate'},a.token)).status,202);
+    assert.equal((await call('/life',{spot:'gate'},a.token)).stamps.length,0);
+    assert.equal((await call('/life',{spot:'library'},b.token)).status,409);
+    assert.equal((await call('/life',{spot:'gate'},b.token)).stamps.length,1);
+    await waitFor(()=>ae.some(e=>e.type==='stamps'&&e.data.stamps[0].spot==='gate'));
+    assert.equal((await call('/life',{spot:'gate'},a.token)).stamps.length,1);
+    assert.equal((await call('/life',undefined,b.token)).stamps.length,1);
     assert.equal((await call('/block',{id:a.user.id},b.token)).status,200);
     assert.equal((await call('/social',undefined,a.token)).friends.length,0);
   }finally{for(const c of controllers)c.abort();await app.close();}

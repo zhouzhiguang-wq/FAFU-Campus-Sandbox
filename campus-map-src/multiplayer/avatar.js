@@ -5,7 +5,7 @@ function createCampusNetworkAvatar(style) {
   const colors={teal:0x258b79,blue:0x326fc0,orange:0xe48138,purple:0x8354b1,green:0x568743,red:0xc94e52};
   const root=new me(),body=new me(),car=new me();root.add(body,car);car.visible=false;
   const materials=[];
-  function material(color){const m=new Co({color,roughness:.85,flatShading:true});materials.push(m);return m;}
+  function material(color){const m=new Co({color,flatShading:true});materials.push(m);return m;}
   const looks={teal:[0xd7a37c,0x29231f],blue:[0xb97f5b,0x242326],orange:[0xe0ad87,0x50372a],
     purple:[0xc98d6d,0x332529],green:[0xc18d69,0x352a23],red:[0xe0ad87,0x25232a]};
   const look=looks[style]||looks.teal;
