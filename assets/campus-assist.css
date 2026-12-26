@@ -1,0 +1,12 @@
+.campus-assist {position:absolute; top:64px; left:14px; z-index:30; pointer-events:auto; color:#f4fff9; font:14px/1.45 system-ui,sans-serif}
+.campus-assist button,.campus-assist select {font:inherit; border:1px solid #94b9a8; border-radius:10px; padding:8px 12px; background:#123b31; color:#fff; cursor:pointer}
+.campus-assist section,.campus-assist-status {background:#102c25ed; border:1px solid #719888; border-radius:12px; padding:12px; margin-top:8px; box-shadow:0 4px 16px #0004}
+.campus-assist section {width:min(300px,85vw)}
+.campus-assist section strong {margin-right:12px}
+.campus-assist select {display:block; width:100%; margin:10px 0}
+.campus-assist section button {margin:2px}
+.campus-assist a {color:#b8f8d9; margin-right:8px}
+.campus-assist-status {display:flex; align-items:center; gap:10px; width:max-content; max-width:75vw}
+.campus-assist-status span:first-child {font-size:24px; display:inline-block; line-height:1; color:#aaffce}
+.campus-assist [hidden] {display:none !important}
+@media(max-width:600px){.campus-assist{top:56px;left:8px;font-size:12px}}
