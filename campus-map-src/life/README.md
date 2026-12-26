@@ -9,6 +9,7 @@
 ```sh
 node --test campus-map-src/life/*.test.mjs campus-map-src/multiplayer/server.test.mjs
 node campus-map-src/life/build.mjs ../pages
+node campus-map-src/life/check-qr.mjs ../pages
 node campus-map-src/phase-one/check-movement.cjs ../pages
 node campus-map-src/life/npc-demo.cjs ../pages
 ```
@@ -41,3 +42,9 @@ node campus-map-src/life/npc-demo.cjs ../pages
 4. 验证连续开关生活、换场景、上下车、退出重进后模型与事件不重复。两个身份分别存读。检查 G 导航、H 联机、L 生活、P 性能及移动触控。验收脚本覆盖 NPC 互动、带路、切换天气后继续同行及退出重进的经验校验。
 
 多人服务需独立部署，使用同目录上级 multiplayer 中的新版服务。浏览器本地进度依旧按单人与各联机角色隔离。
+
+## 印刷海报与微信入口
+
+[《从北门起飞》海报](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/day/poster.jpg) 与 [独立二维码](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/share/qr.png) 指向 [正式首页](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/)。以后更新同一地址的发布内容即可沿用原海报。请保留仓库名、大小写与发布路径。
+
+微信打开后可直接选择模式。如果内置浏览器无法启动 WebGL，可使用右上角菜单或复制网址到系统浏览器。剪贴板授权失败时会显示可长按选取的网址。check-qr.mjs 在模拟浏览器环境检查两个入口的点击、重试与复制回退，发布后还需检查公网响应与真实手机扫码。

@@ -2,6 +2,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {Script} from 'node:vm';
+import {qrEntry} from './qr-entry.mjs';
 import {patchLife} from './patch-life.mjs';
 
 const root=process.argv[2];
@@ -56,8 +57,8 @@ function generate(){
     .replace("window.campusBoot.openWalk ? '校园漫游 · 北门'", "window.campusBoot.openLife ? '校园生活 · 北门' : window.campusBoot.openWalk ? '校园漫游 · 北门'");
   for(const x of ['id="life-launch"','campusBoot.openLife=true',url('multi.js'),url('integration.js')])
     if(!output.includes(x))throw Error('Missing integration '+x);
-  files['index.html']=output;
-  files['life.html']=output.replace('<title>福建农林大学 · 福州大学城校区三维沙盘</title>',
+  files['index.html']=qrEntry(output);
+  files['life.html']=files['index.html'].replace('<title>福建农林大学 · 福州大学城校区三维沙盘</title>',
     '<title>校园生活 · 福建农林大学</title><style>#welcome #life-launch{order:-4}</style>');
   return files;
 }
