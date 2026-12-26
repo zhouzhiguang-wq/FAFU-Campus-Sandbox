@@ -147,3 +147,12 @@ GitHub Pages 从 `gh-pages` 分支的根目录发布。`main` 保存源码与模
 - [仁德楼后小路](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=P03&angle=approachView)通往凌云桥。[从桥上看鹤鸣苑①](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R01&angle=reverseView)和[鹤鸣苑②东门](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/?place=R02&angle=streetView)可分别查看两座门厅。
 
 `campus-map-src/december-views.py` 从 `e399198` 的场景和目录增量建模。先按上文生成路网，再用 Blender 4.5 打开该版场景并运行脚本，在 `--` 后传入该版 catalog.json 和路网输出目录。现有场景已包含这些更改。人物五官、楼高、植栽、弯道和机位按照片估算。车库只建入口和出口外观。
+
+## 第一阶段 · 漫游体验
+
+- 漫游和驾驶降低移动时渲染像素预算，扩大远景筛选缓存间隔。驾驶物理以最高每秒 120 个子步积分，碰撞仍按行驶距离检查。
+- 按 G 或点击校园导航，选择地点后沿已有道路获得方向与距离提示。路线仅供参考，断开的道路会提示无法连通。
+- 校园目录中博文图书馆与子衿餐厅可打开室内交互演示。室内布局为示意方案，尚未按真实楼层图复原。
+- 运行 `node --test campus-map-src/phase-one/campus-assist.test.mjs` 检查导航逻辑。
+
+发布版基于 gh-pages 提交 `3e343d64fcc54b45b41b559461a6e7e7f5d266e1`。从该提交的干净工作副本运行 `node campus-map-src/phase-one/build-phase-one.mjs <工作副本目录>` 可重建本次增量。脚本会核对原始程序哈希。普通 npm build 仍生成独立浏览版本。
