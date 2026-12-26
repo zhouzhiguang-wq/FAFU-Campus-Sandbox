@@ -700,6 +700,7 @@ body:not(.touch-flying) #walk-hud #walk-rotate, #walk-stick, #walk-run, #map[dat
   background:var(--glass); box-shadow:var(--shadow); color:white; padding:9px 14px;
   pointer-events:none;
 }
+#walk-tips { max-width:calc(100% - 205px); gap:7px 13px; flex-wrap:wrap; justify-content:center; }
 #walk-tips span { display:flex; align-items:center; gap:6px; }
 #walk-tips kbd {
   background:#ffffff24; border:1px solid #ffffff6b; border-bottom-width:2px;
@@ -734,7 +735,7 @@ body:not(.touch-flying) #walk-hud #walk-rotate, #walk-stick, #walk-run, #map[dat
   width:clamp(84px,23vmin,113px); top:calc(var(--top-gap) + 60px); bottom:auto; left:var(--left-gap);
   border-width:2px; box-shadow:0 0 0 2px #082c2c91,0 2px 9px #071b2345;
 }
-.touch-flying #walk-stick,.touch-flying #walk-run {
+.touch-flying #walk-stick,.touch-flying #walk-run,.touch-flying #walk-jump {
   position:absolute; bottom:var(--base); border-radius:50%; display:grid;
   place-items:center; border:2px solid #fff9; background:#0c282452; box-shadow:var(--shadow);
 }
@@ -752,7 +753,16 @@ body:not(.touch-flying) #walk-hud #walk-rotate, #walk-stick, #walk-run, #map[dat
   bottom:calc(var(--base) + var(--disk)*.20); right:calc(var(--right-gap) + 18px);
   width:72px; height:72px; font-size:12px; font-weight:600;
 }
-#walk-hud #walk-run svg { width:28px; height:28px; stroke-width:2.3; }
+body:not(.touch-flying) #walk-hud #walk-view, #walk-jump { display:none; }
+.touch-flying #walk-hud:not([data-travel="walk"]) #walk-jump { display:none; }
+.touch-flying #walk-hud[data-travel="walk"] #walk-jump {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  width:62px; height:62px; right:calc(var(--right-gap) + 100px);
+  font-size:12px; font-weight:600; bottom:calc(var(--base) + 4px);
+}
+#walk-hud.can-vault #walk-jump, #walk-hud.can-vault .jump-tip kbd,
+#walk-hud #walk-jump:active { transform:scale(.94); color:#102921; background:#bcf4df; }
+#walk-hud #walk-jump svg,#walk-hud #walk-run svg { width:28px; height:28px; stroke-width:2.3; }
 .touch-flying [data-layout="landscape"] #walk-hud #walk-radar { top:var(--top-gap); }
 .touch-flying [data-layout="landscape"] .walk-place { left:calc(var(--left-gap) + clamp(84px,23vmin,113px) + 15px); }
 .touch-flying [data-layout="portrait"] #walk-message {
