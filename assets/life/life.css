@@ -1,0 +1,34 @@
+#walk-hud .life-entry,#walk-hud .life-book,#walk-hud .life-compass{
+  position:absolute;pointer-events:auto;z-index:42;box-sizing:border-box;
+  color:#f1fff7;background:#0d3029f5;border:1px solid #9ad7bd75;
+  font:14px/1.5 system-ui,sans-serif;box-shadow:0 6px 24px #001d2133
+}
+#walk-hud .life-entry{right:16px;top:92px;padding:9px 13px;border-radius:14px;cursor:pointer;background:#123f34eb}
+#walk-hud .life-book{right:14px;top:12%;width:min(360px,94%);max-height:83%;overflow:auto;overscroll-behavior:contain;border-radius:20px;padding:15px;touch-action:pan-y}
+#walk-hud .life-book header,.life-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#walk-hud .life-book header{position:sticky;top:-15px;padding:10px 0;background:#10352e;z-index:1;font-size:17px}
+#walk-hud .life-book h3{font-size:15px;margin:16px 0 6px;color:#c9f8d0}
+#walk-hud .life-book :is(button,select){font:inherit;font-size:13px;background:#c8f4db;border:0;border-radius:10px;min-height:34px;color:#123b31;padding:6px 10px;cursor:pointer;margin:2px}
+#walk-hud .life-book button:disabled{opacity:.58;cursor:default}
+#walk-hud .life-book small{display:block;color:#b2cec0;font-size:12px;margin:4px 0}
+.life-book p{margin:7px 0}.life-book [role=status]{color:#ffdc9c}
+.life-row{padding:5px 0;border-bottom:1px solid #daffef26}
+.life-stats{margin-top:8px}.life-stats label{display:grid;grid-template-columns:38px 1fr 28px;gap:8px;align-items:center}
+.life-stats meter{width:100%;height:14px;accent-color:#9aebbd}
+#walk-hud .life-compass{top:21%;left:50%;transform:translateX(-50%);pointer-events:none;border-radius:12px;padding:5px 11px;font-size:13px}
+.life-compass b{display:inline-block;margin-right:8px;font-size:19px;color:#a1fccc}
+.life-sky{position:absolute;pointer-events:none;inset:0;background:#58749020;overflow:hidden}
+.life-sky[data-sky="2"]{background:#29406832}
+.life-sky[data-sky="2"]::after{content:"";position:absolute;inset:-140px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='111' height='124'%3E%3Cpath stroke='%23deefff' stroke-opacity='.49' d='M14 20l-3 13M87 51l-2 9M35 84l-3 13M60 8l-2 8M102 109l-2 8'/%3E%3C/svg%3E");animation:campus-rain .46s linear infinite}
+@keyframes campus-rain{to{transform:translate(-27px,124px)}}
+@media(prefers-reduced-motion:reduce){.life-sky::after{animation:none!important}}
+#walk-hud :is(.life-book,.life-compass,.life-sky)[hidden]{display:none!important}
+.touch-flying #walk-hud .life-entry{top:calc(var(--top-gap) + 103px);right:var(--right-gap);font-size:12px;padding:6px 8px}
+.touch-flying #walk-hud .life-book{top:3%;max-height:94%;right:3%}
+.touch-flying #walk-hud .life-compass{top:30%;max-width:46%;font-size:11px}
+
+body.on-foot .multi-ui{left:auto;right:14px;top:144px}
+body.touch-flying .multi-ui{left:auto;right:10px;top:163px}
+.life-book{user-select:none}
+body:has(.life-book:not([hidden])) .multi-ui{display:none}
+@media(max-height:480px){body.touch-flying .multi-ui{top:116px;right:148px}}
