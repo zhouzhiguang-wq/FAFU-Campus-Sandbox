@@ -643,7 +643,7 @@ body.night {
 #welcome #walk-launch .mode-icon { color:#ffdf9e; }
 #welcome #walk-launch span span { color:#ddf6e7; }
 #welcome #xr-launch { order:-3; }
-body.on-foot .topbar, #map.walking > :not(#viewport,#walk-hud,#night-loading,#status,picture) { display:none!important; }
+body.on-foot .topbar, #map.walking > :not(#viewport,#walk-hud,#night-loading) { display:none!important; }
 #walk-hud {
   --edge:clamp(19px,2.1vw,40px);
   --glass:rgba(12,35,32,.77);
@@ -774,6 +774,16 @@ body:not(.touch-flying) #walk-hud #walk-view, #walk-jump { display:none; }
 @media(max-width:355px) {
   .touch-flying [data-layout="portrait"] #walk-message { max-width:calc(100% - 128px); white-space:normal; }
 }
+/* Show why fine details have not appeared yet, without covering the avatar. */
+#map[data-stage="overview"] .walk-controls::after {
+  content:"正在加载校园细节"; position:absolute; top:52px; right:0;
+  pointer-events:none; font-size:12px; color:white; background:#112d29b3;
+  padding:5px 10px; white-space:nowrap; border-radius:14px;
+}
+#map[data-stage="overview"][data-steering] .walk-controls::after { content:"停下后继续加载细节"; }
+#map[data-stage="overview"][data-detail-failed] .walk-controls::after { content:"当前为简化场景"; }
+#map[data-stage="overview"] #walk-hud:has(#walk-message:not(:empty)) .walk-controls::after { display:none; }
+
 /* Controls stay in screen space when the phone surface is turned manually. */
 #walk-hud [hidden], #walk-hud:not([data-travel="car"]) #drive-tips,
 #walk-hud:not([data-travel="walk"]) :is(#walk-stick,#walk-run,#walk-tips),
@@ -850,7 +860,7 @@ body:not(.touch-flying) #walk-message { bottom:calc(var(--edge) + 78px); }
 .touch-flying [data-layout="portrait"] #walk-dash { bottom:calc(var(--base) + clamp(56px,16vmin,83px)*2 + 29px); }
 .touch-flying [data-layout="portrait"] #walk-depth { bottom:calc(var(--base) + var(--disk) + 22px); }
 .touch-flying [data-layout="portrait"] #walk-hud .walk-controls { gap:4px; }
-
+.touch-flying [data-layout="portrait"] #walk-hud .walk-controls button { min-width:41px; height:42px; }
 .touch-flying [data-layout="portrait"] #walk-hud .walk-place strong {
   max-width:calc(100 * var(--w) - var(--left-gap) - var(--right-gap) - 235px);
 }
@@ -858,186 +868,4 @@ body:not(.touch-flying) #walk-message { bottom:calc(var(--edge) + 78px); }
 @media (max-width:350px){
   .touch-flying [data-layout="portrait"] #walk-hud .walk-controls button { min-width:38px; height:40px; }
   .touch-flying [data-layout="portrait"] #walk-hud .walk-place strong { max-width:74px; font-size:16px; }
-}
-
-/* Shared by a cold launch and a switch from the map. Only the actual game
-   requests this cover. The map and headset keep their regular indicators. */
-.play-title,#play-percent,#play-detail,.play-instructions,#status #play-back { display:none; }
-body.play-loading .topbar,body.play-loading #directory,
-body.play-loading #map > :not(picture,#status,#viewport,#walk-hud) { display:none!important; }
-body.play-loading #map :is(#walk-hud,#viewport) { visibility:hidden; pointer-events:none; }
-body.play-loading #map #status:not([hidden]) {
-  position:absolute; inset:0; transform:none; z-index:25; box-sizing:border-box;
-  width:auto; max-width:none; max-height:none; border:0; box-shadow:none; border-radius:0;
-  display:grid!important; grid-template-columns:minmax(0,1fr) auto; justify-content:start;
-  align-content:end; align-items:baseline; row-gap:9px;
-  padding:clamp(22px,6vmin,70px) max(6.2vw,24px) max(8vh,env(safe-area-inset-bottom,0px),30px);
-  color:white; text-align:left; font-size:15px;
-  background:linear-gradient(0deg,#051a1afc 0%,#092326ed 20%,#0c252997 46%,#0d282a0a 77%),
-    linear-gradient(100deg,#0827275e,transparent 83%);
-}
-.play-loading #status .play-title {
-  display:flex; align-items:center; gap:15px; font-size:clamp(30px,5.4vmin,61px);
-  font-weight:750; letter-spacing:.05em; grid-column:1; grid-row:2; margin-bottom:2.3vh;
-}
-.play-title svg { width:.86em; height:.86em; fill:none; stroke:#9df3cd; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.7; }
-.play-loading #loading-mode { color:#bdffe1; font-size:clamp(14px,2vmin,20px); letter-spacing:.18em; grid-column:1; grid-row:1; }
-.play-loading #loading-state { color:white; font-size:clamp(15px,2vmin,21px); grid-row:3; }
-.play-loading #play-percent { display:block; grid-column:2; grid-row:3; font:650 clamp(22px,4vmin,45px)/1 system-ui; font-variant-numeric:tabular-nums; color:#b6fadc; }
-.play-loading #progress:not([hidden]) {
-  height:8px; appearance:none; margin:3px 0; background:#b6fadc33; border:0;
-  grid-column:1/-1; grid-row:4; border-radius:10px; overflow:hidden;
-}
-.play-loading #progress::-webkit-progress-bar { background:transparent; }
-.play-loading #progress::-webkit-progress-value { background:linear-gradient(90deg,#49c49d,#c1ffdc); border-radius:10px; }
-.play-loading #progress::-moz-progress-bar {background:#9af4c8;}
-.play-loading #play-detail { display:block; font-variant-numeric:tabular-nums; color:#d5f4ed; min-height:1.5em; grid-column:1/-1; grid-row:5; }
-.play-loading #status .play-instructions { display:block; grid-column:1/-1; grid-row:6; font-size:clamp(13px,1.75vmin,16px); color:#e1f6ef; line-height:2; }
-.play-instructions kbd { border:1px solid #ffffff66; font:600 13px system-ui; border-radius:4px; padding:1px 6px; }
-#status.play-touch .play-instructions div:first-child,#status:not(.play-touch) .play-instructions div:last-child,
-.play-loading #status a[href*="plan.html"] {display:none;}
-.play-loading #status #play-back { display:inline-flex; align-items:center; position:absolute; right:max(6.2vw,24px); top:max(3.8vh,env(safe-area-inset-top),16px); background:#0a262acc; border:1px solid #effff654; color:white; padding:10px 16px; text-decoration:none; border-radius:24px; }
-.play-loading #status #loading-hint:not([hidden]) { grid-column:1/-1; color:#ffe0a8; margin:0; }
-.play-loading #status #retry:not([hidden]) { justify-self:start; margin:0; background:#bafada; color:#14342b; }
-@media (max-height:480px) {
-  body.play-loading #map #status:not([hidden]) { row-gap:5px; padding-block:14px; background:linear-gradient(0deg,#051a1afc,#062123b0 80%,#09232666); }
-  .play-loading #status .play-title { margin-bottom:0; }
-}
-
-/* Two short, context-sensitive rows keep the common controls in sight. */
-#walk-hud .walk-controls kbd,#walk-range kbd,#walk-keyboard kbd {
-  background:#ffffff1d; border:1px solid #ffffff69; border-bottom-width:2px;
-  padding:2px 6px; border-radius:5px; color:#fff; font:600 12px/1.3 system-ui;
-}
-#walk-hud .walk-controls #walk-light { padding:0 13px; }
-#walk-hud [aria-pressed=true] kbd {color:inherit;border-color:currentColor;}
-#walk-keyboard {
-  position:absolute; bottom:var(--edge); right:var(--edge); max-width:calc(100% - 260px);
-  display:grid; justify-items:end; gap:5px; pointer-events:none;
-}
-#walk-keyboard :is(#walk-tips,#drive-tips,#walk-camera-tips) {
-  position:static; max-width:100%; flex-wrap:wrap; display:flex; justify-content:flex-end;
-  gap:7px 15px; align-items:center; font-size:13px; line-height:1.5; padding:9px 14px;
-  border-radius:11px; background:#0a2421da; box-shadow:var(--shadow);
-}
-#walk-keyboard span {display:flex;align-items:center;gap:6px;white-space:nowrap;}
-#walk-keyboard #walk-switch {color:#afffda;font-weight:600;}
-#walk-hud:not([data-camera="third"]) #walk-wheel,#touch-tips,.touch-flying #walk-keyboard,
-.touch-flying .walk-controls kbd {display:none;}
-#walk-hud:not([data-travel="car"],[data-travel="walk"]) #walk-camera-tips {display:none;}
-#walk-range {
-  display:flex; align-items:center; gap:6px; padding:4px 9px; position:absolute; pointer-events:none;
-  left:calc(var(--edge) + clamp(66.5px,9.75vmin,105px)); bottom:calc(var(--edge) - 7px);
-  z-index:1; transform:translateX(-50%); background:#112d28ee; border-radius:20px; white-space:nowrap;
-  font-size:12px;
-}
-body:not(.touch-flying) #walk-message {bottom:calc(var(--edge) + 122px);}
-@media(max-width:950px){
-  body:not(.touch-flying) #walk-hud .walk-controls button { min-width:40px; gap:5px; padding:0 8px; }
-  body:not(.touch-flying) #walk-hud .walk-controls svg { display:none; }
-  #walk-keyboard {max-width:calc(100% - 190px);}
-}
-@media(max-width:660px){
-  body:not(.touch-flying) .walk-controls {flex-wrap:wrap;justify-content:flex-end;max-width:58%;}
-  body:not(.touch-flying) #walk-hud .walk-controls kbd {display:none;}
-  #walk-keyboard {max-width:calc(100% - 36px);}
-  body:not(.touch-flying) #walk-radar {bottom:auto; top:110px; width:90px;}
-  body:not(.touch-flying) #walk-range {bottom:auto; top:180px;left:calc(var(--edge) + 45px);}
-  body:not(.touch-flying) :is(#walk-depth,#walk-dash) {top:212px;bottom:auto;}
-  #walk-keyboard :is(#walk-tips,#drive-tips,#walk-camera-tips) {font-size:11px;gap:5px 8px;padding:6px 8px;}
-}
-/* Keep the complete hand controls labelled, including phones that are
-   rotated using the in-game button rather than the device orientation. */
-.touch-flying #walk-hud { container-type:size; }
-.touch-flying #walk-hud .walk-controls {gap:5px;}
-.touch-flying #walk-hud .walk-controls span {display:block;white-space:nowrap;}
-.touch-flying #walk-hud .walk-controls button,
-.touch-flying #walk-hud .walk-controls #walk-light {
-  flex-direction:column;gap:3px;min-width:47px;height:49px;line-height:1.12;
-  padding:0 6px; border-radius:14px; font-size:11px; background:#102d29dd; color:white;
-}
-.touch-flying #walk-hud .walk-controls #walk-help {background:#c4f7dd;color:#163932;}
-.touch-flying .walk-controls svg {width:19px; height:19px;}
-.touch-flying #touch-tips {
-  position:absolute; display:block; top:calc(var(--top-gap) + 58px); right:var(--right-gap);
-  font-size:12px; padding:6px 10px; border-radius:24px; white-space:nowrap;
-  background:#092925bb; color:white; pointer-events:none;
-}
-.touch-flying #walk-range {
-  left:calc(var(--left-gap) + clamp(42px,11.5vmin,56.5px));
-  top:calc(var(--top-gap) + 47px + clamp(84px,23vmin,113px)); bottom:auto;
-  font-size:10px; padding:3px 8px;
-}
-.touch-flying #walk-range kbd {display:none;}
-.touch-flying [data-layout="landscape"] #walk-hud #walk-range {top:calc(var(--top-gap) + clamp(84px,23vmin,113px) - 4px);}
-
-.touch-flying #walk-hud .drive-turn svg {width:42%;height:42%;}
-.touch-flying [data-layout="portrait"] #walk-hud .walk-controls #walk-help {
-  position:absolute;right:0;top:56px; min-width:53px;height:38px;flex-direction:row;
-}
-.touch-flying [data-layout="portrait"] #touch-tips {top:calc(var(--top-gap) + 107px);}
-.touch-flying [data-layout="portrait"] #walk-hud .walk-controls button,
-.touch-flying [data-layout="portrait"] #walk-hud .walk-controls #walk-light {min-width:42px;height:47px;padding:0 5px;}
-.touch-flying [data-layout="portrait"] .walk-place div {letter-spacing:0;}
-.touch-flying [data-layout="portrait"] #walk-message:not(:empty) {
-  top:auto;bottom:calc(var(--base) + 205px);left:50%;right:auto;transform:translateX(-50%);
-  text-align:center;white-space:normal;width:max-content;max-width:87%;
-}
-@container (max-width:370px){
-  .touch-flying #walk-hud .walk-controls {gap:2px;}
-  .touch-flying [data-layout="portrait"] #walk-hud .walk-controls button,
-  .touch-flying [data-layout="portrait"] #walk-hud .walk-controls #walk-light {font-size:10px;min-width:36px;padding:0 4px;}
-  .touch-flying [data-layout="portrait"] #walk-hud .walk-place strong {max-width:68px;}
-  .touch-flying #walk-hud .walk-place svg {display:none;}
-}
-@container (max-height:405px){
-  .touch-flying [data-layout="landscape"] #walk-hud #walk-radar {width:70px;top:var(--top-gap);}
-  .touch-flying [data-layout="landscape"] #walk-hud #walk-range {left:calc(var(--left-gap) + 35px);top:calc(var(--top-gap) + 66px);}
-  .touch-flying #walk-hud #touch-tips {right:calc(var(--right-gap) + 104px);}
-}
-@container (max-height:355px){
-  .touch-flying #walk-hud .walk-controls button,
-  .touch-flying #walk-hud .walk-controls #walk-light {height:42px;}
-  .touch-flying #walk-hud #walk-interact:not([hidden]) { min-height:39px; padding:5px 9px; }
-  .touch-flying #walk-hud #touch-tips { top:calc(var(--top-gap) + 46px); }
-}
-#walk-guide:not([hidden]) {
-  position:absolute; inset:0; z-index:12; display:grid; place-items:center;
-  padding:max(12px,var(--top-gap,0px)) max(12px,var(--right-gap,0px)) max(12px,var(--safe-bottom,0px)) max(12px,var(--left-gap,0px));
-  background:#041e2099; grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr);
-}
-#walk-guide .guide-body {
-  width:min(1020px,100%); max-height:100%; color:#193b33; background:#f6faf6;
-  border:1px solid #ffffff87; border-radius:22px; overflow:hidden; display:flex; flex-direction:column;
-  box-shadow:0 20px 80px #021c214d; container-type:inline-size;
-}
-#walk-guide header { background:#0c3c36; color:white; display:flex; align-items:center; justify-content:space-between; padding:19px 26px; }
-#walk-guide header strong {font-size:22px;letter-spacing:.07em;}
-#walk-state {color:#b7efd9; font-size:13px; margin-left:16px;white-space:nowrap;}
-#walk-hud #walk-guide-close {
-  display:flex; align-items:center;gap:8px;font-size:14px; min-height:42px; padding:0 16px;
-  color:#0c3c36; background:#bcf5d8; font-weight:700; white-space:nowrap;
-}
-#walk-guide .guide-pages {
-  min-height:0; display:grid; grid-template-columns:repeat(3,1fr); gap:28px;
-  font-size:14px; padding:22px 26px; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
-}
-#walk-guide h3 {margin:0 0 12px; font-size:17px; padding-left:10px; border-left:3px solid #1e895e; line-height:1.2;}
-#walk-guide dl {display:grid; align-items:center;grid-template-columns:max-content 1fr; margin:0; line-height:1.4;}
-#walk-guide :is(dd,dt) {margin:0; padding:9px 0; border-bottom:1px solid #d8e2db;}
-#walk-guide dd {text-align:right;color:#125339; font-weight:650; padding-left:5px;}
-#walk-guide p {line-height:1.7;color:#4e665e; margin:12px 0 0; font-size:13px;}
-#walk-guide .tap-guide,.touch-flying #walk-guide .key-guide {display:none;}
-.touch-flying #walk-guide .tap-guide {display:grid;}
-@container (max-width:840px) {
-  #walk-guide .guide-pages {gap:16px; font-size:12px; padding:14px;}
-  #walk-guide header {padding:10px 16px;}
-  #walk-guide :is(dd,dt) {padding-block:6px;}
-}
-@container (max-width:690px) {
-  #walk-guide .guide-pages {grid-template-columns:1fr;gap:23px;padding:17px;font-size:14px;}
-  #walk-guide header strong {font-size:18px;}
-  #walk-state {display:block;margin:3px 0 0;font-size:12px;}
-  #walk-guide :is(dd,dt) {padding-block:8px;}
-  #walk-guide p {margin-top:10px;}
 }
