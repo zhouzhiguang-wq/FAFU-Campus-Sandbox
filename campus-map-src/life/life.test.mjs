@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-const source=await readFile(new URL('life.js',import.meta.url),'utf8');
+const source=(await Promise.all(['npc-fallback.js','life.js'].map(p=>readFile(new URL(p,import.meta.url),'utf8')))).join('\n');
 class El{
   constructor(){this.children=[];this.style={};this.dataset={};this.hidden=false;}
   append(n){this.children.push(n);n.parent=this;}
@@ -13,7 +13,7 @@ const hud=new El(),saved=new Map();
 const window={addEventListener(){},removeEventListener(){}};
 const document={getElementById:()=>hud,createElement:()=>new El()};
 const localStorage={setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)};
-vm.runInNewContext(source,{window,document,localStorage,performance});
+vm.runInNewContext(source,{window,document,localStorage,performance,EventTarget});
 const {fresh,period,restore,advance,action,credit,network,sample,sites,attach}=window.CampusLife;
 const pos=id=>({x:sites[id][1],z:sites[id][2],y:.2});
 test('daily activities, distance, vehicle, recovery and reload',()=>{

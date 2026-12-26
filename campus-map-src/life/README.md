@@ -1,25 +1,35 @@
-# 校园生活体验
+# 校园生活集成说明
 
-[进入体验页](https://zhouzhiguang-wq.github.io/FAFU-Campus-Sandbox/life.html)，选择「校园生活体验」。按 L 打开日程，按 H 打开多人校园。手机可点对应按钮。首页继续使用回退后的漫游程序。体验页不依赖室内演示或 G 键导航。
+## 入口与构建
 
-## 玩法
+基于 gh-pages 的 f408567，普通漫游和生活模式共用一套跑步、冲刺、地面接触、导航和驾驶程序。首页点「校园生活」或在漫游中按 L 加载，点「退出生活，继续漫游」卸载。旧的 life.html 入口保留。P 显示性能监测。按键仅在漫游中使用，手机可点屏幕按钮。停止生活不删除存档。
 
-- 从北门签到，沿路走到敏学园④东门、子衿餐厅正门、博文图书馆、弘毅田径场东北角或鹿鸣苑②门厅。点「看方向」查看方位与直线距离。步行到目标 20 米内再点击活动。位置取自沙盘视角和地标，属于游戏区域。
-- 生活时钟从 07:15 开始，前台漫游每秒约推进一分钟，与 N 键场景照明分开控制。上课、自习、运动、进餐、休息会消耗时间并改变饱腹、精力、心情、学业和社交。每个地点每天一次，生活费在模拟日开始时重置为 60 元，经验每满 100 升一级。
-- 同学按时段沿小地图路网行走，靠近玩家才显示，桌面最多 6 人，移动端最多 3 人。换时段会重新分布人流。雨天撑伞快走，运动时段改去自习。天气为模拟值，可在面板手动切换。驾车自动暂停行人，省电开关可关闭行人和天气特效。
-- 每 10 秒、互动、切换身份或退出时尝试保存。单人和各联机角色的进度分开保存在此浏览器。清除站点数据会丢失本机进度和游客令牌。多标签页同时使用同一身份可能覆盖进度。
-
-## 双人同行
-
-联机服务启动见[多人说明](../multiplayer/README.md)。需要更新后的服务，静态页面未内置公网服务地址。两名不同账号连接同一服务，在北门、博文图书馆或弘毅田径场东北角均可完成任务。两人都在站点 20 米内、相距不超过 12 米时，分别打开生活面板，在 30 秒内各按一次打卡。发起后可取消等待。服务端检查在线状态、近期场景坐标、屏蔽关系及当日记录，匹配同站任一主动参与者。每个账号每站每天一次，按北京时间刷新。获得 30 经验和 12 社交，服务端保留打卡记录，重连时同步最近 12 条。本地升级数据不适用于竞争排名。
-
-## 构建与验证
-
-使用 Node.js 24 或更高版本，在 main 的项目根目录执行
+从 main 项目根目录运行，../pages 必须是 f408567 的干净副本。不要使用普通 npm build 覆盖发布分支。
 
 ```sh
-node --test campus-map-src/life/life.test.mjs campus-map-src/multiplayer/server.test.mjs
+node --test campus-map-src/life/*.test.mjs campus-map-src/multiplayer/server.test.mjs
 node campus-map-src/life/build.mjs ../pages
 ```
 
-../pages 是 gh-pages 提交 `aebd20f371bd0225e7fa1a9d85d8f9c56266d669` 的工作副本。增量构建会校验底版，再单独输出 life.html 和 assets/life/。检查入口清单的 SHA-256 与六个分片，发布时仅提交上述新增路径。
+只在核对 gh-pages 最新提交并对比差异后提交构建产物。脚本校验基础三维程序及替换位置，在两个入口更新同一份清单。仓库若有后续渲染改动，先更新基线和适配器，再重建。
+
+## B 同学接口
+
+在本目录提供 npc-world.js，可选 npc-motion.js。导出 window.CampusNpcWorld.attach(ctx)。未接入时使用 npc-fallback.js。ctx 包含 scene、avatar(style)、floor(x,z)、roads、sites、mobile、period(state)、budget(pressure)、pressure()、events、network、sample。budget 给出可见上限，桌面 6 / 4 / 2，移动 3 / 2 / 1。交谈对象计入上限。模型由 actor.root 挂入场景。省电、驾车和退出时清理模型。
+
+返回 update(t,state,pos,mode)、move(nextScene)、dispose() 和 count 数值，并向 C 实现 nearby()、beginTalk(id)、endTalk()、guideTo(id,siteId)。通过 ctx.events 派发 CustomEvent('arrived',{detail:{id,siteId}})。交谈与同行使用稳定 ID，普通路人不进入真人任务。
+
+## C 同学接口
+
+提供 npc-social.js，可选 npc-dialogue.js 和 npc-social.css。导出 window.CampusNpcSocial.attach({hud,events,world,sites,profileId,data,saveSocial,onOpen})。面板打开时调用 onOpen 释放鼠标锁。data 为当前角色社交存档副本，用 saveSocial(profileId,data) 写回。返回 false 表示旧身份或保存失败。切换身份时会销毁旧实例。不要另写主存档。
+
+返回 open 布尔值、interact()、close()、update({time,minute,weather,position,mode,disabled})、dispose()。E 触发 interact，手机按钮由 C 提供。打开面板时阻止按键冒泡。disabled 时关闭互动。window.CampusNpcSocial 可未安装，保留原有六地标活动与双人打卡。
+
+## 验收操作
+
+1. 同一台电脑或手机固定画质、视角和路线，预热后按 P。分别测试普通漫游、开启生活、开启生活省电。每组从北门沿同一路线移动，另测驾车和图书馆雨天停留，每项重复三次。
+2. 点「测 60 秒」，结束后点「导出结果」。记录按步行、驾车、静止、停车分开。切到后台、切换省电或退出生活会取消当前采样。JSON 仅含性能汇总与窗口尺寸，不含角色名、聊天或位置。
+3. 查看各组帧间隔中位数对应的 FPS、第 95 百分位帧时间、超过 50 毫秒的帧数及最大行人数。静止状态主动限帧，单独看待。桌面 60、手机 30 FPS 是目标。相同路线的移动帧率中位数下降超过 10% 时暂停默认开启生活。
+4. 验证连续开关生活、换场景、上下车、退出重进后模型与事件不重复。两个身份分别存读。检查 G 导航、H 联机、L 生活、P 性能及移动触控。B、C 的业务测试分别由各自分支补齐。
+
+多人服务需独立部署，使用同目录上级 multiplayer 中的新版服务。浏览器本地进度依旧按单人与各联机角色隔离。

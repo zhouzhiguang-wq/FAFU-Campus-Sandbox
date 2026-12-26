@@ -1,0 +1,32 @@
+#welcome #life-launch{order:-2;border-color:#91b59b;background:#f1f9ed}
+#welcome #life-launch:is(:hover,:focus-visible){color:white;background:#185844}
+#welcome #life-launch .mode-icon{color:#347654}
+#welcome #life-launch:is(:hover,:focus-visible) .mode-icon{color:#ffdf9e}
+#welcome .mode-list{gap:10px}
+#walk-hud .campus-tools{
+  position:absolute;z-index:37;top:calc(var(--edge) + 56px);right:var(--edge);
+  display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;
+  gap:5px;max-width:min(380px,64%);pointer-events:none
+}
+#walk-hud .campus-tools button{
+  font:600 13px/1.3 system-ui,sans-serif;border:1px solid #ebfff952;
+  color:#effff7;background:#102f29e8;padding:8px 11px;min-height:34px;
+  pointer-events:auto;border-radius:11px;cursor:pointer;touch-action:manipulation
+}
+#walk-hud .campus-tools [aria-pressed=true]{background:#bff4d5;color:#113e32}
+#walk-hud .campus-tools .frame-summary{order:5;flex-basis:100%;background:#09241fe8;font-variant-numeric:tabular-nums}
+#walk-hud .campus-tools [hidden]{display:none!important}
+#walk-hud:has(.life-book:not([hidden])) .campus-tools{display:none}
+#walk-hud .campus-assist{top:calc(var(--edge) + 64px)}
+body.on-foot .multi-ui{top:calc(clamp(19px,2.1vw,40px) + 112px)}
+body:has(.campus-assist section:not([hidden])) .multi-ui{display:none}
+.touch-flying #walk-hud .campus-tools{top:calc(var(--top-gap) + 56px);right:var(--right-gap)}
+.touch-flying #walk-hud .campus-tools button{padding:6px 8px;font-size:12px}
+.touch-flying [data-layout=portrait] #walk-hud .campus-assist{top:calc(var(--top-gap) + 56px);left:calc(var(--left-gap) + clamp(84px,23vmin,113px) + 6px)}
+.touch-flying [data-layout=portrait] #walk-hud .campus-tools{top:calc(var(--top-gap) + 101px);right:var(--right-gap);max-width:calc(100% - 138px)}
+.touch-flying [data-layout=portrait] #walk-hud .campus-assist section{position:absolute;left:calc(-1 * clamp(84px,23vmin,113px) - 6px);z-index:55}
+.touch-flying #walk-hud .campus-assist:has(section:not([hidden])){z-index:70}
+.touch-flying [data-layout=landscape] #walk-hud .campus-assist{left:calc(var(--left-gap) + 125px);top:calc(var(--top-gap) + 54px)}
+body.touch-flying .multi-ui{top:auto;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:none}
+body.touch-flying .multi-ui>button{transform:translateX(-50%);font-size:12px}
+@media(max-height:520px){#welcome .mode-list button{padding:10px}#welcome .mode-list{gap:6px}}
